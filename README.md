@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.3.3-5856D6" alt="Version 1.3.3"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.3.4-5856D6" alt="Version 1.3.4"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -56,7 +56,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.3.3-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.3.4-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

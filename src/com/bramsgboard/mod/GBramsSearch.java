@@ -330,7 +330,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "legend_scale", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_FONT,
                 "Cỡ chữ trên phím",
-                "Giao diện & Bàn phím › Cỡ chữ trên phím (75%–130%)",
+                "Giao diện › Cỡ chữ trên phím (75%–130%)",
                 "font size co chu phong to thu nho chu cai legend scale gboard liquid brams",
                 null,
                 new ValueProvider() {
@@ -379,7 +379,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "blank_keys", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_KEYBOARD,
                 "Phím trống (Ẩn toàn bộ hiển thị trên phím)",
-                "Giao diện & Bàn phím › Mọi chế độ (Brams · Liquid · Gboard · Của tôi)",
+                "Giao diện › Mọi chế độ (Brams · Liquid · Gboard · Của tôi)",
                 "phim trong phim tron blank keycaps an toan bo chu so ky hieu bieu tuong tren phim stealth cua toi",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return BramsThemes.isBlankKeys(c); }
@@ -696,7 +696,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "vi_enhanced_telex", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SPARKLE,
                 "Telex tốc ký phụ âm kép (cc=ch, kk=kh)",
-                "Bàn phím › Gõ thông minh & Ngôn ngữ",
+                "Bàn phím › Ngôn ngữ & Kiểu gõ",
                 "telex toc ky phu am kep go cc thanh ch kk thanh kh tat phu am kep cc ch gg gi kk kh nn ng pp ph qq qu tt th uu uo",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsSmartEngine.isViEnhancedTelex(c); }
@@ -755,7 +755,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "dictionary", AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_BOOK,
                 "Từ điển cá nhân & Gõ tắt",
-                "Bàn phím › Ngôn ngữ & Từ điển",
+                "Bàn phím › Ngôn ngữ & Nhập liệu",
                 "personal dictionary tu dien go tat shortcut viet tat them tu tat",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_DICTIONARY)));
 
@@ -769,8 +769,8 @@ public final class GBramsSearch {
 
         list.add(new SearchItem(
                 "suggestion_strip", AppleHigUi.IOS_CYAN, AppleHigUi.ICON_SPARKLE,
-                "Thanh gợi ý & Công cụ",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Hiện thanh gợi ý & công cụ",
+                "Bàn phím › Thanh gợi ý & Công cụ",
                 "suggestion strip thanh cong cu goi y tu",
                 engineBool(GBramsEnginePrefs.KEY_SUGGESTION_STRIP, true),
                 null, toTab3));
@@ -778,7 +778,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "hide_word_suggestions", AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_MAGIC,
                 "Ẩn gợi ý từ (Giữ thanh công cụ)",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Thanh gợi ý & Công cụ",
                 "an goi y tu hide word suggestions giu thanh cong cu tat tu goi y",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsEnginePrefs.isHideWordSuggestions(c); }
@@ -789,7 +789,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "hide_suggestion_dividers", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_SLIDERS,
                 "Ẩn vạch ngăn giữa các từ gợi ý",
-                "Bàn phím › Tiện ích mở rộng",
+                "Bàn phím › Thanh gợi ý & Công cụ › Thanh công cụ & Thao tác nhanh",
                 "hide suggestion dividers an vach ngan giua cac tu goi y thanh goi y lien mach",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsToolsUi.isHideSuggestionDividersEnabled(c); }
@@ -806,7 +806,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "access_point_count", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SLIDERS,
                 "Số lượng công cụ trên thanh công cụ",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Thanh gợi ý & Công cụ › Thanh công cụ & Thao tác nhanh",
                 "access point count so luong cong cu tren thanh cong cu bieu tuong thanh cong cu 3 4 5 6 7 8",
                 null,
                 new ValueProvider() {
@@ -882,7 +882,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "auto_correction", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_MAGIC,
                 "Tự động sửa từ thông minh",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "auto correction tu dong sua tu sua loi chinh ta vua phai linh hoat tat",
                 null,
                 new ValueProvider() {
@@ -895,7 +895,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "smart_spell_check", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_MAGIC,
                 "Kiểm tra chính tả thông minh",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "spell check kiem tra chinh ta giu nguyen tu tieng anh viet tat song ngu",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsSmartEngine.isSmartSpellCheckEnabled(c); }
@@ -906,7 +906,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "habit_learning", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_SPARKLE,
                 "Học từ & cụm từ theo thói quen",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "habit learning hoc tu cum tu thoi quen su dung ngu canh goi y tu tiep theo hoan tac xoa",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsSmartEngine.isHabitLearningEnabled(c); }
@@ -917,7 +917,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "auto_cap", AppleHigUi.IOS_GREEN, AppleHigUi.ICON_FONT,
                 "Tự động viết hoa",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "auto capitalization viet hoa dau cau",
                 engineBool(GBramsEnginePrefs.KEY_AUTO_CAP, true),
                 null, toTab3));
@@ -933,7 +933,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "comma_auto_space", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_KEYBOARD,
                 "Dấu cách tự động sau dấu phẩy",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "comma space auto space dau cach tu dong sau dau phay khoang trang phay",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsEnginePrefs.isAutoSpaceAfterComma(c); }
@@ -944,7 +944,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "period_auto_space", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_KEYBOARD,
                 "Dấu cách tự động sau dấu chấm",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "period space auto space dau cach tu dong sau dau cham khoang trang cham",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsEnginePrefs.isAutoSpaceAfterPeriod(c); }
@@ -970,7 +970,7 @@ public final class GBramsSearch {
 
         list.add(new SearchItem(
                 "habit_stats", AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_BOOK,
-                "Thống kê thói quen đã học",
+                "Dữ liệu thói quen đã học",
                 "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "thong ke thoi quen da hoc tu vung da hoc cum tu ngu canh ngram lich su go",
                 null,
@@ -989,7 +989,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "clear_habit_data", AppleHigUi.IOS_RED, AppleHigUi.ICON_BOOK,
                 "Xoá dữ liệu học thói quen",
-                "Bàn phím › Gõ thông minh & Cử chỉ",
+                "Bàn phím › Gõ thông minh & Sửa lỗi › Dữ liệu thói quen đã học",
                 "clear reset xoa du lieu hoc thoi quen dat lai tu vung ca nhan",
                 null, null,
                 new NavAction() {
@@ -1002,7 +1002,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "clipboard", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_CLIPBOARD,
                 "Bảng nhớ tạm & Mẫu câu ghim sẵn",
-                "Bàn phím › Công cụ & Tiện ích",
+                "Bàn phím › Thanh gợi ý & Công cụ",
                 "clipboard sao chep copy paste dan lich su nho tam tat tu xoa 1 gio 10 muc gan nhat gioi han so luong ghim co dinh mau cau so cot",
                 null,
                 new ValueProvider() {
@@ -1019,14 +1019,14 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "voice_typing", AppleHigUi.IOS_RED, AppleHigUi.ICON_MIC,
                 "Nhập liệu bằng giọng nói",
-                "Bàn phím › Công cụ & Tiện ích",
+                "Bàn phím › Ngôn ngữ & Nhập liệu",
                 "voice typing micro doc van ban giong noi rambler ai giong noi nhap giong noi ai micro bluetooth tat tieng bip",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
 
         list.add(new SearchItem(
                 "voice_rambler", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_SPARKLE,
                 "Chế độ giọng nói AI Rambler",
-                "Bàn phím › Công cụ & Tiện ích › Nhập liệu bằng giọng nói",
+                "Bàn phím › Ngôn ngữ & Nhập liệu › Nhập liệu bằng giọng nói",
                 "rambler ai rambler jetson ai giong noi nhap giong noi ai ra lenh giong noi",
                 null,
                 new ValueProvider() {
@@ -1040,22 +1040,22 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "emoji_gif", AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SMILE,
                 "Emoji, Nhãn dán & GIF",
-                "Bàn phím › Công cụ & Tiện ích",
+                "Bàn phím › Ngôn ngữ & Nhập liệu",
                 "emoji sticker gif bieu tuong cam xuc nhan dan",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_EXPRESSION)));
 
         list.add(new SearchItem(
                 "translate", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_TRANSLATE,
-                "Dịch trực tiếp",
-                "Bàn phím › Công cụ & Tiện ích",
+                "Dịch & Tìm kiếm nhanh",
+                "Bàn phím › Thanh gợi ý & Công cụ",
                 "google translate dich ngon ngu truc tiep",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_TRANSLATE)));
 
         list.add(new SearchItem(
                 "extensions", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_PUZZLE,
-                "Tiện ích mở rộng nâng cao",
-                "Bàn phím › Công cụ & Tiện ích",
-                "tien ich mo rong may tinh nhanh calculator go tat mo rong thanh cong cu an danh chip bo tron whatsapp enter",
+                "Thanh công cụ & Thao tác nhanh",
+                "Bàn phím › Thanh gợi ý & Công cụ",
+                "tien ich mo rong may tinh nhanh calculator thanh cong cu so luong cong cu chip bo tron nhan giu nhanh vuot xuong an ban phim swipe dismiss whatsapp enter",
                 null, null,
                 new NavAction() {
                     @Override public void open(BramsSettingsActivity act) {
@@ -1093,7 +1093,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "one_handed", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_SLIDERS,
                 "Chế độ một tay & Bàn phím rời",
-                "Bàn phím › Công cụ & Tiện ích",
+                "Bàn phím › Bố cục & Ký hiệu trên phím",
                 "one handed mode mot tay do cao ban phim chia doi ban phim vat ly phong to emoji",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_PREFERENCES)));
 
@@ -1112,7 +1112,7 @@ public final class GBramsSearch {
                 "privacy", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_LOCK,
                 "Quyền riêng tư",
                 "Bàn phím › Hệ thống & Quyền riêng tư",
-                "privacy bao mat du lieu an danh",
+                "privacy bao mat du lieu an danh incognito nut an danh thu cong khong luu lich su",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_PRIVACY)));
 
         list.add(new SearchItem(

@@ -2304,6 +2304,7 @@ public final class GBramsSmartEngine {
             public void run() {
                 try {
                     initBlocking(storageCtx);
+                    syncPendingHistoryFiles();
                 } catch (Throwable err) {
                     android.util.Log.e("GBrams", "SmartEngine init error", err);
                 } finally {
@@ -2515,15 +2516,55 @@ public final class GBramsSmartEngine {
             tmp.delete();
             return false;
         }
+        // Rotate with renames (metadata-only) instead of copying the whole previous dictionary + fsync while
+        // ENGINE_LOCK is held: the copy stalled key handling on the main thread every flush. The new file is
+        // fsynced later, outside the lock (syncPendingHistoryFiles); until then the previous good version stays
+        // in .bak, which openOrCreateHistoryLocked already restores from if the new file is invalid.
         if (target.isFile() && target.length() > 0L) {
-            copyFileAtomic(target, new File(targetPath + ".bak"));
-            target.delete();
+            File bak = new File(targetPath + ".bak");
+            if (bak.exists()) {
+                bak.delete();
+            }
+            if (!target.renameTo(bak)) {
+                copyFileAtomic(target, bak);
+                target.delete();
+            }
         }
         if (!tmp.renameTo(target)) {
             copyFileAtomic(tmp, target);
             tmp.delete();
         }
-        return target.isFile() && target.length() > 0L;
+        boolean ok2 = target.isFile() && target.length() > 0L;
+        if (ok2) {
+            synchronized (PENDING_SYNC) {
+                PENDING_SYNC.add(target.getAbsolutePath());
+            }
+        }
+        return ok2;
+    }
+
+    private static final java.util.LinkedHashSet<String> PENDING_SYNC = new java.util.LinkedHashSet<String>();
+
+    /** fsyncs dictionaries written by flushDictAtomicLocked. Must be called WITHOUT holding ENGINE_LOCK. */
+    static void syncPendingHistoryFiles() {
+        String[] paths;
+        synchronized (PENDING_SYNC) {
+            if (PENDING_SYNC.isEmpty()) return;
+            paths = PENDING_SYNC.toArray(new String[0]);
+            PENDING_SYNC.clear();
+        }
+        for (int i = 0; i < paths.length; i++) {
+            java.io.RandomAccessFile raf = null;
+            try {
+                File f = new File(paths[i]);
+                if (!f.isFile()) continue;
+                raf = new java.io.RandomAccessFile(f, "rw");
+                raf.getFD().sync();
+            } catch (Throwable ignore) {
+            } finally {
+                try { if (raf != null) raf.close(); } catch (Throwable ignore) {}
+            }
+        }
     }
 
     private static long openOrCreateHistoryLocked(NativeBackend b, File file, String name, String locale) {
@@ -5250,6 +5291,7 @@ public final class GBramsSmartEngine {
                 }
             }
         }
+        syncPendingHistoryFiles();
     }
 
     private static void ensureInitializedReady(Context ctx, long maxWaitMs) {
@@ -5581,6 +5623,7 @@ public final class GBramsSmartEngine {
             public void run() {
                 try {
                     flushDirtyHistoryToDisk();
+                    syncPendingHistoryFiles();
                 } finally {
                     sFlushInFlight.set(false);
                 }

@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.3".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.3, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.4".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.4, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.3".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.3', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.4".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.4', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -4816,8 +4816,13 @@ public final class TestCleanBrams {
             }
             String typingUiSrc = new String(java.nio.file.Files.readAllBytes(
                     new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
-            if (!typingUiSrc.contains("setViEnhancedTelex") || !typingUiSrc.contains("cc=ch, kk=kh")) {
-                throw new AssertionError("GBramsTypingUi ('Gõ thông minh & Sửa lỗi') must expose synced switch for Telex tốc ký phụ âm kép (cc=ch, kk=kh)!");
+            // v1.3.4 menu cleanup: Telex phụ âm kép lives only in Ngôn ngữ & Kiểu gõ › Quy tắc bỏ dấu (no duplicate in Bàn phím tab)
+            if (typingUiSrc.contains("setViEnhancedTelex")) {
+                throw new AssertionError("GBramsTypingUi must not duplicate the Telex tốc ký phụ âm kép switch (lives in Ngôn ngữ & Kiểu gõ)!");
+            }
+            int posRules = langUiSrc.indexOf("Quy tắc bỏ dấu & Gõ nhanh");
+            if (posRules < 0 || langUiSrc.indexOf("setViEnhancedTelex", posRules) < 0) {
+                throw new AssertionError("Ngôn ngữ & Kiểu gõ › Quy tắc bỏ dấu must expose Telex tốc ký phụ âm kép (cc=ch, kk=kh)!");
             }
         } catch (java.io.IOException ioe) {
             throw new RuntimeException(ioe);
@@ -6787,6 +6792,50 @@ public final class TestCleanBrams {
             }
         }
 
-        System.out.println("PASS TestCleanBrams v1.3.3: All verification suites passed 100%!");
+        // 59. v1.3.4 Battery: Liquid/stock-Gboard RGB overlay frame budget (touch feedback 30 FPS, ambient 24→12→7 FPS, saver slower)
+        if (com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(true, 0L, false) != 33L
+                || com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(false, 1_000L, false) != 42L
+                || com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(false, 10_000L, false) != 84L
+                || com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(false, 30_000L, false) != 140L
+                || com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(false, 1_000L, true) != 66L
+                || com.liquidglass.kb.LiquidBridge.resolveLiquidRgbTickDelayMs(false, 30_000L, true) != 180L) {
+            throw new AssertionError("v1.3.4 Liquid RGB tick budget mismatch!");
+        }
+        // 60. v1.3.4 Settings menu: every toggle has exactly one home (no duplicated rows across tabs/sub-pages)
+        try {
+            String typingSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
+            String toolsSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsToolsUi.java").toPath()), "UTF-8");
+            String liqSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/LiquidThemesUi.java").toPath()), "UTF-8");
+            String[][] once = {
+                {typingSrc + toolsSrc, "\"Học từ & cụm từ theo thói quen\""},
+                {typingSrc + toolsSrc, "\"Nút Ẩn danh thủ công trên thanh công cụ\""},
+                {typingSrc + toolsSrc, "\"Xoá dữ liệu học thói quen\""},
+                {typingSrc, "\"toolbar_tools\""},
+            };
+            for (String[] c : once) {
+                int first = c[0].indexOf(c[1]);
+                if (first < 0 || c[0].indexOf(c[1], first + 1) >= 0) {
+                    throw new AssertionError("v1.3.4 menu must contain exactly one " + c[1]);
+                }
+            }
+            for (String gone : new String[]{"\"Phím trống\"", "\"Cỡ chữ trên phím\"", "\"Quản lý Từ gõ tắt văn bản\"", "\"Tiện ích mở rộng nâng cao\""}) {
+                if (typingSrc.contains(gone) || toolsSrc.contains(gone)) {
+                    throw new AssertionError("v1.3.4 Bàn phím tab must not duplicate " + gone);
+                }
+            }
+            if (liqSrc.contains("Prefs.SMART_CLIP") || liqSrc.contains("Prefs.SWIPE_DISMISS")) {
+                throw new AssertionError("v1.3.4 Liquid tab must not duplicate clipboard chip / swipe-dismiss toggles");
+            }
+            String engSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsSmartEngine.java").toPath()), "UTF-8");
+            int fd = engSrc.indexOf("private static boolean flushDictAtomicLocked(");
+            int fdEnd = engSrc.indexOf("private static final java.util.LinkedHashSet<String> PENDING_SYNC", fd);
+            if (fd < 0 || fdEnd < 0 || engSrc.substring(fd, fdEnd).contains("copyFileAtomic(target, new File(targetPath + \".bak\"))")) {
+                throw new AssertionError("v1.3.4 history flush must rotate .bak by rename (no full copy + fsync under ENGINE_LOCK)");
+            }
+        } catch (java.io.IOException ioe) {
+            throw new RuntimeException(ioe);
+        }
+        System.out.println("PASS TestCleanBrams v1.3.4: Menu de-duplication, Liquid RGB battery budget & lock-free history fsync verified!");
+        System.out.println("PASS TestCleanBrams v1.3.4: All verification suites passed 100%!");
     }
 }

@@ -371,6 +371,44 @@ public final class LiquidBridge {
         return pressColorOn && hasActivePressOrRipple;
     }
 
+    /**
+     * Battery-aware frame interval for the Liquid / stock-Gboard RGB overlay (each tick redraws the whole
+     * input view). Touch feedback (press decay, ripples) keeps ~30 FPS; ambient RGB animations follow the
+     * same budget as the Brams canvas (24 → 12 → 7 FPS as the user stops typing) and slow down further in
+     * Battery Saver. Effects and colours are unchanged — only the number of redundant frames drops.
+     */
+    public static long resolveLiquidRgbTickDelayMs(boolean touchFeedbackActive, long idleMs, boolean powerSave) {
+        if (touchFeedbackActive) {
+            return powerSave ? 42L : 33L;
+        }
+        if (idleMs < 8_000L) {
+            return powerSave ? 66L : 42L;
+        }
+        if (idleMs < 20_000L) {
+            return powerSave ? 110L : 84L;
+        }
+        return powerSave ? 180L : 140L;
+    }
+
+    private static volatile long sPowerSaveCheckedAt = -1L;
+    private static volatile boolean sPowerSaveCached = false;
+
+    private static boolean isPowerSaveCached(Context ctx, long nowUptimeMs) {
+        if (sPowerSaveCheckedAt >= 0L && (nowUptimeMs - sPowerSaveCheckedAt) < 2_000L) {
+            return sPowerSaveCached;
+        }
+        sPowerSaveCheckedAt = nowUptimeMs;
+        boolean ps = false;
+        try {
+            android.os.PowerManager pm = ctx != null
+                    ? (android.os.PowerManager) ctx.getSystemService(Context.POWER_SERVICE)
+                    : null;
+            ps = pm != null && pm.isPowerSaveMode();
+        } catch (Throwable ignore) {}
+        sPowerSaveCached = ps;
+        return ps;
+    }
+
     public static boolean shouldScheduleNextLiquidRgbFrame(
             boolean windowVisible, String rgbMode, boolean hasActiveTouchDecay, boolean hasActiveRipples) {
         if (!windowVisible) {
@@ -1593,9 +1631,8 @@ public final class LiquidBridge {
             }
             inputView.removeCallbacks(tick);
             long idleMs = sLastTouchMs > 0L ? Math.max(0L, now - sLastTouchMs) : 10_000L;
-            long delayMs = (activeDecay || activeRipples || idleMs < 8_000L)
-                    ? 33L
-                    : (idleMs < 20_000L ? 66L : 120L);
+            long delayMs = resolveLiquidRgbTickDelayMs(
+                    activeDecay || activeRipples, idleMs, isPowerSaveCached(inputView.getContext(), now));
             inputView.postDelayed(tick, delayMs);
         }
     }

@@ -345,7 +345,7 @@ public final class GBramsToolsUi {
                 }
             });
         } else if ("toolbar_tools".equals(route)) {
-            act.openSubPage("Bàn phím", "Tiện ích mở rộng", new BramsSettingsActivity.SubPageBuilder() {
+            act.openSubPage("Bàn phím", "Thanh công cụ & Thao tác nhanh", new BramsSettingsActivity.SubPageBuilder() {
                 @Override
                 public void populate(BramsSettingsActivity a, LinearLayout host) {
                     populateToolbarToolsPage(a, host);
@@ -373,7 +373,7 @@ public final class GBramsToolsUi {
     public static void openHabitStatsSubPage(final BramsSettingsActivity act) {
         if (act == null) return;
         String backLbl = act.getCurrentTabLabel();
-        act.openSubPage(backLbl != null ? backLbl : "Bàn phím", "Thói quen đã học", new BramsSettingsActivity.SubPageBuilder() {
+        act.openSubPage(backLbl != null ? backLbl : "Bàn phím", "Dữ liệu thói quen đã học", new BramsSettingsActivity.SubPageBuilder() {
             @Override
             public void populate(BramsSettingsActivity a, LinearLayout host) {
                 populateHabitStatsPage(a, host);
@@ -3153,8 +3153,9 @@ public final class GBramsToolsUi {
         AppleHigUi.addSwitchRow(
                 p, extCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SPRING,
                 "Vuốt xuống bàn phím để ẩn nhanh",
-                "Vuốt nhẹ xuống để thu gọn bàn phím",
-                readSyncedBool(ctx, PREF_FILE_PATCHES, "pref_swipe_down_dismiss_keyboard_enabled", false),
+                "Vuốt nhẹ xuống trên bàn phím hoặc thanh gợi ý để thu gọn (mọi chế độ giao diện)",
+                readSyncedBool(ctx, PREF_FILE_PATCHES, "pref_swipe_down_dismiss_keyboard_enabled", false)
+                        || (liqSp != null && liqSp.getBoolean(Prefs.SWIPE_DISMISS, false)),
                 new AppleHigUi.ToggleListener() {
                     @Override
                     public void onToggle(boolean checked) {
@@ -3162,30 +3163,6 @@ public final class GBramsToolsUi {
                         if (liqSp != null) {
                             liqSp.edit().putBoolean(Prefs.SWIPE_DISMISS, checked).apply();
                         }
-                    }
-                });
-
-        AppleHigUi.addSwitchRow(
-                p, extCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_LOCK,
-                "Nút Ẩn danh thủ công trên thanh công cụ",
-                "Bật/tắt nhanh chế độ gõ Ẩn danh không lưu lịch sử bất kỳ lúc nào",
-                readSyncedBool(ctx, PREF_FILE_INCOGNITO, "pref_manual_incognito_feature_enabled", false),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        putSyncedBool(ctx, PREF_FILE_INCOGNITO, "pref_manual_incognito_feature_enabled", checked);
-                    }
-                });
-
-        AppleHigUi.addNavigationRow(
-                p, extCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_BOOK,
-                "Quản lý Từ gõ tắt văn bản",
-                "Thêm hoặc sửa các cụm gõ tắt tự động",
-                null,
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        openUnifiedSubPageByRoute(act, "dict");
                     }
                 });
 
@@ -3287,20 +3264,8 @@ public final class GBramsToolsUi {
         infoCard.addView(desc);
         AppleHigUi.mountInsetCard(p, host, infoCard);
 
-        AppleHigUi.addSectionHeader(p, host, "Kiểm soát ghi nhớ");
+        AppleHigUi.addSectionHeader(p, host, "Chế độ Ẩn danh");
         LinearLayout ctrlCard = AppleHigUi.createInsetCard(p);
-
-        AppleHigUi.addSwitchRow(
-                p, ctrlCard, AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_SPARKLE,
-                "Học từ & cụm từ theo thói quen",
-                "Lưu từ vựng riêng cục bộ để gợi ý sát ngữ cảnh hơn",
-                GBramsSmartEngine.isHabitLearningEnabled(ctx),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsSmartEngine.setHabitLearningEnabled(ctx, checked);
-                    }
-                });
 
         AppleHigUi.addSwitchRow(
                 p, ctrlCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_LOCK,
@@ -3314,38 +3279,9 @@ public final class GBramsToolsUi {
                     }
                 });
 
-        final TextView[] statsValRef = new TextView[1];
-        statsValRef[0] = AppleHigUi.addNavigationRow(
-                p, ctrlCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_BOOK,
-                "Thống kê thói quen đã học",
-                "Xem số liệu thống kê từ vựng và cụm ngữ cảnh trên máy",
-                formatHabitSummaryBadge(ctx),
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        openHabitStatsSubPage(act);
-                    }
-                });
-
-        AppleHigUi.addNavigationRow(
-                p, ctrlCard, AppleHigUi.IOS_RED, AppleHigUi.ICON_BOOK,
-                "Xoá toàn bộ dữ liệu học thói quen",
-                "Đặt lại từ điển thói quen cá nhân về trạng thái ban đầu",
-                "Đặt lại",
-                new Runnable() {
-                    @Override
-                    public void run() {
-                        GBramsTypingUi.showClearHabitConfirmDialog(act, null, new Runnable() {
-                            @Override
-                            public void run() {
-                                if (statsValRef[0] != null) {
-                                    statsValRef[0].setText(formatHabitSummaryBadge(ctx));
-                                }
-                            }
-                        });
-                    }
-                });
-
         AppleHigUi.mountInsetCard(p, host, ctrlCard);
+        AppleHigUi.addSectionFooter(
+                p, host,
+                "Bật/tắt học thói quen, xem thống kê và xoá dữ liệu đã học tại Bàn phím › Gõ thông minh & Sửa lỗi › Dữ liệu thói quen đã học.");
     }
 }

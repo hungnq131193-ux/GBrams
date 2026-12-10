@@ -286,20 +286,6 @@ public final class LiquidThemesUi {
                 liqToggle(sp, Prefs.HIDE_SPACE_LABEL, syncPreview));
 
         AppleHigUi.addSwitchRow(
-                p, extraCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_CLIPBOARD,
-                "Chip khay nhớ tạm thông minh",
-                "Hiện nhanh mã OTP, số hoặc liên kết vừa sao chép trên thanh gợi ý",
-                Prefs.b(ctx, Prefs.SMART_CLIP),
-                liqToggle(sp, Prefs.SMART_CLIP, null));
-
-        AppleHigUi.addSwitchRow(
-                p, extraCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SPRING,
-                "Vuốt xuống để ẩn bàn phím",
-                "Vuốt xuống từ thanh gợi ý để đóng bàn phím nhanh",
-                Prefs.b(ctx, Prefs.SWIPE_DISMISS),
-                liqToggle(sp, Prefs.SWIPE_DISMISS, null));
-
-        AppleHigUi.addSwitchRow(
                 p, extraCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_HAND_TAP,
                 "Phím tắt nhấn giữ (A/C/X/V/Z/Y)",
                 "Nhấn giữ phím chữ để Chọn hết, Sao chép, Cắt, Dán, Hoàn tác, Làm lại",
@@ -324,6 +310,9 @@ public final class LiquidThemesUi {
                 });
 
         AppleHigUi.mountInsetCard(p, host, extraCard);
+        AppleHigUi.addSectionFooter(
+                p, host,
+                "Chip dán nhanh nằm ở Bàn phím › Bảng nhớ tạm; Vuốt xuống để ẩn bàn phím nằm ở Bàn phím › Thanh công cụ & Thao tác nhanh — áp dụng cho mọi chế độ giao diện.");
         return syncPreview;
     }
 
