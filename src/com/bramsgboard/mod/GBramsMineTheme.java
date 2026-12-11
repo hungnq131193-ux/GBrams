@@ -2137,7 +2137,7 @@ public final class GBramsMineTheme {
                                     canvas.drawText(drawLabel, capCx, baseY, sKeyTextPaint);
                                 }
 
-                                String hintText = !"space".equals(kind) ? findMineSecondaryHintText(skv, mainTv) : null;
+                                String hintText = (!"space".equals(kind) && BramsThemes.isHintLabelsVisible(ctx)) ? findMineSecondaryHintText(skv, mainTv) : null;
                                 if (hintText != null && !hintText.isEmpty() && !hintText.equals(drawLabel)) {
                                     sKeyHintPaint.setTextSize(Math.max(8.2f * dp, Math.min(10.2f * dp, capH * 0.22f)));
                                     sKeyHintPaint.setColor(st.secondaryTextColor);
@@ -2786,7 +2786,7 @@ public final class GBramsMineTheme {
                             canvas.drawText(drawLbl, (left + right) * 0.5f, ty, textPaint);
                         }
 
-                        if (!numRow && r == 0 && c < 10) {
+                        if (!numRow && r == 0 && c < 10 && BramsThemes.isHintLabelsVisible(getContext())) {
                             String digit = String.valueOf((c + 1) % 10);
                             hintPaint.setTextSize(7.6f * dp);
                             hintPaint.setColor(st.secondaryTextColor);

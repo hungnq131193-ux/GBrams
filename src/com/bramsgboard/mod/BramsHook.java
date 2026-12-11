@@ -706,11 +706,31 @@ public final class BramsHook {
         try {
             GBramsSuggestionBar.onCalculatorWindowHidden();
         } catch (Throwable ignore) {}
+        try {
+            GBramsClipPanel.onWindowHidden();
+        } catch (Throwable ignore) {}
+    }
+
+    /** ClipboardKeyboard.e() smali hook: stock clipboard keyboard activated. */
+    public static void onClipboardKeyboardActivated(Object clipboardKeyboard) {
+        try {
+            GBramsClipPanel.onClipboardKeyboardActivated(clipboardKeyboard);
+        } catch (Throwable ignore) {}
+    }
+
+    /** ClipboardKeyboard.h() smali hook: stock clipboard keyboard deactivated. */
+    public static void onClipboardKeyboardDeactivated(Object clipboardKeyboard) {
+        try {
+            GBramsClipPanel.onClipboardKeyboardDeactivated(clipboardKeyboard);
+        } catch (Throwable ignore) {}
     }
 
     public static void onKeyboardHolderViewChanged(View holder, Object keyboardTypeObj, View newChild) {
         try {
             GBramsSuggestionBar.onKeyboardHolderViewChanged(holder, keyboardTypeObj, newChild);
+        } catch (Throwable ignore) {}
+        try {
+            GBramsClipPanel.onKeyboardHolderViewChanged(holder, keyboardTypeObj, newChild);
         } catch (Throwable ignore) {}
     }
 

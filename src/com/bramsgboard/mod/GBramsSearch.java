@@ -826,6 +826,17 @@ public final class GBramsSearch {
                 }));
 
         list.add(new SearchItem(
+                "hint_labels", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_FONT,
+                "Hiện ký tự phụ trên phím",
+                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "ky tu phu ky hieu phu so nho goc phim an hien hint label secondary an ky tu phu",
+                new BoolBinding() {
+                    @Override public boolean get(Context c) { return BramsThemes.isHintLabelsVisible(c); }
+                    @Override public void set(Context c, boolean v) { BramsThemes.setHintLabelsVisible(c, v); }
+                },
+                null, toTab3));
+
+        list.add(new SearchItem(
                 "digit_hints", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_HAND_TAP,
                 "Nhấn giữ phím để nhập số",
                 "Bàn phím › Bố cục & Ký hiệu trên phím",
@@ -998,6 +1009,17 @@ public final class GBramsSearch {
                         GBramsTypingUi.showClearHabitConfirmDialog(act, null);
                     }
                 }));
+
+        list.add(new SearchItem(
+                "clip_panel_cards", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_CLIPBOARD,
+                "Bảng nhớ tạm dạng thẻ (Ghi chú · Bảng nhớ tạm · Gõ tắt)",
+                "Bàn phím › Bảng nhớ tạm",
+                "bang nho tam dang the ghi chu note go tat clipboard tab the rong",
+                new BoolBinding() {
+                    @Override public boolean get(Context c) { return GBramsClipPanel.isEnabled(c); }
+                    @Override public void set(Context c, boolean v) { GBramsClipPanel.setEnabled(c, v); }
+                },
+                null, gboardHeaderNav(GBramsEnginePrefs.HEADER_CLIPBOARD)));
 
         list.add(new SearchItem(
                 "clipboard", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_CLIPBOARD,

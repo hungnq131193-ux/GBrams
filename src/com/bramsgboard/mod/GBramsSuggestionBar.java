@@ -418,7 +418,7 @@ public final class GBramsSuggestionBar {
     }
 
     public static boolean isOwnedSuggestionBarView(Object tagObj) {
-        return TAG_SUGGESTION_BAR_ROOT.equals(tagObj);
+        return TAG_SUGGESTION_BAR_ROOT.equals(tagObj) || GBramsClipPanel.isPanelTag(tagObj);
     }
 
     /**

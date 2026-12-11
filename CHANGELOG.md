@@ -1,3 +1,20 @@
+## 1.3.5
+- **Từ đã học được lưu thật sự xuống máy, không còn mất khi cập nhật hay khởi động lại**:
+  - Từ điển thói quen của nhân gõ được ghi dưới dạng một thư mục nhiều tệp, nhưng các bản trước chỉ chấp nhận một tệp đơn nên mọi lần lưu đều bị coi là thất bại: từ đã học chỉ nằm trong bộ nhớ tạm và mất sạch mỗi khi cài bản mới, khởi động lại máy hoặc hệ thống đóng bàn phím. Nay lưu, mở, bản dự phòng `.bak` và việc khôi phục đều xử lý đúng dạng thư mục.
+  - Lần mở đầu tiên tự lấy lại dữ liệu còn sót trong thư mục lưu dở của bản cũ (nếu còn đọc được).
+  - **Sao lưu & Khôi phục** nay mang theo cả từ điển thói quen (trước đây phần này luôn trống).
+- **Tự sửa từ không còn "tắt dần" theo thời gian: học thói quen không ghi nhận từ gõ sai**:
+  - Trước đây từ gõ sai lọt qua 2 lần (ví dụ khi đang để mức `Vừa phải`) sẽ bị ghi thẳng vào từ điển cá nhân, và từ đó bàn phím coi nó là từ đúng, không bao giờ sửa nữa. Nay từ thường chỉ được học qua chuỗi ngữ cảnh (`N-gram`) để bộ lọc của nhân gõ tự quyết định đâu là từ thật; từ mà từ điển có cách sửa hợp lý thì không bao giờ được ghi trực tiếp.
+  - Từ lạ thật sự (tên riêng, thuật ngữ) mà từ điển không sửa được vẫn được học sau 3 lần gõ; từ chọn tay trên thanh gợi ý được học ngay.
+- **Sửa được các lỗi gõ dạng `bnaj` → `bạn`**: chuỗi một phụ âm thừa + âm tiết ngắn trước đây bị hiểu là viết tắt (`bnạ`) nên bỏ qua tự sửa. Nay từ điển được hỏi trước; viết tắt thật (`qtrongj` → `qtrọng`, `bthuongwf`, `ngdungf`…) vẫn giữ nguyên.
+- **Ổn định tự sửa khi gõ chữ hoa đầu từ**: bản đồ phím của bộ sửa lỗi không còn bị dựng lại giữa chừng một từ (ví dụ khi phím Shift tự nhả sau chữ cái đầu).
+- **Bảng nhớ tạm dạng thẻ với 3 tab `Ghi chú` · `Bảng nhớ tạm` · `Gõ tắt`**:
+  - Khi mở bảng nhớ tạm trên bàn phím, hiện danh sách thẻ rộng, chạm vào thẻ để chèn ngay. Mục đã ghim nằm trên cùng; nhấn giữ thẻ để Ghim / Bỏ ghim, Lưu thành ghi chú hoặc Xoá.
+  - Tab **Ghi chú** lưu các đoạn văn hay dùng (địa chỉ, số tài khoản, lời chào…) với 5 màu thẻ; nút `+` tạo ghi chú mới (tự điền đoạn đang bôi đen), nhấn giữ để sửa, đổi màu, xoá. Quản lý thêm trong **Bảng nhớ tạm › Ghi chú**.
+  - Tab **Gõ tắt** liệt kê toàn bộ từ gõ tắt, chạm để chèn cụm từ đầy đủ.
+  - Thanh dưới có nút ẩn bàn phím và nút quay lại bàn phím chữ. Tắt được ở **Bảng nhớ tạm › Bảng nhớ tạm dạng thẻ** để dùng lại giao diện cũ.
+- **Công tắc `Hiện ký tự phụ trên phím`** (tab Bàn phím › Bố cục & Ký hiệu trên phím, tìm được trong ô tìm kiếm Cài đặt): ẩn/hiện số và ký hiệu nhỏ ở góc phím trên mọi chế độ giao diện (Brams · Liquid · Gboard · Của tôi). Chỉ ảnh hưởng hiển thị, nhấn giữ phím vẫn nhập được số/ký hiệu.
+
 ## 1.3.4
 - **Sắp xếp lại toàn bộ menu tab `Bàn phím` theo nhóm chức năng, mỗi tuỳ chọn chỉ còn đúng một chỗ (không trùng, không chồng chéo)**:
   - Tab **Bàn phím** được chia thành các nhóm rõ ràng theo thứ tự sử dụng: **Ngôn ngữ & Nhập liệu** (Ngôn ngữ & Kiểu gõ · Từ điển & Gõ tắt · Giọng nói · Emoji, Nhãn dán & GIF) → **Bố cục & Ký hiệu trên phím** (hàng số, nhấn giữ / vuốt ký hiệu, phím phẩy/chấm, phím chuyển nhanh, Một tay & Bàn phím rời) → **Thanh gợi ý & Công cụ** (hiện/ẩn thanh gợi ý, Thanh công cụ & Thao tác nhanh, Bảng nhớ tạm, Dịch & Tìm kiếm nhanh) → **Gõ thông minh & Sửa lỗi** → **Cử chỉ & Điều khiển con trỏ** → **Sao lưu & Khôi phục** → **Hệ thống & Quyền riêng tư** → **Ủng hộ tác giả**.

@@ -83,6 +83,8 @@ public final class BramsThemes {
     public static final String PREF_DIGIT_HINTS = "brams_digit_hints";
     public static final String PREF_SYMBOL_HINTS = "brams_symbol_hints";
     public static final String PREF_BLANK_KEYS = "brams_blank_keys";
+    /** Display-only: show the small secondary digit/symbol labels on letter keys (long-press keeps working). */
+    public static final String PREF_HINT_LABELS = "brams_hint_labels_visible";
     public static final String PREF_THEME_WAVE = "brams_theme_wave";
     public static final String PREF_SYSTEM_FONT = "brams_system_font";
     public static final String PREF_APPEARANCE_ENGINE = "gbrams_appearance_engine";
@@ -153,6 +155,7 @@ public final class BramsThemes {
     private static final int TAG_SUPPRESSED_SIBLING_ALPHA = 0x62720313;
     private static final int TAG_ORIG_FG = 0x62720314;
     private static final int TAG_BLANK_MUTATED = 0x62720315;
+    private static final int TAG_HINT_LABEL_HIDDEN = 0x6272031D;
     private static final int TAG_BLANK_HIDDEN_CHILD = 0x62720316;
     private static final int TAG_BLANK_APPLIED_STATE = 0x62720317;
     private static final int TAG_FONT_SCALE_STATE = 0x62720318;
@@ -184,6 +187,8 @@ public final class BramsThemes {
     private static volatile boolean sDigitHints = true;
     private static volatile boolean sSymbolHints = true;
     private static volatile boolean sBlankKeys = false;
+    private static volatile boolean sHintLabels = true;
+    private static volatile int sHintLabelsEpoch = 1;
     private static volatile boolean sThemeWave = true;
     private static volatile boolean sSystemFont = false;
     private static volatile Map<String, String> sCustomKeysMap = Collections.emptyMap();
@@ -412,6 +417,11 @@ public final class BramsThemes {
         sLegendCaps = sp.getBoolean(PREF_LEGEND_CAPS, false);
         sDigitHints = sp.getBoolean(PREF_DIGIT_HINTS, true);
         sSymbolHints = sp.getBoolean(PREF_SYMBOL_HINTS, true);
+        boolean nextHints = sp.getBoolean(PREF_HINT_LABELS, true);
+        if (nextHints != sHintLabels) {
+            sHintLabels = nextHints;
+            sHintLabelsEpoch++;
+        }
         boolean nextBlank = sp.getBoolean(PREF_BLANK_KEYS, false);
         if (nextBlank != sBlankKeys) {
             sBlankKeys = nextBlank;
@@ -1075,6 +1085,83 @@ public final class BramsThemes {
     public static boolean isDigitHints(Context ctx) { ensurePrefs(ctx); return sDigitHints; }
     public static boolean isSymbolHints(Context ctx) { ensurePrefs(ctx); return sSymbolHints; }
     public static boolean isBlankKeys(Context ctx) { ensurePrefs(ctx); return sBlankKeys; }
+    public static boolean isHintLabelsVisible(Context ctx) { ensurePrefs(ctx); return sHintLabels; }
+
+    /** Pure rule used by every renderer: secondary labels are drawn only when the master switch is on. */
+    public static boolean shouldDrawSecondaryHint(boolean hintLabelsVisible, boolean blankKeys) {
+        return hintLabelsVisible && !blankKeys;
+    }
+
+    public static void setHintLabelsVisible(Context ctx, boolean visible) {
+        ensurePrefs(ctx);
+        sHintLabels = visible;
+        sHintLabelsEpoch++;
+        sCachedSyncGen = -1;
+        SharedPreferences sp = BramsPrefs.get(ctx);
+        if (sp != null) {
+            sp.edit().putBoolean(PREF_HINT_LABELS, visible).apply();
+        }
+        View liveIv = sActiveInputViewRef != null ? sActiveInputViewRef.get() : BramsHook.getLastInputView();
+        if (liveIv != null && !shouldRunBramsRenderer(sAppearanceEngine)) {
+            syncBlankKeysOnInputViewIfNeeded(liveIv);
+        }
+        onAppearancePrefsChanged();
+    }
+
+    /** Hides (alpha 0) or restores the secondary hint TextViews of one stock/Liquid soft key. */
+    private static void applyHintLabelsOnSoftKey(View skv, boolean hide) {
+        if (!(skv instanceof ViewGroup)) return;
+        if (!hide && skv.getTag(TAG_HINT_LABEL_HIDDEN) == null) return;
+        if (hide) {
+            String kind = BramsPrefs.classifyKeyKind(skv);
+            if ("space".equals(kind)) return;
+            if (BramsPrefs.inHeader(skv) || BramsPrefs.isCandidate(skv)
+                    || BramsPrefs.inPopupOrFloating(skv) || isInsideUtilityPanelAncestors(skv)) {
+                return;
+            }
+        }
+        TextView mainTv = BramsPrefs.findMainText(skv);
+        boolean any = applyHintChildrenRecursive((ViewGroup) skv, mainTv, hide, 0);
+        skv.setTag(TAG_HINT_LABEL_HIDDEN, hide && any ? Boolean.TRUE : null);
+    }
+
+    private static boolean applyHintChildrenRecursive(ViewGroup vg, TextView mainTv, boolean hide, int depth) {
+        if (vg == null || depth > 6) return false;
+        boolean any = false;
+        for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+            View c = vg.getChildAt(i);
+            if (c == null) continue;
+            if (c instanceof TextView) {
+                if (c == mainTv) continue;
+                if (hide) {
+                    CharSequence cs = ((TextView) c).getText();
+                    if (cs == null || cs.toString().trim().isEmpty()) continue;
+                    c.setTag(TAG_HINT_LABEL_HIDDEN, Boolean.TRUE);
+                    if (c.getAlpha() != 0f) c.setAlpha(0f);
+                    any = true;
+                } else if (c.getTag(TAG_HINT_LABEL_HIDDEN) != null) {
+                    c.setTag(TAG_HINT_LABEL_HIDDEN, null);
+                    if (c.getTag(TAG_BLANK_HIDDEN_CHILD) == null && c.getAlpha() == 0f) c.setAlpha(1f);
+                }
+            } else if (c instanceof ViewGroup) {
+                any |= applyHintChildrenRecursive((ViewGroup) c, mainTv, hide, depth + 1);
+            }
+        }
+        return any;
+    }
+
+    private static void syncHintLabelsInBodyTree(ViewGroup vg, boolean hide, int depth) {
+        if (vg == null || depth > 11) return;
+        for (int i = 0, n = vg.getChildCount(); i < n; i++) {
+            View c = vg.getChildAt(i);
+            if (c == null) continue;
+            if (BramsPrefs.isSoftKeyView(c)) {
+                applyHintLabelsOnSoftKey(c, hide);
+            } else if (c instanceof ViewGroup) {
+                syncHintLabelsInBodyTree((ViewGroup) c, hide, depth + 1);
+            }
+        }
+    }
 
     public static void setBlankKeys(Context ctx, boolean enabled) {
         ensurePrefs(ctx);
@@ -1176,6 +1263,9 @@ public final class BramsThemes {
         if (shouldRunBramsRenderer(sAppearanceEngine) || shouldRunMineRenderer(sAppearanceEngine)) {
             return;
         }
+        if (!sHintLabels || skv.getTag(TAG_HINT_LABEL_HIDDEN) != null) {
+            applyHintLabelsOnSoftKey(skv, !sHintLabels && !sBlankKeys);
+        }
         if (!sBlankKeys && skv.getTag(TAG_BLANK_MUTATED) == null) {
             return;
         }
@@ -1231,7 +1321,18 @@ public final class BramsThemes {
             return;
         }
         boolean want = sBlankKeys;
-        int epoch = sBlankKeysEpoch;
+        int epoch = sBlankKeysEpoch * 4099 + sHintLabelsEpoch;
+        {
+            Object hApplied = inputView.getTag(TAG_HINT_LABEL_HIDDEN);
+            boolean hideHints = !sHintLabels && !want;
+            if (hideHints || !(hApplied instanceof Integer) || ((Integer) hApplied).intValue() != sHintLabelsEpoch) {
+                View hb = inputView.findViewById(ID_BODY_HOLDER);
+                if (hb instanceof ViewGroup) {
+                    syncHintLabelsInBodyTree((ViewGroup) hb, hideHints, 0);
+                }
+                inputView.setTag(TAG_HINT_LABEL_HIDDEN, Integer.valueOf(sHintLabelsEpoch));
+            }
+        }
         if (!want) {
             Object applied = inputView.getTag(TAG_BLANK_APPLIED_STATE);
             if (applied instanceof Integer && ((Integer) applied).intValue() == epoch) {
@@ -2829,8 +2930,8 @@ public final class BramsThemes {
             view.setLegendScale(sLegendScalePct / 100.0f);
             view.setLegendCaps(sLegendCaps);
             view.setBlankKeys(sBlankKeys);
-            view.setDigitHints(!sBlankKeys && sDigitHints);
-            view.setSymbolHints(!sBlankKeys && sSymbolHints);
+            view.setDigitHints(!sBlankKeys && sHintLabels && sDigitHints);
+            view.setSymbolHints(!sBlankKeys && sHintLabels && sSymbolHints);
             if (sBlankKeys) {
                 view.setSpaceLabel("");
             }

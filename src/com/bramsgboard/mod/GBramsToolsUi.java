@@ -323,6 +323,27 @@ public final class GBramsToolsUi {
                     populateClipboardPage(a, host);
                 }
             });
+        } else if ("notes".equals(route)) {
+            act.openSubPage("Bàn phím", "Ghi chú", new BramsSettingsActivity.SubPageBuilder() {
+                @Override
+                public void populate(BramsSettingsActivity a, LinearLayout host) {
+                    populateNotesPage(a, host);
+                }
+            });
+        } else if (route.startsWith("note_edit:")) {
+            long noteId = 0L;
+            try { noteId = Long.parseLong(route.substring("note_edit:".length())); } catch (Throwable ignore) {}
+            String prefill = null;
+            try {
+                android.content.Intent li = act.getIntent();
+                if (li != null) {
+                    prefill = li.getStringExtra("gbrams_note_prefill");
+                    li.removeExtra("gbrams_note_prefill");
+                }
+            } catch (Throwable ignore) {}
+            GBramsClipPanel.showNoteEditorDialog(act, noteId, prefill, new Runnable() {
+                @Override public void run() { act.refreshActiveSubPageIfOpen(); }
+            });
         } else if ("voice".equals(route)) {
             act.openSubPage("Bàn phím", "Nhập liệu giọng nói", new BramsSettingsActivity.SubPageBuilder() {
                 @Override
@@ -1094,7 +1115,7 @@ public final class GBramsToolsUi {
         return out;
     }
 
-    private static String readJsonString(String src, int[] ioPos) {
+    static String readJsonString(String src, int[] ioPos) {
         int i = ioPos[0];
         int n = src.length();
         if (i >= n || src.charAt(i) != '"') return "";
@@ -1155,7 +1176,7 @@ public final class GBramsToolsUi {
         return sb.toString();
     }
 
-    private static void appendJsonEscaped(StringBuilder sb, String s) {
+    static void appendJsonEscaped(StringBuilder sb, String s) {
         sb.append('"');
         for (int i = 0; i < s.length(); i++) {
             char c = s.charAt(i);
@@ -1985,6 +2006,38 @@ public final class GBramsToolsUi {
         return pinned > 0 ? (pinned + " đã ghim") : (recent + " gần đây");
     }
 
+    public static void populateNotesPage(final BramsSettingsActivity act, final LinearLayout host) {
+        final AppleHigUi.HigPalette p = act.hig;
+        host.removeAllViews();
+        AppleHigUi.addSectionHeader(p, host, "Ghi chú trong bảng nhớ tạm");
+        LinearLayout card = AppleHigUi.createInsetCard(p);
+        AppleHigUi.addNavigationRow(p, card, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_COPY,
+                "Thêm ghi chú", "Đoạn văn hay dùng: địa chỉ, số tài khoản, lời chào…", null,
+                new Runnable() {
+                    @Override public void run() {
+                        GBramsClipPanel.showNoteEditorDialog(act, 0L, null, new Runnable() {
+                            @Override public void run() { populateNotesPage(act, host); }
+                        });
+                    }
+                });
+        List<GBramsClipPanel.Note> notes = GBramsClipPanel.loadNotes(act);
+        for (final GBramsClipPanel.Note n : notes) {
+            int badge = n.color > 0 ? (GBramsClipPanel.NOTE_COLORS[n.color] & 0xFFFFFFFF) : AppleHigUi.IOS_GRAY;
+            AppleHigUi.addNavigationRow(p, card, badge, AppleHigUi.ICON_COPY,
+                    GBramsClipPanel.previewTextPure(n.text.replace('\n', ' '), 60), null, null,
+                    new Runnable() {
+                        @Override public void run() {
+                            GBramsClipPanel.showNoteEditorDialog(act, n.id, null, new Runnable() {
+                                @Override public void run() { populateNotesPage(act, host); }
+                            });
+                        }
+                    });
+        }
+        AppleHigUi.mountInsetCard(p, host, card);
+        AppleHigUi.addSectionFooter(p, host,
+                "Mở bảng nhớ tạm trên bàn phím › tab Ghi chú, chạm vào thẻ để chèn. Nhấn giữ thẻ để sửa, đổi màu hoặc xoá.");
+    }
+
     public static void populateClipboardPage(final BramsSettingsActivity act, final LinearLayout host) {
         final AppleHigUi.HigPalette p = act.hig;
         final Context ctx = act;
@@ -1993,6 +2046,27 @@ public final class GBramsToolsUi {
         ingestSystemPrimaryClipIfNew(ctx);
         host.removeAllViews();
         final TextView[] summaryBadgeRef = new TextView[1];
+
+        // 0. Bảng nhớ tạm dạng thẻ (Ghi chú · Bảng nhớ tạm · Gõ tắt)
+        AppleHigUi.addSectionHeader(p, host, "Giao diện bảng nhớ tạm");
+        LinearLayout styleCard = AppleHigUi.createInsetCard(p);
+        AppleHigUi.addSwitchRow(
+                p, styleCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_CLIPBOARD,
+                "Bảng nhớ tạm dạng thẻ",
+                "3 tab Ghi chú · Bảng nhớ tạm · Gõ tắt, thẻ rộng, chạm để chèn",
+                GBramsClipPanel.isEnabled(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        GBramsClipPanel.setEnabled(ctx, checked);
+                    }
+                });
+        AppleHigUi.addNavigationRow(p, styleCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_COPY,
+                "Ghi chú", "Thêm, sửa, xoá ghi chú hiện trong tab Ghi chú", null,
+                new Runnable() {
+                    @Override public void run() { openUnifiedSubPageByRoute(act, "notes"); }
+                });
+        AppleHigUi.mountInsetCard(p, host, styleCard);
 
         // 1. Thời gian lưu trữ & Tắt tự động xoá sau 1 giờ
         AppleHigUi.addSectionHeader(p, host, "Thời gian lưu & Chống tự xoá");

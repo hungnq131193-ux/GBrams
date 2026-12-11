@@ -117,6 +117,18 @@ public final class GBramsTypingUi {
                     }
                 });
 
+        AppleHigUi.addSwitchRow(
+                p, layoutCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_FONT,
+                "Hiện ký tự phụ trên phím",
+                "Số và ký hiệu nhỏ ở góc phím. Tắt để phím gọn hơn, nhấn giữ vẫn nhập được",
+                BramsThemes.isHintLabelsVisible(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        BramsThemes.setHintLabelsVisible(ctx, checked);
+                    }
+                });
+
         final AppleHigUi.HigSwitchView digitSw = AppleHigUi.addSwitchRow(
                 p, layoutCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_HAND_TAP,
                 "Nhấn giữ phím để nhập số",

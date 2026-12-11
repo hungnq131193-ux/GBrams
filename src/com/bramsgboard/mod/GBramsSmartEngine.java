@@ -621,6 +621,11 @@ public final class GBramsSmartEngine {
     private static final StringBuilder sSentenceBuf = new StringBuilder(128);
     private static final ArrayList<String> sClauseTokens = new ArrayList<String>(16);
     private static final LinkedHashMap<String, Integer> sOovSightings = new LinkedHashMap<String, Integer>(32);
+    /** Set by commitResolvedWordLocked when the dictionaries held a plausible correction for the committed token. */
+    private static boolean sLastCommitCorrectable = false;
+    /** Uncorrectable unknown words must be typed this many times before they enter the personal dictionary. */
+    private static final int OOV_LEARN_SIGHTINGS = 3;
+    static final String PREF_HISTORY_CLEANUP_DONE = "brams_hist_typo_cleanup_v135";
     private static final class LearnedIdentityEntry {
         final String keyLower;
         String displayValue;
@@ -2500,6 +2505,167 @@ public final class GBramsSmartEngine {
         }
     }
 
+    // -------------------------------------------------------------------------------------------------
+    // Personal (history) dictionaries are format 402: the native engine writes them as a DIRECTORY
+    // "<name>/<name>.header|.trie|.freq|..." and not as one file. Every path helper below accepts both
+    // that directory form and a plain file (mock backend / legacy), so learned words really reach disk.
+    // -------------------------------------------------------------------------------------------------
+
+    static final String DICT_PACK_MAGIC = "GBD1";
+
+    private static byte[] readAllBytesCompat(File f) throws java.io.IOException {
+        java.io.FileInputStream in = new java.io.FileInputStream(f);
+        try {
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream((int) Math.max(16L, f.length()));
+            byte[] buf = new byte[16384];
+            int r;
+            while ((r = in.read(buf)) > 0) bos.write(buf, 0, r);
+            return bos.toByteArray();
+        } finally {
+            in.close();
+        }
+    }
+
+    /** True when a usable dictionary exists at f (non-empty file, or directory holding its header). */
+    static boolean isDictPresent(File f) {
+        if (f == null) return false;
+        if (f.isFile()) return f.length() > 0L;
+        return f.isDirectory() && new File(f, f.getName() + ".header").isFile();
+    }
+
+    static long dictOpenLength(File f) {
+        if (f == null) return 0L;
+        long len = f.length();
+        return len > 0L ? len : 4096L;
+    }
+
+    /** Deletes a dictionary file or directory (recursively). */
+    static void deleteDictPath(File f) {
+        if (f == null || !f.exists()) return;
+        if (f.isDirectory()) {
+            File[] kids = f.listFiles();
+            if (kids != null) {
+                for (int i = 0; i < kids.length; i++) deleteDictPath(kids[i]);
+            }
+        }
+        f.delete();
+    }
+
+    /** Renames a dictionary; for the directory form the inner "<name>.*" files are renamed too. */
+    static boolean renameDictPath(File src, File dst) {
+        if (src == null || dst == null || !src.exists()) return false;
+        if (dst.exists()) deleteDictPath(dst);
+        if (src.isFile()) return src.renameTo(dst);
+        String from = src.getName();
+        String to = dst.getName();
+        File[] kids = src.listFiles();
+        if (kids != null) {
+            for (int i = 0; i < kids.length; i++) {
+                String n = kids[i].getName();
+                if (kids[i].isFile() && n.startsWith(from)) {
+                    kids[i].renameTo(new File(src, to + n.substring(from.length())));
+                }
+            }
+        }
+        return src.renameTo(dst);
+    }
+
+    /**
+     * Serializes a dictionary for Backup: plain files are returned as is; the directory form becomes
+     * "GBD1" + repeated [suffix length][suffix utf8][data length][data] with suffix = file name minus dir name.
+     */
+    static byte[] packDictPath(File f, int maxBytes) {
+        if (f == null) return null;
+        try {
+            if (f.isFile()) {
+                long len = f.length();
+                if (len <= 0L || len > maxBytes) return null;
+                return readAllBytesCompat(f);
+            }
+            if (!isDictPresent(f)) return null;
+            java.io.ByteArrayOutputStream bos = new java.io.ByteArrayOutputStream();
+            java.io.DataOutputStream out = new java.io.DataOutputStream(bos);
+            out.write(DICT_PACK_MAGIC.getBytes(StandardCharsets.US_ASCII));
+            File[] kids = f.listFiles();
+            if (kids == null) return null;
+            Arrays.sort(kids);
+            String base = f.getName();
+            for (int i = 0; i < kids.length; i++) {
+                String n = kids[i].getName();
+                if (!kids[i].isFile() || !n.startsWith(base)) continue;
+                byte[] data = readAllBytesCompat(kids[i]);
+                byte[] suffix = n.substring(base.length()).getBytes(StandardCharsets.UTF_8);
+                out.writeInt(suffix.length);
+                out.write(suffix);
+                out.writeInt(data.length);
+                out.write(data);
+                if (out.size() > maxBytes) return null;
+            }
+            out.flush();
+            return bos.toByteArray();
+        } catch (Throwable err) {
+            return null;
+        }
+    }
+
+    /** Writes a Backup payload (packed directory or legacy single file) to target, replacing it. */
+    static boolean unpackDictPath(byte[] payload, File target) {
+        if (payload == null || payload.length < 6 || target == null) return false;
+        File parent = target.getParentFile();
+        if (parent != null && !parent.exists()) parent.mkdirs();
+        File stage = new File(parent, target.getName() + ".unpk");
+        deleteDictPath(stage);
+        try {
+            if (!new String(payload, 0, 4, StandardCharsets.US_ASCII).equals(DICT_PACK_MAGIC)) {
+                FileOutputStream fo = new FileOutputStream(stage);
+                try {
+                    fo.write(payload);
+                    fo.getFD().sync();
+                } finally {
+                    fo.close();
+                }
+            } else {
+                if (!stage.mkdirs()) return false;
+                java.io.DataInputStream in = new java.io.DataInputStream(
+                        new java.io.ByteArrayInputStream(payload, 4, payload.length - 4));
+                String base = stage.getName();
+                boolean sawHeader = false;
+                while (in.available() > 0) {
+                    int sl = in.readInt();
+                    if (sl < 0 || sl > 256) return false;
+                    byte[] sb = new byte[sl];
+                    in.readFully(sb);
+                    String suffix = new String(sb, StandardCharsets.UTF_8);
+                    if (suffix.indexOf('/') >= 0 || suffix.indexOf('\\') >= 0 || suffix.contains("..")) return false;
+                    int dl = in.readInt();
+                    if (dl < 0 || dl > payload.length) return false;
+                    byte[] data = new byte[dl];
+                    in.readFully(data);
+                    FileOutputStream fo = new FileOutputStream(new File(stage, base + suffix));
+                    try {
+                        fo.write(data);
+                        fo.getFD().sync();
+                    } finally {
+                        fo.close();
+                    }
+                    if (".header".equals(suffix)) sawHeader = true;
+                }
+                if (!sawHeader) return false;
+            }
+            if (isDictPresent(target)) {
+                File bak = new File(target.getAbsolutePath() + ".bak");
+                if (!renameDictPath(target, bak)) deleteDictPath(target);
+            } else {
+                deleteDictPath(target);
+            }
+            return renameDictPath(stage, target);
+        } catch (Throwable err) {
+            return false;
+        } finally {
+            deleteDictPath(stage);
+        }
+    }
+
     private static boolean flushDictAtomicLocked(NativeBackend b, long dictPtr, String targetPath, boolean withGc) {
         if (b == null || dictPtr == 0L || targetPath == null || targetPath.isEmpty()) return false;
         File target = new File(targetPath);
@@ -2508,33 +2674,30 @@ public final class GBramsSmartEngine {
             parent.mkdirs();
         }
         File tmp = new File(targetPath + ".tmp");
-        if (tmp.exists()) {
-            tmp.delete();
-        }
+        // The native writer cannot overwrite an existing dictionary directory: always start from nothing.
+        deleteDictPath(tmp);
         boolean ok = b.flushDict(dictPtr, tmp.getAbsolutePath(), withGc);
-        if (!ok || !tmp.isFile() || tmp.length() <= 0L) {
-            tmp.delete();
+        if (!ok || !isDictPresent(tmp)) {
+            deleteDictPath(tmp);
             return false;
         }
         // Rotate with renames (metadata-only) instead of copying the whole previous dictionary + fsync while
         // ENGINE_LOCK is held: the copy stalled key handling on the main thread every flush. The new file is
         // fsynced later, outside the lock (syncPendingHistoryFiles); until then the previous good version stays
         // in .bak, which openOrCreateHistoryLocked already restores from if the new file is invalid.
-        if (target.isFile() && target.length() > 0L) {
+        if (isDictPresent(target)) {
             File bak = new File(targetPath + ".bak");
-            if (bak.exists()) {
-                bak.delete();
+            if (!renameDictPath(target, bak)) {
+                deleteDictPath(target);
             }
-            if (!target.renameTo(bak)) {
-                copyFileAtomic(target, bak);
-                target.delete();
-            }
+        } else {
+            deleteDictPath(target);
         }
-        if (!tmp.renameTo(target)) {
-            copyFileAtomic(tmp, target);
-            tmp.delete();
+        if (!renameDictPath(tmp, target)) {
+            deleteDictPath(tmp);
+            return false;
         }
-        boolean ok2 = target.isFile() && target.length() > 0L;
+        boolean ok2 = isDictPresent(target);
         if (ok2) {
             synchronized (PENDING_SYNC) {
                 PENDING_SYNC.add(target.getAbsolutePath());
@@ -2557,9 +2720,15 @@ public final class GBramsSmartEngine {
             java.io.RandomAccessFile raf = null;
             try {
                 File f = new File(paths[i]);
-                if (!f.isFile()) continue;
-                raf = new java.io.RandomAccessFile(f, "rw");
-                raf.getFD().sync();
+                File[] list = f.isDirectory() ? f.listFiles() : new File[]{f};
+                if (list == null) continue;
+                for (int k = 0; k < list.length; k++) {
+                    if (!list[k].isFile()) continue;
+                    raf = new java.io.RandomAccessFile(list[k], "rw");
+                    raf.getFD().sync();
+                    raf.close();
+                    raf = null;
+                }
             } catch (Throwable ignore) {
             } finally {
                 try { if (raf != null) raf.close(); } catch (Throwable ignore) {}
@@ -2567,32 +2736,30 @@ public final class GBramsSmartEngine {
         }
     }
 
+    private static long openValidHistoryLocked(NativeBackend b, File f) {
+        if (!isDictPresent(f)) return 0L;
+        long ptr = b.openUpdatableDict(f.getAbsolutePath(), dictOpenLength(f));
+        if (ptr == 0L) return 0L;
+        if (b.getFormatVersion(ptr) == 402 && !b.isCorrupted(ptr)) return ptr;
+        b.closeDict(ptr);
+        return 0L;
+    }
+
     private static long openOrCreateHistoryLocked(NativeBackend b, File file, String name, String locale) {
-        if (file.isFile() && file.length() > 0L) {
-            long ptr = b.openUpdatableDict(file.getAbsolutePath(), file.length());
-            if (ptr != 0L) {
-                if (b.getFormatVersion(ptr) == 402 && !b.isCorrupted(ptr)) {
-                    return ptr;
-                }
-                b.closeDict(ptr);
-            }
-        }
-        File bak = new File(file.getAbsolutePath() + ".bak");
-        if (bak.isFile() && bak.length() > 0L) {
-            long bakPtr = b.openUpdatableDict(bak.getAbsolutePath(), bak.length());
-            if (bakPtr != 0L) {
-                boolean validBak = b.getFormatVersion(bakPtr) == 402 && !b.isCorrupted(bakPtr);
-                b.closeDict(bakPtr);
-                if (validBak) {
-                    copyFileAtomic(bak, file);
-                    long restoredPtr = b.openUpdatableDict(file.getAbsolutePath(), file.length());
-                    if (restoredPtr != 0L && b.getFormatVersion(restoredPtr) == 402 && !b.isCorrupted(restoredPtr)) {
-                        return restoredPtr;
-                    }
-                    if (restoredPtr != 0L) {
-                        b.closeDict(restoredPtr);
-                    }
-                }
+        long ptr = openValidHistoryLocked(b, file);
+        if (ptr != 0L) return ptr;
+        // Fall back to the previous good version, then to a leftover staging copy written by builds whose
+        // flush never got past the ".tmp" stage (that is where their learned words still sit on disk).
+        String[] fallbacks = {".bak", ".tmp"};
+        for (int i = 0; i < fallbacks.length; i++) {
+            File alt = new File(file.getAbsolutePath() + fallbacks[i]);
+            long probe = openValidHistoryLocked(b, alt);
+            if (probe == 0L) continue;
+            b.closeDict(probe);
+            deleteDictPath(file);
+            if (renameDictPath(alt, file)) {
+                long restored = openValidHistoryLocked(b, file);
+                if (restored != 0L) return restored;
             }
         }
         long nowSec = Math.max(1L, System.currentTimeMillis() / 1000L);
@@ -2881,6 +3048,11 @@ public final class GBramsSmartEngine {
 
         synchronized (ENGINE_LOCK) {
             if (sProxPtr != 0L && sProxW == kbW && sProxH == kbH && sProxSig == geomHash) {
+                return;
+            }
+            // Never swap the proximity map under a live correction session (e.g. shift state flipping after
+            // the first capital letter): the session keeps the old native pointer until the word is committed.
+            if (sProxPtr != 0L && shouldDeferProximityRebuildPure(sActiveAutoCorrPtr != 0L, sComposedBuf.length())) {
                 return;
             }
         }
@@ -4623,6 +4795,7 @@ public final class GBramsSmartEngine {
         String beforeStr = committedBefore != null ? committedBefore.toString() : "";
 
         sPendingRevert = null;
+        sLastCommitCorrectable = false;
         int mode = getAutoCorrectMode(sAppCtx);
         boolean autoRecoverOn = isViAutoRecover(sAppCtx);
         String defaultFallback = (didRestore && autoRecoverOn && restoredWord != null && !restoredWord.isEmpty())
@@ -4681,7 +4854,9 @@ public final class GBramsSmartEngine {
                     CandidateItem histViBest = queryBestPersonalHistoryCandidateLocked(
                             LANG_VI, comp, raw, beforeStr, prevVi, effProxVi, defaultFallback, lowerCompCps, mode);
 
-                    boolean exists = preserveAbbrev;
+                    // Short consonant-prefix "abbreviations" ("bnaj" -> "bnạ") are far more often a slipped
+                    // finger than a real shorthand: let the dictionary correct them, keep the abbreviation otherwise.
+                    boolean exists = preserveAbbrev && !isLikelyTypoAbbreviationPure(raw, suggestAbbreviationExpansionLocked(comp) != null);
                     if (!exists && mode == MODE_AGGRESSIVE) {
                         String splitPhrase = trySplitSpaceMissViLocked(defaultFallback, raw);
                         if (splitPhrase != null && !splitPhrase.equalsIgnoreCase(defaultFallback)) {
@@ -4757,6 +4932,7 @@ public final class GBramsSmartEngine {
                         int cnt = Math.min(MAX_RESULTS, Math.max(0, outCount[0]));
                         int bestSlot = pickHighestScoreSlot(outCodes, outScores, cnt, defaultFallback);
                         int bestMainScore = bestSlot >= 0 ? outScores[bestSlot] : Integer.MIN_VALUE;
+                        if (bestSlot >= 0) sLastCommitCorrectable = true;
                         if (histViBest != null && histViBest.score > bestMainScore) {
                             finalWord = histViBest.replaceBeforeChars > 0
                                     ? histViBest.commitText
@@ -4805,6 +4981,7 @@ public final class GBramsSmartEngine {
                         if (best != null && !best.commitText.equalsIgnoreCase(defaultFallback)) {
                             int[] candCps = stringToCodePoints(best.commitText.toLowerCase(Locale.ROOT));
                             float norm = sBackend.calcNormalizedScore(lowerCompCps, candCps, best.score);
+                            if (norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
                             if (norm >= thresholdForMode(mode)) {
                                 finalWord = best.replaceBeforeChars > 0
                                         ? best.commitText
@@ -4844,6 +5021,7 @@ public final class GBramsSmartEngine {
                         int cnt = Math.min(MAX_RESULTS, Math.max(0, outCount[0]));
                         int bestSlot = pickHighestScoreSlot(outCodes, outScores, cnt, comp);
                         int bestEnScore = bestSlot >= 0 ? outScores[bestSlot] : Integer.MIN_VALUE;
+                        if (bestSlot >= 0) sLastCommitCorrectable = true;
                         if (histEnBest != null && histEnBest.score > bestEnScore) {
                             finalWord = histEnBest.replaceBeforeChars > 0
                                     ? histEnBest.commitText
@@ -4879,6 +5057,7 @@ public final class GBramsSmartEngine {
                     if (best != null && !best.commitText.equalsIgnoreCase(comp)) {
                         int[] candCps = stringToCodePoints(best.commitText.toLowerCase(Locale.ROOT));
                         float norm = sBackend.calcNormalizedScore(lowerCompCps, candCps, best.score);
+                        if (norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
                         if (norm >= thresholdForMode(mode)) {
                             finalWord = best.replaceBeforeChars > 0
                                     ? best.commitText
@@ -4917,9 +5096,11 @@ public final class GBramsSmartEngine {
         sBsLen = 0;
         sHasBsHistory = false;
 
+        if (autoCorrected) sLastCommitCorrectable = false;
         if (canLearn && isHabitLearningEnabled(sAppCtx)) {
             learnCommittedRealtimeLocked(lang, finalWord, sep, replaceBefore, false);
         }
+        sLastCommitCorrectable = false;
 
         return new CommitDecision(finalWord, replaceBefore, autoCorrected);
     }
@@ -5392,6 +5573,13 @@ public final class GBramsSmartEngine {
         return eff != null ? new File(eff.getFilesDir(), "smart_ime") : null;
     }
 
+    private static byte[] readDictWithBakFallback(File primary, int maxBytes) {
+        if (primary == null) return null;
+        byte[] out = packDictPath(primary, maxBytes);
+        if (out == null) out = packDictPath(new File(primary.getAbsolutePath() + ".bak"), maxBytes);
+        return out;
+    }
+
     private static byte[] readCappedFileWithBakFallback(File primary, int maxBytes) {
         if (primary == null) return null;
         File candidate = (primary.isFile() && primary.length() > 0L)
@@ -5429,11 +5617,11 @@ public final class GBramsSmartEngine {
                 File viF = sViHistPath != null ? new File(sViHistPath) : new File(dir, "UserHistoryDictionary.vi.dict");
                 File enF = sEnHistPath != null ? new File(sEnHistPath) : new File(dir, "UserHistoryDictionary.en.dict");
                 File blF = sUserBlacklistPath != null ? new File(sUserBlacklistPath) : new File(dir, "user_blacklist.bin");
-                byte[] viBytes = readCappedFileWithBakFallback(viF, 6 * 1024 * 1024);
+                byte[] viBytes = readDictWithBakFallback(viF, 6 * 1024 * 1024);
                 if (viBytes != null && viBytes.length > 0) {
                     out.put("vi_history_b64", encodeBase64Pure(viBytes));
                 }
-                byte[] enBytes = readCappedFileWithBakFallback(enF, 6 * 1024 * 1024);
+                byte[] enBytes = readDictWithBakFallback(enF, 6 * 1024 * 1024);
                 if (enBytes != null && enBytes.length > 0) {
                     out.put("en_history_b64", encodeBase64Pure(enBytes));
                 }
@@ -5473,17 +5661,16 @@ public final class GBramsSmartEngine {
         }
         File probe = new File(dir, tmpName);
         try {
-            writeBytesAtomic(probe, payload);
-            long ptr = sBackend.openUpdatableDict(probe.getAbsolutePath(), probe.length());
+            if (!unpackDictPath(payload, probe)) return false;
+            long ptr = openValidHistoryLocked(sBackend, probe);
             if (ptr == 0L) return false;
-            boolean ok = sBackend.getFormatVersion(ptr) == 402 && !sBackend.isCorrupted(ptr);
             sBackend.closeDict(ptr);
-            return ok;
+            return true;
         } catch (Throwable err) {
             return false;
         } finally {
-            probe.delete();
-            new File(probe.getAbsolutePath() + ".bak").delete();
+            deleteDictPath(probe);
+            deleteDictPath(new File(probe.getAbsolutePath() + ".bak"));
         }
     }
 
@@ -5520,8 +5707,7 @@ public final class GBramsSmartEngine {
                         }
                     }
                     try {
-                        writeBytesAtomic(viTarget, viBytes);
-                        applied = true;
+                        applied = unpackDictPath(viBytes, viTarget);
                     } catch (Throwable ignore) {}
                     if (sReady) {
                         sViHistoryPtr = openOrCreateHistoryLocked(sBackend, viTarget, "UserHistoryDictionary.vi", "vi");
@@ -5548,8 +5734,7 @@ public final class GBramsSmartEngine {
                         }
                     }
                     try {
-                        writeBytesAtomic(enTarget, enBytes);
-                        applied = true;
+                        applied = unpackDictPath(enBytes, enTarget) || applied;
                     } catch (Throwable ignore) {}
                     if (sReady) {
                         sEnHistoryPtr = openOrCreateHistoryLocked(sBackend, enTarget, "UserHistoryDictionary.en", "en");
@@ -5686,10 +5871,12 @@ public final class GBramsSmartEngine {
             if (!sReady) {
                 if (storageCtx != null) {
                     File dir = new File(storageCtx.getFilesDir(), "smart_ime");
-                    new File(dir, "UserHistoryDictionary.vi.dict").delete();
-                    new File(dir, "UserHistoryDictionary.vi.dict.bak").delete();
-                    new File(dir, "UserHistoryDictionary.en.dict").delete();
-                    new File(dir, "UserHistoryDictionary.en.dict.bak").delete();
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.vi.dict"));
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.vi.dict.bak"));
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.vi.dict.tmp"));
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.en.dict"));
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.en.dict.bak"));
+                    deleteDictPath(new File(dir, "UserHistoryDictionary.en.dict.tmp"));
                     new File(dir, "user_blacklist.bin").delete();
                     new File(dir, "user_blacklist.bin.bak").delete();
                 }
@@ -5713,16 +5900,18 @@ public final class GBramsSmartEngine {
                 sEnHistoryPtr = 0L;
             }
             if (sViHistPath != null) {
-                new File(sViHistPath).delete();
-                new File(sViHistPath + ".bak").delete();
+                deleteDictPath(new File(sViHistPath));
+                deleteDictPath(new File(sViHistPath + ".bak"));
+                deleteDictPath(new File(sViHistPath + ".tmp"));
                 sViHistoryPtr = openOrCreateHistoryLocked(b, new File(sViHistPath), "UserHistoryDictionary.vi", "vi");
                 if (sViHistoryPtr != 0L) {
                     sViHistSessionPtr = b.openSession("vi", sViHistoryPtr, 0L);
                 }
             }
             if (sEnHistPath != null) {
-                new File(sEnHistPath).delete();
-                new File(sEnHistPath + ".bak").delete();
+                deleteDictPath(new File(sEnHistPath));
+                deleteDictPath(new File(sEnHistPath + ".bak"));
+                deleteDictPath(new File(sEnHistPath + ".tmp"));
                 sEnHistoryPtr = openOrCreateHistoryLocked(b, new File(sEnHistPath), "UserHistoryDictionary.en", "en");
                 if (sEnHistoryPtr != 0L) {
                     sEnHistSessionPtr = b.openSession("en", sEnHistoryPtr, 0L);
@@ -7520,25 +7709,22 @@ public final class GBramsSmartEngine {
 
                 maybeLearnUserSelfCorrectionOnCommitLocked(lang, tok, lower);
 
-                boolean hasAccent = hasAccentedLetter(lower);
-                boolean inKnownDict = (mainPtr != 0L && sBackend.getProbability(mainPtr, wc) > 0)
-                        || (lang == LANG_VI && sEnMainPtr != 0L && sBackend.getProbability(sEnMainPtr, wc) > 0)
-                        || sBackend.getProbability(histPtr, wc) > 0;
-                boolean trusted = explicitUserPick || hasAccent || inKnownDict;
-                if (!trusted) {
-                    Integer prevSeen = sOovSightings.get(lower);
-                    int nextSeen = (prevSeen == null ? 0 : prevSeen.intValue()) + 1;
-                    if (sOovSightings.size() >= 64 && !sOovSightings.containsKey(lower)) {
-                        String eldest = sOovSightings.keySet().iterator().next();
-                        sOovSightings.remove(eldest);
-                    }
-                    sOovSightings.put(lower, Integer.valueOf(nextSeen));
-                    trusted = (nextSeen >= 2);
+                boolean inMainDicts = isInMainDictsLocked(lang, mainPtr, wc);
+                boolean inHistory = sBackend.getProbability(histPtr, wc) > 0;
+                boolean correctable = sLastCommitCorrectable && parts.length == 1;
+                int seen = 0;
+                if (!explicitUserPick && !inMainDicts && !inHistory) {
+                    seen = bumpOovSightingLocked(lower);
                 }
-
-                if (trusted) {
-                    if (lower.length() >= 2) {
-                        int prob = explicitUserPick ? Math.max(UNIGRAM_NORMAL_PROB, 165) : UNIGRAM_NORMAL_PROB;
+                int plan = decideLearnPlanPure(explicitUserPick, inMainDicts, inHistory, correctable, hasAccentedLetter(lower), seen);
+                if (plan != LEARN_SKIP) {
+                    // Like the reference engine, ordinary words are learned only through n-grams: the native
+                    // history filter then decides whether the token is a real word. A direct unigram write is
+                    // reserved for words the user clearly wants (explicit pick, or an uncorrectable word typed
+                    // again and again); it is written twice so the forgetting curve makes it visible at once.
+                    if (plan == LEARN_NGRAM_AND_UNIGRAM && lower.length() >= 2) {
+                        int prob = Math.max(UNIGRAM_NORMAL_PROB, 165);
+                        sBackend.addUnigram(histPtr, wc, prob, nowSec);
                         sBackend.addUnigram(histPtr, wc, prob, nowSec);
                     }
                     String prevTok = sClauseTokens.isEmpty()
@@ -7664,6 +7850,139 @@ public final class GBramsSmartEngine {
         return allPhoneChars && hasDigit && !hasLetter && digitsSinceSep >= 1 && digitsSinceSep <= 4;
     }
 
+    static boolean shouldDeferProximityRebuildPure(boolean liveCorrectionSession, int composingLen) {
+        return liveCorrectionSession || composingLen > 0;
+    }
+
+    static final int LEARN_SKIP = 0;
+    static final int LEARN_NGRAM_ONLY = 1;
+    static final int LEARN_NGRAM_AND_UNIGRAM = 2;
+
+    /**
+     * Learning policy for one committed token.
+     * Dictionary/history words and unknown words feed n-grams only; a direct unigram write happens only on an
+     * explicit pick of an unknown word, or when an unknown word that the dictionaries cannot correct has been
+     * typed {@link #OOV_LEARN_SIGHTINGS} times. A token the dictionaries could correct is never written directly,
+     * so a repeated typo cannot switch autocorrection off for itself.
+     */
+    static int decideLearnPlanPure(boolean explicitUserPick, boolean inMainDicts, boolean inHistory,
+                                   boolean correctable, boolean hasAccent, int oovSightings) {
+        if (explicitUserPick) {
+            return (inMainDicts || inHistory) ? LEARN_NGRAM_ONLY : LEARN_NGRAM_AND_UNIGRAM;
+        }
+        if (inMainDicts || inHistory) return LEARN_NGRAM_ONLY;
+        if (correctable) return LEARN_SKIP;
+        if (hasAccent && oovSightings < OOV_LEARN_SIGHTINGS) return LEARN_NGRAM_ONLY;
+        if (oovSightings >= OOV_LEARN_SIGHTINGS) return LEARN_NGRAM_AND_UNIGRAM;
+        return oovSightings >= 2 ? LEARN_NGRAM_ONLY : LEARN_SKIP;
+    }
+
+    /**
+     * True when a consonant-prefix abbreviation ("bnaj" -> "bnạ") is more likely a typo than a shorthand:
+     * one stray consonant in front of a syllable of at most three keystrokes, and not a known expansion.
+     */
+    static boolean isLikelyTypoAbbreviationPure(String raw, boolean knownExpansion) {
+        if (knownExpansion || raw == null) return false;
+        String low = raw.toLowerCase(Locale.ROOT);
+        if (low.length() < 3) return false;
+        int split = resolveAbbrevSplitIndex(low);
+        if (split != 1) return false;
+        return low.length() - split <= 3;
+    }
+
+    private static boolean isInMainDictsLocked(int lang, long mainPtr, int[] wc) {
+        if (mainPtr != 0L && sBackend.getProbability(mainPtr, wc) > 0) return true;
+        if (lang == LANG_VI && sEnMainPtr != 0L && sBackend.getProbability(sEnMainPtr, wc) > 0) return true;
+        return lang == LANG_VI && sBaseCharViPtr != 0L && sBackend.getProbability(sBaseCharViPtr, wc) > 0;
+    }
+
+    private static int bumpOovSightingLocked(String lower) {
+        Integer prevSeen = sOovSightings.get(lower);
+        int nextSeen = (prevSeen == null ? 0 : prevSeen.intValue()) + 1;
+        if (sOovSightings.size() >= 64 && !sOovSightings.containsKey(lower)) {
+            String eldest = sOovSightings.keySet().iterator().next();
+            sOovSightings.remove(eldest);
+        }
+        sOovSightings.put(lower, Integer.valueOf(nextSeen));
+        return nextSeen;
+    }
+
+    /**
+     * Pure rule for the one-time 1.3.5 cleanup of words that older builds wrote straight into the personal
+     * dictionary. Removes unknown words (in no dictionary) that look like typos: accented non-words always,
+     * other unknown words when seen at most three times. Words boosted by an undo of autocorrect (probability
+     * from the revert boost) are kept.
+     */
+    static boolean shouldPurgeLearnedWordPure(String word, boolean inMainDicts, int probability, int count) {
+        if (word == null || word.isEmpty() || inMainDicts) return false;
+        if (word.indexOf('@') >= 0) return false;
+        if (probability >= UNIGRAM_BOOST_REVERT_OR_EMAIL - 20) return false;
+        for (int i = 0; i < word.length(); i++) {
+            if (Character.isDigit(word.charAt(i))) return false;
+        }
+        if (hasAccentedLetter(word)) return true;
+        return count <= 3;
+    }
+
+    /** One-time cleanup of typos learned by older builds; returns the number of removed words. */
+    private static int purgeLearnedTyposOnceLocked() {
+        Context ctx = sAppCtx;
+        SharedPreferences sp = ctx != null ? BramsPrefs.get(ctx) : null;
+        if (sp == null || sp.getBoolean(PREF_HISTORY_CLEANUP_DONE, false)) return 0;
+        int removed = 0;
+        try {
+            removed += purgeLearnedTyposInDictLocked(LANG_VI, sViHistoryPtr, sViMainPtr);
+            removed += purgeLearnedTyposInDictLocked(LANG_EN, sEnHistoryPtr, sEnMainPtr);
+            if (removed > 0) sHistoryDirty = true;
+        } catch (Throwable ignore) {
+        }
+        sp.edit().putBoolean(PREF_HISTORY_CLEANUP_DONE, true).putInt(PREF_HISTORY_CLEANUP_DONE + "_count", removed).apply();
+        return removed;
+    }
+
+    private static int purgeLearnedTyposInDictLocked(int lang, long histPtr, long mainPtr) {
+        if (histPtr == 0L) return 0;
+        int[] outCps = new int[MAX_WORD_LEN];
+        boolean[] outBos = new boolean[1];
+        int[] propCps = new int[MAX_WORD_LEN];
+        boolean[] propFlags = new boolean[5];
+        int[] propHist = new int[4];
+        ArrayList<int[]> bgTargets = new ArrayList<int[]>();
+        ArrayList<int[]> bgAttrs = new ArrayList<int[]>();
+        ArrayList<int[]> scTargets = new ArrayList<int[]>();
+        ArrayList<Integer> scProbs = new ArrayList<Integer>();
+        ArrayList<int[]> victims = new ArrayList<int[]>();
+        int token = 0;
+        for (int guard = 0; guard < 4096; guard++) {
+            Arrays.fill(outCps, 0);
+            outBos[0] = false;
+            token = sBackend.nextHistoryWord(histPtr, token, outCps, outBos);
+            boolean isBos = outBos[0];
+            String w = codePointsToString(outCps, MAX_WORD_LEN);
+            if (token == 0 && w.isEmpty() && !isBos) break;
+            if (!isBos && !w.isEmpty() && !isControlDictToken(w)) {
+                int[] wc = stringToCodePoints(w.toLowerCase(Locale.ROOT));
+                Arrays.fill(propHist, 0);
+                bgTargets.clear();
+                bgAttrs.clear();
+                scTargets.clear();
+                scProbs.clear();
+                sBackend.getWordProperty(histPtr, wc, false, propCps, propFlags, propHist,
+                        bgTargets, bgAttrs, scTargets, scProbs);
+                if (shouldPurgeLearnedWordPure(w.toLowerCase(Locale.ROOT), isInMainDictsLocked(lang, mainPtr, wc),
+                        propHist[0], Math.max(1, propHist[3]))) {
+                    victims.add(wc);
+                }
+            }
+            if (token == 0) break;
+        }
+        int removed = 0;
+        for (int[] wc : victims) {
+            if (sBackend.removeUnigram(histPtr, wc)) removed++;
+        }
+        return removed;
+    }
+
     private static void boostWordIntoHistoryLocked(int lang, String rawWord) {
         if (rawWord == null || rawWord.isEmpty()) return;
         if (rawWord.indexOf('@') >= 0 && !isStrictValidEmailPure(rawWord)) {
@@ -7720,26 +8039,11 @@ public final class GBramsSmartEngine {
             String lower = tok.toLowerCase(Locale.ROOT);
             int[] wc = stringToCodePoints(lower);
             if (wc.length == 0 || wc.length > MAX_WORD_LEN) continue;
-            boolean hasAccent = hasAccentedLetter(lower);
-            boolean inKnownDict = (mainPtr != 0L && sBackend.getProbability(mainPtr, wc) > 0)
-                    || (lang == LANG_VI && sEnMainPtr != 0L && sBackend.getProbability(sEnMainPtr, wc) > 0)
-                    || sBackend.getProbability(histPtr, wc) > 0;
-            boolean trusted = hasAccent || inKnownDict;
-            if (!trusted) {
-                Integer prevSeen = sOovSightings.get(lower);
-                int nextSeen = (prevSeen == null ? 0 : prevSeen.intValue()) + 1;
-                if (sOovSightings.size() >= 64 && !sOovSightings.containsKey(lower)) {
-                    String eldest = sOovSightings.keySet().iterator().next();
-                    sOovSightings.remove(eldest);
-                }
-                sOovSightings.put(lower, Integer.valueOf(nextSeen));
-                trusted = (nextSeen >= 2);
-            }
-            if (trusted) {
+            boolean inMainDicts = isInMainDictsLocked(lang, mainPtr, wc);
+            boolean inHistory = sBackend.getProbability(histPtr, wc) > 0;
+            // Sentence-level replay only feeds n-grams: unigrams come from the native history filter.
+            if (inMainDicts || inHistory || hasAccentedLetter(lower)) {
                 cleanTokens.add(lower);
-                if (lower.length() >= 2) {
-                    sBackend.addUnigram(histPtr, wc, UNIGRAM_NORMAL_PROB, nowSec);
-                }
             }
         }
 

@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.4".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.4, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.5".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.5, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.4".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.4', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.5".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.5', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -1848,6 +1848,16 @@ public final class TestCleanBrams {
                 }
             }
             @Override public boolean addNgrams(long historyPtr, long sessionPtr, long[] mainDictPtrs, int[][] wordSeqCodes, int maxNgram, int timestampSec) {
+{
+                    // Native n-gram writes also store each word as a history unigram (after its own filter).
+                    if (wordSeqCodes != null) {
+                        for (int[] __wc : wordSeqCodes) {
+                            if (__wc != null && __wc.length > 0 && !(__wc.length == 1 && __wc[0] == 0x0f)) {
+                                addUnigram(historyPtr, __wc, 160, timestampSec);
+                            }
+                        }
+                    }
+                }
                 if (maxNgram != 2) {
                     throw new AssertionError("Expected maxNgram == 2 for format 402 history dictionary, got " + maxNgram);
                 }
@@ -4997,6 +5007,16 @@ public final class TestCleanBrams {
             @Override public int nextHistoryWord(long d, int t, int[] o, boolean[] b) { return 0; }
             @Override public void getWordProperty(long d, int[] w, boolean b, int[] oc, boolean[] of, int[] op, java.util.ArrayList<int[]> bt, java.util.ArrayList<int[]> ba, java.util.ArrayList<int[]> st, java.util.ArrayList<Integer> sp) {}
             @Override public boolean addNgrams(long historyPtr, long sessionPtr, long[] mainDictPtrs, int[][] wordSeqCodes, int maxNgram, int timestampSec) {
+{
+                    // Native n-gram writes also store each word as a history unigram (after its own filter).
+                    if (wordSeqCodes != null) {
+                        for (int[] __wc : wordSeqCodes) {
+                            if (__wc != null && __wc.length > 0 && !(__wc.length == 1 && __wc[0] == 0x0f)) {
+                                addUnigram(historyPtr, __wc, 160, timestampSec);
+                            }
+                        }
+                    }
+                }
                 if (historyPtr == 401L && wordSeqCodes != null && wordSeqCodes.length >= 2) {
                     for (int i = 0; i + 1 < wordSeqCodes.length; i++) {
                         String prev = GBramsSmartEngine.codePointsToString(wordSeqCodes[i], wordSeqCodes[i].length);
@@ -5925,6 +5945,16 @@ public final class TestCleanBrams {
                     }
                 }
                 @Override public boolean addNgrams(long historyPtr, long sessionPtr, long[] mainDictPtrs, int[][] wordSeqCodes, int maxNgram, int timestampSec) {
+{
+                    // Native n-gram writes also store each word as a history unigram (after its own filter).
+                    if (wordSeqCodes != null) {
+                        for (int[] __wc : wordSeqCodes) {
+                            if (__wc != null && __wc.length > 0 && !(__wc.length == 1 && __wc[0] == 0x0f)) {
+                                addUnigram(historyPtr, __wc, 160, timestampSec);
+                            }
+                        }
+                    }
+                }
                     if (historyPtr == 401L && wordSeqCodes != null && wordSeqCodes.length >= 2) {
                         for (int i = 0; i + 1 < wordSeqCodes.length; i++) {
                             String p = GBramsSmartEngine.codePointsToString(wordSeqCodes[i], wordSeqCodes[i].length);
@@ -6836,6 +6866,129 @@ public final class TestCleanBrams {
             throw new RuntimeException(ioe);
         }
         System.out.println("PASS TestCleanBrams v1.3.4: Menu de-duplication, Liquid RGB battery budget & lock-free history fsync verified!");
-        System.out.println("PASS TestCleanBrams v1.3.4: All verification suites passed 100%!");
+        // 61. v1.3.5 learning policy: typos the dictionaries can correct never get a direct unigram write
+        {
+            int G = GBramsSmartEngine.LEARN_NGRAM_AND_UNIGRAM, N = GBramsSmartEngine.LEARN_NGRAM_ONLY, S = GBramsSmartEngine.LEARN_SKIP;
+            int[][] cases = {
+                // explicit, inMain, inHist, correctable, accent, seen, expected
+                {0, 1, 0, 0, 0, 0, N}, {0, 0, 1, 0, 0, 0, N}, {0, 0, 0, 1, 1, 9, S}, {0, 0, 0, 0, 0, 1, S},
+                {0, 0, 0, 0, 0, 2, N}, {0, 0, 0, 0, 0, 3, G}, {1, 0, 0, 1, 0, 0, G}, {1, 1, 0, 0, 0, 0, N},
+                {0, 0, 0, 0, 1, 1, N},
+            };
+            for (int[] c : cases) {
+                int got = GBramsSmartEngine.decideLearnPlanPure(c[0] == 1, c[1] == 1, c[2] == 1, c[3] == 1, c[4] == 1, c[5]);
+                if (got != c[6]) {
+                    throw new AssertionError("v1.3.5 learn plan mismatch for " + java.util.Arrays.toString(c) + " got " + got);
+                }
+            }
+            if (!GBramsSmartEngine.isLikelyTypoAbbreviationPure("bnaj", false)
+                    || GBramsSmartEngine.isLikelyTypoAbbreviationPure("bnaj", true)
+                    || GBramsSmartEngine.isLikelyTypoAbbreviationPure("qtrongj", false)
+                    || GBramsSmartEngine.isLikelyTypoAbbreviationPure("bthuongwf", false)) {
+                throw new AssertionError("v1.3.5 typo-vs-abbreviation rule mismatch");
+            }
+            if (!GBramsSmartEngine.shouldPurgeLearnedWordPure("bnạ", false, 92, 5)
+                    || !GBramsSmartEngine.shouldPurgeLearnedWordPure("toii", false, 160, 2)
+                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("toii", false, 160, 7)
+                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("bạn", true, 160, 1)
+                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("openclaw", false, 250, 1)
+                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("a@b.vn", false, 100, 1)) {
+                throw new AssertionError("v1.3.5 history typo cleanup rule mismatch");
+            }
+            if (!GBramsSmartEngine.shouldDeferProximityRebuildPure(true, 0)
+                    || !GBramsSmartEngine.shouldDeferProximityRebuildPure(false, 2)
+                    || GBramsSmartEngine.shouldDeferProximityRebuildPure(false, 0)) {
+                throw new AssertionError("v1.3.5 proximity must not be swapped mid-word");
+            }
+        }
+        // 62. v1.3.5 card clipboard panel + notes store, secondary-label switch
+        {
+            java.util.List<GBramsClipPanel.Note> notes = GBramsClipPanel.upsertNotePure(null, 0L, "Số TK 0123", 2, 1000L);
+            notes = GBramsClipPanel.upsertNotePure(notes, 0L, "Địa chỉ: 12 Lê Lợi", 0, 2000L);
+            String js = GBramsClipPanel.serializeNotes(notes);
+            java.util.List<GBramsClipPanel.Note> back = GBramsClipPanel.parseNotesJson(js);
+            if (back.size() != 2 || !"Địa chỉ: 12 Lê Lợi".equals(back.get(0).text) || back.get(1).color != 2) {
+                throw new AssertionError("v1.3.5 notes JSON round-trip failed: " + js);
+            }
+            back = GBramsClipPanel.removeNotePure(back, back.get(0).id);
+            if (back.size() != 1 || !"Số TK 0123".equals(back.get(0).text)) {
+                throw new AssertionError("v1.3.5 note removal failed");
+            }
+            if (GBramsClipPanel.parseNotesJson("not json").size() != 0
+                    || !GBramsClipPanel.isClipboardKeyboardTypePure("clipboard")
+                    || GBramsClipPanel.isClipboardKeyboardTypePure("prime")
+                    || GBramsClipPanel.KEYCODE_SWITCH_KEYBOARD != -10004
+                    || !"prime".equals(GBramsClipPanel.PRIME_KEYBOARD)
+                    || !GBramsClipPanel.isPanelTag(GBramsClipPanel.PANEL_TAG)
+                    || !GBramsSuggestionBar.isOwnedSuggestionBarView(GBramsClipPanel.PANEL_TAG)
+                    || GBramsClipPanel.clampTab(7) != GBramsClipPanel.TAB_CLIPBOARD
+                    || !"abc…".equals(GBramsClipPanel.previewTextPure("abcdef", 4))) {
+                throw new AssertionError("v1.3.5 clipboard panel helpers mismatch");
+            }
+            try {
+                java.io.File root = java.nio.file.Files.createTempDirectory("gbdict").toFile();
+                java.io.File src = new java.io.File(root, "U.vi.dict");
+                src.mkdirs();
+                java.nio.file.Files.write(new java.io.File(src, "U.vi.dict.header").toPath(), new byte[]{1, 2, 3});
+                java.nio.file.Files.write(new java.io.File(src, "U.vi.dict.trie").toPath(), new byte[]{9, 8, 7, 6});
+                if (!GBramsSmartEngine.isDictPresent(src)) throw new AssertionError("v1.3.5 directory dictionary must be detected");
+                byte[] packed = GBramsSmartEngine.packDictPath(src, 1 << 20);
+                java.io.File dst = new java.io.File(root, "R.en.dict");
+                if (packed == null || !GBramsSmartEngine.unpackDictPath(packed, dst)
+                        || !java.util.Arrays.equals(java.nio.file.Files.readAllBytes(new java.io.File(dst, "R.en.dict.trie").toPath()), new byte[]{9, 8, 7, 6})
+                        || !new java.io.File(dst, "R.en.dict.header").isFile()) {
+                    throw new AssertionError("v1.3.5 dictionary backup pack/unpack must round-trip directories");
+                }
+                java.io.File moved = new java.io.File(root, "M.dict");
+                if (!GBramsSmartEngine.renameDictPath(src, moved) || src.exists()
+                        || !new java.io.File(moved, "M.dict.header").isFile()) {
+                    throw new AssertionError("v1.3.5 dictionary rename must rename inner files");
+                }
+                java.io.File legacy = new java.io.File(root, "L.dict");
+                java.nio.file.Files.write(legacy.toPath(), new byte[]{5, 5, 5, 5, 5, 5, 5});
+                java.io.File legacyOut = new java.io.File(root, "L2.dict");
+                if (!GBramsSmartEngine.unpackDictPath(GBramsSmartEngine.packDictPath(legacy, 1 << 20), legacyOut)
+                        || legacyOut.length() != 7) {
+                    throw new AssertionError("v1.3.5 single-file dictionaries must still back up");
+                }
+                if (GBramsSmartEngine.unpackDictPath(new byte[]{'G', 'B', 'D', '1', 0, 0, 0, 3, '/', '.', '.', 0, 0, 0, 0}, new java.io.File(root, "E.dict"))) {
+                    throw new AssertionError("v1.3.5 dictionary unpack must reject path tricks");
+                }
+                GBramsSmartEngine.deleteDictPath(root);
+                if (root.exists()) throw new AssertionError("v1.3.5 dictionary delete must be recursive");
+            } catch (java.io.IOException ioe) {
+                throw new AssertionError("v1.3.5 dictionary file test IO: " + ioe);
+            }
+            int[] pr = GBramsClipPanel.computePanelRectPure(1080, 1200, 0, 380, 1080, 900);
+            int[] pr2 = GBramsClipPanel.computePanelRectPure(1080, 1200, -5, 700, 1200, 900);
+            if (pr[0] != 0 || pr[1] != 380 || pr[2] != 1080 || pr[3] != 820
+                    || pr2[0] != 0 || pr2[2] != 1080 || pr2[3] != 500) {
+                throw new AssertionError("v1.3.5 clipboard panel must stay inside the keyboard area");
+            }
+            java.util.List<GBramsClipPanel.Note> rc = GBramsClipPanel.recolorNotePure(
+                    GBramsClipPanel.upsertNotePure(GBramsClipPanel.upsertNotePure(null, 0L, "a", 0, 1L), 0L, "b", 0, 2L),
+                    GBramsClipPanel.parseNotesJson(GBramsClipPanel.serializeNotes(
+                            GBramsClipPanel.upsertNotePure(GBramsClipPanel.upsertNotePure(null, 0L, "a", 0, 1L), 0L, "b", 0, 2L))).get(1).id, 3);
+            if (!"b".equals(rc.get(0).text) || rc.get(1).color != 3 || rc.get(0).color != 0) {
+                throw new AssertionError("v1.3.5 note recolour must keep order");
+            }
+            if (!BramsThemes.shouldDrawSecondaryHint(true, false)
+                    || BramsThemes.shouldDrawSecondaryHint(false, false)
+                    || BramsThemes.shouldDrawSecondaryHint(true, true)) {
+                throw new AssertionError("v1.3.5 secondary label rule mismatch");
+            }
+            try {
+                String typingSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
+                String searchSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsSearch.java").toPath()), "UTF-8");
+                if (!typingSrc.contains("\"Hiện ký tự phụ trên phím\"") || !searchSrc.contains("\"hint_labels\"")
+                        || !searchSrc.contains("\"clip_panel_cards\"")) {
+                    throw new AssertionError("v1.3.5 settings must expose the secondary-label and card clipboard switches");
+                }
+            } catch (java.io.IOException ioe) {
+                throw new RuntimeException(ioe);
+            }
+        }
+        System.out.println("PASS TestCleanBrams v1.3.5: Learning policy, typo cleanup, card clipboard & secondary-label switch verified!");
+        System.out.println("PASS TestCleanBrams v1.3.5: All verification suites passed 100%!");
     }
 }
