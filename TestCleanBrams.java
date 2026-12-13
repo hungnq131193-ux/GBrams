@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.6".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.6, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.7".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.7, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.6".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.6', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.7".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.7', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -1808,6 +1808,9 @@ public final class TestCleanBrams {
                 learnedUnigrams.add(GBramsSmartEngine.codePointsToString(wordCodes, wordCodes.length).toLowerCase(java.util.Locale.ROOT));
                 return true;
             }
+            @Override public boolean removeUnigram(long historyPtr, int[] wordCodes) {
+                return learnedUnigrams.remove(GBramsSmartEngine.codePointsToString(wordCodes, wordCodes.length).toLowerCase(java.util.Locale.ROOT));
+            }
             @Override public int nextHistoryWord(long dictPtr, int token, int[] outCodePoints, boolean[] outIsBos) {
                 if (dictPtr != 201L) return 0;
                 java.util.ArrayList<String> items = new java.util.ArrayList<String>(learnedUnigrams);
@@ -2255,6 +2258,20 @@ public final class TestCleanBrams {
             }
             if (!learnedUnigrams.contains("teh")) {
                 throw new AssertionError("Expected reverted word 'teh' to be immediately boosted into user history!");
+            }
+            // v1.3.7: deleting the restored word as well takes the boost back out (no learned typo).
+            GBramsSmartEngine.onCommittedBackspace(GBramsSmartEngine.LANG_EN, "Hello Teh", true);
+            if (learnedUnigrams.contains("teh")) {
+                throw new AssertionError("v1.3.7 deleting the restored 'Teh' must undo its revert boost");
+            }
+            GBramsSmartEngine.resetComposingState();
+            for (char c : "Teh".toCharArray()) {
+                GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_EN, c, 0, 0, "Hello ");
+            }
+            if (!"The".equals(GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "Hello ", true).committedWord)
+                    || GBramsSmartEngine.tryRevertOnBackspace("Hello The ", true, true) == null
+                    || !learnedUnigrams.contains("teh")) {
+                throw new AssertionError("v1.3.7 a fresh revert must boost 'teh' again");
             }
             for (char c : "teh".toCharArray()) {
                 GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_EN, c, 0, 0, "Hello ");
@@ -5103,10 +5120,15 @@ public final class TestCleanBrams {
             if (!"quốc".equals(w1.committedWord) || !"hưng".equals(w2.committedWord)) {
                 throw new AssertionError("Failed composing 'quốc hưng'!");
             }
+            // v1.3.7: Spacebar queues the habit write; it lands after the learn delay without waiting for '.' or closing keyboard.
+            if (adaptiveHistBigrams.get("quốc") != null) {
+                throw new AssertionError("v1.3.7 habit writes must wait for the learn delay");
+            }
+            GBramsSmartEngine.drainPendingHistoryForTest();
             if (!adaptiveHistUnigrams.containsKey("hưng")
                     || adaptiveHistBigrams.get("quốc") == null
                     || !adaptiveHistBigrams.get("quốc").containsKey("hưng")) {
-                throw new AssertionError("Real-time habit learning MUST record unigrams & bigrams on Spacebar immediately without waiting for '.' or closing keyboard!");
+                throw new AssertionError("Real-time habit learning MUST record unigrams & bigrams once the learn delay passes, without waiting for '.' or closing keyboard!");
             }
 
             // Now type "quốc " + unaccented "hung" -> personal learned bigram "quốc -> hưng" MUST beat static main_vi "hùng"!
@@ -5141,6 +5163,7 @@ public final class TestCleanBrams {
                 GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 300, 200, "");
             }
             GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
+            GBramsSmartEngine.drainPendingHistoryForTest();
             if (adaptiveHistBigrams.get("chào") != null && adaptiveHistBigrams.get("chào").containsKey("mai")) {
                 throw new AssertionError("onEditorContextReset failed: leaked false cross-message bigram 'chào -> mai' across cleared chat editor!");
             }
@@ -5162,6 +5185,10 @@ public final class TestCleanBrams {
             if (!"cảm ơn".equals(camOnDec.committedWord) || camOnDec.replaceBeforeChars != 4 || !camOnDec.wasAutoCorrected) {
                 throw new AssertionError("Expected unaccented 'cam ' + 'on' to upgrade contextually to 'cảm ơn' (replaceBefore=4), got: "
                         + camOnDec.committedWord + " replace=" + camOnDec.replaceBeforeChars);
+            }
+            GBramsSmartEngine.drainPendingHistoryForTest();
+            if (adaptiveHistBigrams.get("\u000f") != null && adaptiveHistBigrams.get("\u000f").containsKey("cam")) {
+                throw new AssertionError("v1.3.7 the replaced word 'cam' must never be learned");
             }
             if (adaptiveHistBigrams.get("cảm") == null || !adaptiveHistBigrams.get("cảm").containsKey("ơn")) {
                 throw new AssertionError("Compound phrase upgrade must revise sliding clause history to learn 'cảm -> ơn'!");
@@ -6020,6 +6047,11 @@ public final class TestCleanBrams {
                 for (char c : "đang".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
                 GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "anh ", true);
 
+                // v1.3.7: history writes are held back, nothing reaches the dictionary before the delay.
+                if (mockViBigrams.get("anh") != null || mockViWords.containsKey("đang")) {
+                    throw new AssertionError("v1.3.7 history writes must wait for the learn delay");
+                }
+                GBramsSmartEngine.drainPendingHistoryForTest();
                 // 1) Bogus bigram "đag -> đang" MUST NOT exist, while clean "anh -> đang" MUST exist!
                 if (mockViBigrams.get("đag") != null && mockViBigrams.get("đag").containsKey("đang")) {
                     throw new AssertionError("Manual backspace+retype polluted N-gram history with bogus 'đag -> đang'!");
@@ -6058,6 +6090,36 @@ public final class TestCleanBrams {
                 if (!GBramsSmartEngine.removeLearnedHabitItem(null, GBramsSmartEngine.HABIT_CAT_USER_CORRECTIONS, GBramsSmartEngine.LANG_VI, "đag")
                         || !GBramsSmartEngine.queryLearnedHabitDetails(null, GBramsSmartEngine.HABIT_CAT_USER_CORRECTIONS).isEmpty()) {
                     throw new AssertionError("removeLearnedHabitItem failed to delete user self-correction rule!");
+                }
+
+                // 4) v1.3.7: an unknown, unaccented typo (skipped by the learner) fixed after the sentence end
+                //    becomes a rule that applies in the next sentence, and the typo is never written to history.
+                GBramsSmartEngine.onEditorContextReset(null, GBramsSmartEngine.LANG_VI, true);
+                for (char c : "anh".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "");
+                GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
+                for (char c : "khogn".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
+                GBramsSmartEngine.CommitDecision typoDec = GBramsSmartEngine.commitActiveComposingOnSeparator(".", false, "anh ", true);
+                if (!"khogn".equals(typoDec.committedWord)) {
+                    throw new AssertionError("v1.3.7 setup: mock must keep 'khogn', got " + typoDec.committedWord);
+                }
+                String buf137 = "anh khogn.";
+                for (int bs = 0; bs < 6; bs++) {
+                    GBramsSmartEngine.onCommittedBackspace(GBramsSmartEngine.LANG_VI, buf137, true);
+                    buf137 = buf137.substring(0, buf137.length() - 1);
+                }
+                for (char c : "không".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
+                GBramsSmartEngine.CommitDecision fixDec = GBramsSmartEngine.commitActiveComposingOnSeparator(".", false, "anh ", true);
+                if (!"không".equals(fixDec.committedWord)) {
+                    throw new AssertionError("v1.3.7 setup: expected 'không', got " + fixDec.committedWord);
+                }
+                GBramsSmartEngine.onEditorContextReset(null, GBramsSmartEngine.LANG_VI, true);
+                if (mockViWords.containsKey("khogn")) {
+                    throw new AssertionError("v1.3.7 deleted typo 'khogn' must never reach the history dictionary");
+                }
+                for (char c : "khogn".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "");
+                GBramsSmartEngine.CommitDecision nextSentence = GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
+                if (!"Không".equalsIgnoreCase(nextSentence.committedWord) || !nextSentence.wasAutoCorrected) {
+                    throw new AssertionError("v1.3.7 rule 'khogn -> không' must apply in a new sentence, got " + nextSentence.committedWord);
                 }
             } finally {
                 GBramsSmartEngine.clearUserSelfCorrectionsForTest();
@@ -6893,14 +6955,6 @@ public final class TestCleanBrams {
                     || GBramsSmartEngine.isLikelyTypoAbbreviationPure("bthuongwf", false)) {
                 throw new AssertionError("v1.3.5 typo-vs-abbreviation rule mismatch");
             }
-            if (!GBramsSmartEngine.shouldPurgeLearnedWordPure("bnạ", false, 92, 5)
-                    || !GBramsSmartEngine.shouldPurgeLearnedWordPure("toii", false, 160, 2)
-                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("toii", false, 160, 7)
-                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("bạn", true, 160, 1)
-                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("openclaw", false, 250, 1)
-                    || GBramsSmartEngine.shouldPurgeLearnedWordPure("a@b.vn", false, 100, 1)) {
-                throw new AssertionError("v1.3.5 history typo cleanup rule mismatch");
-            }
             if (!GBramsSmartEngine.shouldDeferProximityRebuildPure(true, 0)
                     || !GBramsSmartEngine.shouldDeferProximityRebuildPure(false, 2)
                     || GBramsSmartEngine.shouldDeferProximityRebuildPure(false, 0)) {
@@ -6994,10 +7048,11 @@ public final class TestCleanBrams {
                 throw new RuntimeException(ioe);
             }
         }
-        System.out.println("PASS TestCleanBrams v1.3.5: Learning policy, typo cleanup, card clipboard & secondary-label switch verified!");
+        System.out.println("PASS TestCleanBrams v1.3.5: Learning policy, card clipboard & secondary-label switch verified!");
         testV136();
         System.out.println("PASS TestCleanBrams v1.3.6: Split space bar, 2-step Backspace & number-row emoji swipe verified!");
-        System.out.println("PASS TestCleanBrams v1.3.6: All verification suites passed 100%!");
+        System.out.println("PASS TestCleanBrams v1.3.7: Delayed history learning & self-correction rules across sentences verified!");
+        System.out.println("PASS TestCleanBrams v1.3.7: All verification suites passed 100%!");
     }
 
     private static void checkTwoStepRevertV136(String glued, String expSplit) {

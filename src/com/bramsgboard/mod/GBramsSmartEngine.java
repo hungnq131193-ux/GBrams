@@ -673,7 +673,43 @@ public final class GBramsSmartEngine {
     private static boolean sLastCommitCorrectable = false;
     /** Uncorrectable unknown words must be typed this many times before they enter the personal dictionary. */
     private static final int OOV_LEARN_SIGHTINGS = 3;
-    static final String PREF_HISTORY_CLEANUP_DONE = "brams_hist_typo_cleanup_v135";
+    /**
+     * Personal-history writes wait this long before they reach the native dictionary, so a word the user deletes
+     * or reverts right away is simply dropped instead of being learned and evicted afterwards.
+     */
+    static final long HISTORY_LEARN_DELAY_MS = 25_000L;
+    private static final class PendingHistoryWrite {
+        final int lang;
+        final String word;
+        final int[][] ngram;
+        final int unigramProb;
+        final int unigramRepeats;
+        final int timestampSec;
+        final long dueMs;
+
+        PendingHistoryWrite(int lang, String word, int[][] ngram, int unigramProb, int unigramRepeats,
+                            int timestampSec, long dueMs) {
+            this.lang = lang;
+            this.word = word;
+            this.ngram = ngram;
+            this.unigramProb = unigramProb;
+            this.unigramRepeats = unigramRepeats;
+            this.timestampSec = timestampSec;
+            this.dueMs = dueMs;
+        }
+    }
+    private static final ArrayList<PendingHistoryWrite> sPendingHistoryWrites = new ArrayList<PendingHistoryWrite>(8);
+    /**
+     * The undo-of-autocorrect boost is written at once (the restored word must stay uncorrected right away); it is
+     * remembered until its delay passes so that deleting the restored word as well takes the boost back out.
+     */
+    private static PendingHistoryWrite sUndoableBoost;
+    /**
+     * The last committed word tokens, learnable or not, kept across sentence ends: Backspace matches against them
+     * to know which word is being corrected (sClauseTokens only holds words that fed the n-gram learner).
+     */
+    private static final ArrayList<String> sRecentTokens = new ArrayList<String>(4);
+    private static final int MAX_RECENT_TOKENS = 4;
     private static final class LearnedIdentityEntry {
         final String keyLower;
         String displayValue;
@@ -5389,14 +5425,16 @@ public final class GBramsSmartEngine {
                     }
                 }
                 deleteTrailingLocked(expectedSuffix.length());
-                if (!sClauseTokens.isEmpty()) {
-                    int committedParts = rev.committedWord.trim().isEmpty()
-                            ? 0
-                            : rev.committedWord.trim().split("\\s+").length;
-                    for (int p = 0; p < Math.max(1, committedParts) && !sClauseTokens.isEmpty(); p++) {
-                        sClauseTokens.remove(sClauseTokens.size() - 1);
-                    }
+                String[] rejected = rev.committedWord.trim().isEmpty()
+                        ? new String[0]
+                        : rev.committedWord.trim().split("\\s+");
+                for (String r : rejected) {
+                    cancelPendingHistoryWriteLocked(rev.lang, stripOuterPunctuation(r).toLowerCase(Locale.ROOT));
                 }
+                for (int p = 0; p < Math.max(1, rejected.length) && !sClauseTokens.isEmpty(); p++) {
+                    sClauseTokens.remove(sClauseTokens.size() - 1);
+                }
+                popRecentTokensLocked(Math.max(1, rejected.length));
                 boostWordIntoHistoryLocked(rev.lang, rev.originalInput);
                 sSentenceBuf.append(rev.restoreFullText);
                 sRealtimeCoveredLen = sSentenceBuf.length();
@@ -5443,7 +5481,9 @@ public final class GBramsSmartEngine {
             sLastFlushedEmailStem = "";
             sCarryIdentityContextWord = "";
             sClauseTokens.clear();
+            sRecentTokens.clear();
             sPendingDeletedTypo = null;
+            drainDueHistoryWritesLocked(true);
             needFlush = sReady && sHistoryDirty;
         }
         if (needFlush) {
@@ -5477,6 +5517,8 @@ public final class GBramsSmartEngine {
             sRealtimeCoveredLen = 0;
             sIdentityScannedLen = 0;
             sClauseTokens.clear();
+            sRecentTokens.clear();
+            drainDueHistoryWritesLocked(true);
             needFlushNow = sReady && sHistoryDirty;
         }
         if (needFlushNow) {
@@ -5493,6 +5535,7 @@ public final class GBramsSmartEngine {
                 sRealtimeCoveredLen = 0;
                 sClauseTokens.clear();
             }
+            if (sReady) drainDueHistoryWritesLocked(true);
             dirty = sHistoryDirty && sReady;
         }
         if (dirty) {
@@ -5508,6 +5551,7 @@ public final class GBramsSmartEngine {
         Context effCtx = resolveStorageContext(ctx != null ? ctx : sAppCtx);
         synchronized (ENGINE_LOCK) {
             if (sReady) {
+                drainDueHistoryWritesLocked(true);
                 if (sSentenceBuf.length() > 0 && isHabitLearningEnabled(effCtx)) {
                     finalizeBufferedSentenceLocked(sComposingLang);
                 }
@@ -5754,6 +5798,9 @@ public final class GBramsSmartEngine {
             boolean applied = false;
             sPendingRevert = null;
             sSentenceBuf.setLength(0);
+            sPendingHistoryWrites.clear();
+            sUndoableBoost = null;
+            sRecentTokens.clear();
             sHistoryDirty = false;
 
             Object viObj = habitMap.get("vi_history_b64");
@@ -5885,6 +5932,7 @@ public final class GBramsSmartEngine {
 
     private static void flushDirtyHistoryToDisk() {
         synchronized (ENGINE_LOCK) {
+            if (sReady) drainDueHistoryWritesLocked(true);
             if (!sHistoryDirty || !sReady) return;
             if (sViHistoryPtr != 0L && sViHistPath != null) {
                 boolean gc = sBackend.needsGc(sViHistoryPtr, true);
@@ -5909,6 +5957,9 @@ public final class GBramsSmartEngine {
             sLastFlushedEmailStem = "";
             sCarryIdentityContextWord = "";
             sClauseTokens.clear();
+            sRecentTokens.clear();
+            sPendingHistoryWrites.clear();
+            sUndoableBoost = null;
             sOovSightings.clear();
             sUserSelfCorrections.clear();
             sUserSelfCorrectionsLoaded = true;
@@ -6748,8 +6799,9 @@ public final class GBramsSmartEngine {
     /**
      * Notifies SmartEngine when the user manually presses Backspace on already-committed text:
      * 1. Trims sSentenceBuf so sentence learning never retains deleted words.
-     * 2. Pops the deleted trailing token from sClauseTokens so bogus bigrams ("đag -> đang") never form.
-     * 3. Evicts freshly-committed 1-sighting OOV typos from UserHistoryDictionary and arms self-correction learning.
+     * 2. Pops the deleted trailing token (sRecentTokens / sClauseTokens) so bogus bigrams ("đag -> đang") never form.
+     * 3. Drops the token's still-queued history write and arms self-correction learning, even right after a
+     *    sentence end and for typos the learner skipped.
      */
     public static void onCommittedBackspace(int lang, CharSequence beforeCursorBeforeDelete, boolean canLearn) {
         if (!canLearn || beforeCursorBeforeDelete == null || beforeCursorBeforeDelete.length() == 0) return;
@@ -6758,39 +6810,25 @@ public final class GBramsSmartEngine {
             deleteTrailingLocked(1);
             String before = beforeCursorBeforeDelete.toString();
             char deletedCh = before.charAt(before.length() - 1);
-            if (!Character.isLetterOrDigit(deletedCh) || sClauseTokens.isEmpty()) {
+            if (!Character.isLetterOrDigit(deletedCh) || sRecentTokens.isEmpty()) {
                 return;
             }
-            String lastTok = sClauseTokens.get(sClauseTokens.size() - 1);
-            if (lastTok == null || lastTok.isEmpty()) return;
-            if (before.toLowerCase(Locale.ROOT).endsWith(lastTok)) {
+            String lastTok = sRecentTokens.get(sRecentTokens.size() - 1);
+            if (!before.toLowerCase(Locale.ROOT).endsWith(lastTok)) return;
+            sRecentTokens.remove(sRecentTokens.size() - 1);
+            if (!sClauseTokens.isEmpty() && lastTok.equals(sClauseTokens.get(sClauseTokens.size() - 1))) {
                 sClauseTokens.remove(sClauseTokens.size() - 1);
-                Integer seen = sOovSightings.get(lastTok);
-                if (seen != null) {
-                    if (seen.intValue() <= 1) sOovSightings.remove(lastTok);
-                    else sOovSightings.put(lastTok, Integer.valueOf(seen.intValue() - 1));
-                }
-                long histPtr = (lang == LANG_VI) ? sViHistoryPtr : sEnHistoryPtr;
-                long mainPtr = (lang == LANG_VI) ? sViMainPtr : sEnMainPtr;
-                int[] wc = stringToCodePoints(lastTok);
-                boolean inMain = (mainPtr != 0L && sBackend.getProbability(mainPtr, wc) > 0)
-                        || (lang == LANG_VI && sEnMainPtr != 0L && sBackend.getProbability(sEnMainPtr, wc) > 0);
-                if (!inMain && histPtr != 0L && wc.length > 0 && wc.length <= MAX_WORD_LEN) {
-                    int[] propCps = new int[MAX_WORD_LEN];
-                    boolean[] propFlags = new boolean[5];
-                    int[] propHist = new int[4];
-                    sBackend.getWordProperty(histPtr, wc, false, propCps, propFlags, propHist,
-                            new ArrayList<int[]>(), new ArrayList<int[]>(),
-                            new ArrayList<int[]>(), new ArrayList<Integer>());
-                    if (propHist[3] <= 1 && propHist[0] < UNIGRAM_BOOST_REVERT_OR_EMAIL) {
-                        sBackend.removeUnigram(histPtr, wc);
-                        sHistoryDirty = true;
-                    }
-                }
-                sPendingDeletedTypo = lastTok;
-                sPendingDeletedTypoLang = lang;
-                sPendingDeletedTypoAtMs = safeUptimeMillis();
             }
+            Integer seen = sOovSightings.get(lastTok);
+            if (seen != null) {
+                if (seen.intValue() <= 1) sOovSightings.remove(lastTok);
+                else sOovSightings.put(lastTok, Integer.valueOf(seen.intValue() - 1));
+            }
+            cancelPendingHistoryWriteLocked(lang, lastTok);
+            undoRecentBoostLocked(lang, lastTok);
+            sPendingDeletedTypo = lastTok;
+            sPendingDeletedTypoLang = lang;
+            sPendingDeletedTypoAtMs = safeUptimeMillis();
         }
     }
 
@@ -7741,11 +7779,15 @@ public final class GBramsSmartEngine {
                     : sSentenceBuf.toString();
             deleteTrailingLocked(replaceBeforeChars);
             String trimmedReplaced = replacedTail.trim();
-            if (!trimmedReplaced.isEmpty() && !sClauseTokens.isEmpty()) {
-                int replacedWords = trimmedReplaced.split("\\s+").length;
-                for (int r = 0; r < replacedWords && !sClauseTokens.isEmpty(); r++) {
+            if (!trimmedReplaced.isEmpty()) {
+                String[] replacedWords = trimmedReplaced.split("\\s+");
+                for (String r : replacedWords) {
+                    cancelPendingHistoryWriteLocked(lang, stripOuterPunctuation(r).toLowerCase(Locale.ROOT));
+                }
+                for (int r = 0; r < replacedWords.length && !sClauseTokens.isEmpty(); r++) {
                     sClauseTokens.remove(sClauseTokens.size() - 1);
                 }
+                popRecentTokensLocked(replacedWords.length);
             }
         }
 
@@ -7755,11 +7797,9 @@ public final class GBramsSmartEngine {
                 && (Character.isWhitespace(sep.charAt(0)) || isSentenceBoundaryChar(sep.charAt(0)) || sep.charAt(0) == ',');
 
         long histPtr = (lang == LANG_VI) ? sViHistoryPtr : sEnHistoryPtr;
-        long histSess = (lang == LANG_VI) ? sViHistSessionPtr : sEnHistSessionPtr;
         long mainPtr = (lang == LANG_VI) ? sViMainPtr : sEnMainPtr;
         if (histPtr != 0L && !continuingNonWhitespaceToken && (hasTrailingSeparator || explicitUserPick)) {
             int nowSec = (int) Math.max(1L, System.currentTimeMillis() / 1000L);
-            long[] mainPtrs = mainPtr != 0L ? new long[]{mainPtr} : new long[0];
             String[] parts = committedPhrase.trim().split("\\s+");
             for (int i = 0; i < parts.length; i++) {
                 String tok = stripOuterPunctuation(parts[i]);
@@ -7773,6 +7813,7 @@ public final class GBramsSmartEngine {
                 if (wc.length == 0 || wc.length > MAX_WORD_LEN) continue;
 
                 maybeLearnUserSelfCorrectionOnCommitLocked(lang, tok, lower);
+                pushRecentTokenLocked(lower);
 
                 boolean inMainDicts = isInMainDictsLocked(lang, mainPtr, wc);
                 boolean inHistory = sBackend.getProbability(histPtr, wc) > 0;
@@ -7787,21 +7828,22 @@ public final class GBramsSmartEngine {
                     // history filter then decides whether the token is a real word. A direct unigram write is
                     // reserved for words the user clearly wants (explicit pick, or an uncorrectable word typed
                     // again and again); it is written twice so the forgetting curve makes it visible at once.
-                    if (plan == LEARN_NGRAM_AND_UNIGRAM && lower.length() >= 2) {
-                        int prob = Math.max(UNIGRAM_NORMAL_PROB, 165);
-                        sBackend.addUnigram(histPtr, wc, prob, nowSec);
-                        sBackend.addUnigram(histPtr, wc, prob, nowSec);
-                    }
+                    boolean directUnigram = plan == LEARN_NGRAM_AND_UNIGRAM && lower.length() >= 2;
                     String prevTok = sClauseTokens.isEmpty()
                             ? "\u000f"
                             : sClauseTokens.get(sClauseTokens.size() - 1);
-                    int[][] pair = new int[][]{stringToCodePoints(prevTok), wc};
-                    sBackend.addNgrams(histPtr, histSess, mainPtrs, pair, 2, nowSec);
+                    int uniProb = Math.max(UNIGRAM_NORMAL_PROB, 165);
+                    if (explicitUserPick) {
+                        // A word picked by hand is wanted now: protect it from autocorrection at once.
+                        applyHistoryWriteLocked(new PendingHistoryWrite(lang, lower,
+                                new int[][]{stringToCodePoints(prevTok), wc}, uniProb, directUnigram ? 2 : 0, nowSec, 0L));
+                    } else {
+                        queueHistoryWriteLocked(lang, lower, prevTok, wc, uniProb, directUnigram ? 2 : 0, nowSec);
+                    }
                     sClauseTokens.add(lower);
                     if (sClauseTokens.size() > 16) {
                         sClauseTokens.remove(0);
                     }
-                    sHistoryDirty = true;
                 }
             }
         }
@@ -7972,80 +8014,76 @@ public final class GBramsSmartEngine {
         return nextSeen;
     }
 
-    /**
-     * Pure rule for the one-time 1.3.5 cleanup of words that older builds wrote straight into the personal
-     * dictionary. Removes unknown words (in no dictionary) that look like typos: accented non-words always,
-     * other unknown words when seen at most three times. Words boosted by an undo of autocorrect (probability
-     * from the revert boost) are kept.
-     */
-    static boolean shouldPurgeLearnedWordPure(String word, boolean inMainDicts, int probability, int count) {
-        if (word == null || word.isEmpty() || inMainDicts) return false;
-        if (word.indexOf('@') >= 0) return false;
-        if (probability >= UNIGRAM_BOOST_REVERT_OR_EMAIL - 20) return false;
-        for (int i = 0; i < word.length(); i++) {
-            if (Character.isDigit(word.charAt(i))) return false;
-        }
-        if (hasAccentedLetter(word)) return true;
-        return count <= 3;
+    private static void queueHistoryWriteLocked(int lang, String word, String prevTok, int[] wc,
+                                                int unigramProb, int unigramRepeats, int nowSec) {
+        drainDueHistoryWritesLocked(false);
+        int[][] ngram = new int[][]{stringToCodePoints(prevTok), wc};
+        sPendingHistoryWrites.add(new PendingHistoryWrite(lang, word, ngram, unigramProb, unigramRepeats, nowSec,
+                safeUptimeMillis() + HISTORY_LEARN_DELAY_MS));
     }
 
-    /** One-time cleanup of typos learned by older builds; returns the number of removed words. */
-    private static int purgeLearnedTyposOnceLocked() {
-        Context ctx = sAppCtx;
-        SharedPreferences sp = ctx != null ? BramsPrefs.get(ctx) : null;
-        if (sp == null || sp.getBoolean(PREF_HISTORY_CLEANUP_DONE, false)) return 0;
-        int removed = 0;
-        try {
-            removed += purgeLearnedTyposInDictLocked(LANG_VI, sViHistoryPtr, sViMainPtr);
-            removed += purgeLearnedTyposInDictLocked(LANG_EN, sEnHistoryPtr, sEnMainPtr);
-            if (removed > 0) sHistoryDirty = true;
-        } catch (Throwable ignore) {
+    /** Writes queued history entries whose delay has passed (all of them when {@code all}). */
+    private static void drainDueHistoryWritesLocked(boolean all) {
+        if (sPendingHistoryWrites.isEmpty()) return;
+        long now = safeUptimeMillis();
+        while (!sPendingHistoryWrites.isEmpty()) {
+            PendingHistoryWrite w = sPendingHistoryWrites.get(0);
+            if (!all && w.dueMs > now) break;
+            sPendingHistoryWrites.remove(0);
+            applyHistoryWriteLocked(w);
         }
-        sp.edit().putBoolean(PREF_HISTORY_CLEANUP_DONE, true).putInt(PREF_HISTORY_CLEANUP_DONE + "_count", removed).apply();
-        return removed;
     }
 
-    private static int purgeLearnedTyposInDictLocked(int lang, long histPtr, long mainPtr) {
-        if (histPtr == 0L) return 0;
-        int[] outCps = new int[MAX_WORD_LEN];
-        boolean[] outBos = new boolean[1];
-        int[] propCps = new int[MAX_WORD_LEN];
-        boolean[] propFlags = new boolean[5];
-        int[] propHist = new int[4];
-        ArrayList<int[]> bgTargets = new ArrayList<int[]>();
-        ArrayList<int[]> bgAttrs = new ArrayList<int[]>();
-        ArrayList<int[]> scTargets = new ArrayList<int[]>();
-        ArrayList<Integer> scProbs = new ArrayList<Integer>();
-        ArrayList<int[]> victims = new ArrayList<int[]>();
-        int token = 0;
-        for (int guard = 0; guard < 4096; guard++) {
-            Arrays.fill(outCps, 0);
-            outBos[0] = false;
-            token = sBackend.nextHistoryWord(histPtr, token, outCps, outBos);
-            boolean isBos = outBos[0];
-            String w = codePointsToString(outCps, MAX_WORD_LEN);
-            if (token == 0 && w.isEmpty() && !isBos) break;
-            if (!isBos && !w.isEmpty() && !isControlDictToken(w)) {
-                int[] wc = stringToCodePoints(w.toLowerCase(Locale.ROOT));
-                Arrays.fill(propHist, 0);
-                bgTargets.clear();
-                bgAttrs.clear();
-                scTargets.clear();
-                scProbs.clear();
-                sBackend.getWordProperty(histPtr, wc, false, propCps, propFlags, propHist,
-                        bgTargets, bgAttrs, scTargets, scProbs);
-                if (shouldPurgeLearnedWordPure(w.toLowerCase(Locale.ROOT), isInMainDictsLocked(lang, mainPtr, wc),
-                        propHist[0], Math.max(1, propHist[3]))) {
-                    victims.add(wc);
-                }
+    private static void applyHistoryWriteLocked(PendingHistoryWrite w) {
+        long histPtr = (w.lang == LANG_VI) ? sViHistoryPtr : sEnHistoryPtr;
+        if (!sReady || histPtr == 0L) return;
+        long histSess = (w.lang == LANG_VI) ? sViHistSessionPtr : sEnHistSessionPtr;
+        long mainPtr = (w.lang == LANG_VI) ? sViMainPtr : sEnMainPtr;
+        for (int i = 0; i < w.unigramRepeats; i++) {
+            sBackend.addUnigram(histPtr, w.ngram[1], w.unigramProb, w.timestampSec);
+        }
+        sBackend.addNgrams(histPtr, histSess, mainPtr != 0L ? new long[]{mainPtr} : new long[0],
+                w.ngram, 2, w.timestampSec);
+        sHistoryDirty = true;
+    }
+
+    /** Takes back a revert boost when the user deletes the restored word too, before the learn delay ran out. */
+    private static void undoRecentBoostLocked(int lang, String word) {
+        PendingHistoryWrite b = sUndoableBoost;
+        sUndoableBoost = null;
+        if (b == null || b.lang != lang || !b.word.equals(word) || safeUptimeMillis() > b.dueMs) return;
+        long histPtr = (lang == LANG_VI) ? sViHistoryPtr : sEnHistoryPtr;
+        if (histPtr != 0L && sBackend.removeUnigram(histPtr, b.ngram[1])) {
+            sHistoryDirty = true;
+        }
+    }
+
+    /** Drops the most recent queued write of {@code word}: the user deleted or reverted it before it was learned. */
+    private static void cancelPendingHistoryWriteLocked(int lang, String word) {
+        for (int i = sPendingHistoryWrites.size() - 1; i >= 0; i--) {
+            PendingHistoryWrite w = sPendingHistoryWrites.get(i);
+            if (w.lang == lang && w.word.equals(word)) {
+                sPendingHistoryWrites.remove(i);
+                return;
             }
-            if (token == 0) break;
         }
-        int removed = 0;
-        for (int[] wc : victims) {
-            if (sBackend.removeUnigram(histPtr, wc)) removed++;
+    }
+
+    private static void pushRecentTokenLocked(String lower) {
+        sRecentTokens.add(lower);
+        if (sRecentTokens.size() > MAX_RECENT_TOKENS) sRecentTokens.remove(0);
+    }
+
+    private static void popRecentTokensLocked(int count) {
+        for (int i = 0; i < count && !sRecentTokens.isEmpty(); i++) {
+            sRecentTokens.remove(sRecentTokens.size() - 1);
         }
-        return removed;
+    }
+
+    public static void drainPendingHistoryForTest() {
+        synchronized (ENGINE_LOCK) {
+            drainDueHistoryWritesLocked(true);
+        }
     }
 
     private static void boostWordIntoHistoryLocked(int lang, String rawWord) {
@@ -8054,22 +8092,21 @@ public final class GBramsSmartEngine {
             return;
         }
         long histPtr = (lang == LANG_VI) ? sViHistoryPtr : sEnHistoryPtr;
-        long histSess = (lang == LANG_VI) ? sViHistSessionPtr : sEnHistSessionPtr;
-        long mainPtr = (lang == LANG_VI) ? sViMainPtr : sEnMainPtr;
         if (histPtr == 0L) return;
 
         int nowSec = (int) Math.max(1L, System.currentTimeMillis() / 1000L);
         String lower = rawWord.toLowerCase(Locale.ROOT);
         int[] lowerCps = stringToCodePoints(lower);
         if (lowerCps.length == 0 || lowerCps.length > MAX_WORD_LEN) return;
-        sBackend.addUnigram(histPtr, lowerCps, UNIGRAM_BOOST_REVERT_OR_EMAIL, nowSec);
         String prevTok = sClauseTokens.isEmpty() ? "\u000f" : sClauseTokens.get(sClauseTokens.size() - 1);
-        sBackend.addNgrams(
-                histPtr, histSess,
-                mainPtr != 0L ? new long[]{mainPtr} : new long[0],
-                new int[][]{stringToCodePoints(prevTok), lowerCps}, 2, nowSec);
+        boolean wasInHistory = sBackend.getProbability(histPtr, lowerCps) > 0;
+        PendingHistoryWrite boost = new PendingHistoryWrite(lang, lower,
+                new int[][]{stringToCodePoints(prevTok), lowerCps}, UNIGRAM_BOOST_REVERT_OR_EMAIL, 1, nowSec,
+                safeUptimeMillis() + HISTORY_LEARN_DELAY_MS);
+        applyHistoryWriteLocked(boost);
+        sUndoableBoost = wasInHistory ? null : boost;
         sClauseTokens.add(lower);
-        sHistoryDirty = true;
+        pushRecentTokenLocked(lower);
     }
 
     private static void learnSentenceLocked(int lang, String sentence) {
@@ -8393,6 +8430,9 @@ public final class GBramsSmartEngine {
             sLastFlushedEmailStem = "";
             sCarryIdentityContextWord = "";
             sClauseTokens.clear();
+            sRecentTokens.clear();
+            sPendingHistoryWrites.clear();
+            sUndoableBoost = null;
             sOovSightings.clear();
             sPendingRevert = null;
             sPendingRecompose = null;
@@ -8461,6 +8501,9 @@ public final class GBramsSmartEngine {
             sLastFlushedEmailStem = "";
             sCarryIdentityContextWord = "";
             sClauseTokens.clear();
+            sRecentTokens.clear();
+            sPendingHistoryWrites.clear();
+            sUndoableBoost = null;
             sOovSightings.clear();
             sPendingRevert = null;
             sPendingRecompose = null;

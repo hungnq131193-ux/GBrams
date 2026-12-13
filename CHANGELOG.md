@@ -1,3 +1,13 @@
+## 1.3.7
+- **Từ đã tự sửa giờ được nhớ cho mọi câu, không chỉ câu đang gõ**:
+  - Trước đây khi gõ sai một từ lạ (ví dụ `khogn`) rồi xoá đi gõ lại `không`, bàn phím thường không ghi được luật "từ sai → từ đúng" vì không nhận ra từ vừa bị xoá: chỉ cặp từ trong câu được học, nên sang câu mới vẫn sai. Nay mọi từ vừa gõ đều được theo dõi, kể cả từ gõ sai và từ ngay trước dấu `.` `?` `!`, nên xoá rồi gõ lại sẽ tạo luật tự sửa áp dụng ở mọi câu (xem trong **Đã học › Tự sửa**).
+  - Sửa được cả khi quay lại sửa từ cuối câu sau khi đã gõ dấu chấm.
+- **Không học nhầm từ gõ sai: từ mới chờ 25 giây rồi mới được ghi vào thói quen**:
+  - Từ vừa gõ chỉ được ghi vào từ điển thói quen sau 25 giây; nếu trong lúc đó bạn xoá từ, hoàn tác tự sửa hoặc từ bị thay bằng cụm từ có dấu, từ đó bị bỏ qua hoàn toàn thay vì được học rồi gỡ ra sau. Từ chọn tay trên thanh gợi ý vẫn được học ngay.
+  - Khi hoàn tác tự sửa, từ gốc vẫn được giữ ngay như cũ; nhưng nếu sau đó bạn xoá luôn từ gốc (vì nó thật sự gõ sai), bàn phím quên nó đi, không còn bị "nhiễm" từ sai khiến lần sau không sửa nữa.
+  - Thói quen đang chờ luôn được ghi xuống máy khi ẩn bàn phím, đổi ô nhập, sao lưu hoặc cập nhật, không mất dữ liệu.
+- Gỡ bỏ đoạn mã dọn dẹp một lần của bản 1.3.5 không còn được dùng.
+
 ## 1.3.6
 - **Sửa phím cách ở chế độ bàn phím tách đôi (màn hình gập / máy tính bảng)**:
   - Ở bàn phím tách đôi, phím cách là một loại phím riêng của Gboard (`SplittableSoftKeyView`) nên các chế độ giao diện không nhận ra: phím cách hiện thành một tấm phẳng của Gboard gốc, không có nắp phím 3D/kính, không nhận hiệu ứng nhấn và vuốt con trỏ. Nay mọi phím con của Gboard (phím cách tách đôi, phím Enter/phím bóng đặc biệt) được nhận đúng là phím trên cả 4 chế độ Brams · Liquid · Gboard · Của tôi; khoảng trống giữa hai nửa bàn phím vẫn được bỏ qua.
