@@ -368,11 +368,52 @@ public final class GBramsSmartEngine {
     public static final class RevertAction {
         public final int deleteBeforeChars;
         public final String restoreText;
+        /**
+         * true = two-step mode, first Backspace after an auto-correction: only the separator typed after the
+         * corrected word (space / ", " / ". " ...) is removed and the correction is KEPT; a second Backspace
+         * right after that restores the originally typed text.
+         */
+        public final boolean separatorOnly;
 
         public RevertAction(int deleteBeforeChars, String restoreText) {
+            this(deleteBeforeChars, restoreText, false);
+        }
+
+        public RevertAction(int deleteBeforeChars, String restoreText, boolean separatorOnly) {
             this.deleteBeforeChars = deleteBeforeChars;
             this.restoreText = restoreText;
+            this.separatorOnly = separatorOnly;
         }
+    }
+
+    /** Off (default) = two-step Backspace; on = old behaviour (1st Backspace restores the typo). */
+    public static final String PREF_BKSP_INSTANT_REVERT = "brams_bksp_instant_revert";
+
+    public static boolean isInstantBackspaceRevert(Context ctx) {
+        if (ctx == null) return false;
+        try {
+            SharedPreferences sp = BramsPrefs.get(ctx);
+            return sp != null && sp.getBoolean(PREF_BKSP_INSTANT_REVERT, false);
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
+    public static void setInstantBackspaceRevert(Context ctx, boolean instant) {
+        if (ctx == null) return;
+        SharedPreferences sp = BramsPrefs.get(ctx);
+        if (sp != null) {
+            sp.edit().putBoolean(PREF_BKSP_INSTANT_REVERT, instant).apply();
+        }
+    }
+
+    /**
+     * Pure: true when this Backspace should only strip the separator that followed an auto-corrected word
+     * (keeping the correction) instead of restoring the original typed text.
+     */
+    public static boolean shouldStripSeparatorFirstPure(String separator, boolean instantRevert, boolean separatorAlreadyStripped) {
+        if (instantRevert || separatorAlreadyStripped) return false;
+        return separator != null && !separator.isEmpty();
     }
 
     public static final String HABIT_CAT_VI_WORDS = "vi_words";
@@ -506,12 +547,19 @@ public final class GBramsSmartEngine {
         final String separator;
         final boolean wasSpecial;
         final boolean wasShortcut;
+        final boolean separatorStripped;
 
         PendingRevert(int lang, String originalInput, String restoreFullText, String committedWord, String separator, boolean wasSpecial) {
             this(lang, originalInput, restoreFullText, committedWord, separator, wasSpecial, false);
         }
 
         PendingRevert(int lang, String originalInput, String restoreFullText, String committedWord, String separator, boolean wasSpecial, boolean wasShortcut) {
+            this(lang, originalInput, restoreFullText, committedWord, separator, wasSpecial, wasShortcut, false);
+        }
+
+        PendingRevert(int lang, String originalInput, String restoreFullText, String committedWord, String separator,
+                boolean wasSpecial, boolean wasShortcut, boolean separatorStripped) {
+            this.separatorStripped = separatorStripped;
             this.lang = lang;
             this.originalInput = originalInput;
             this.restoreFullText = restoreFullText;
@@ -5288,6 +5336,10 @@ public final class GBramsSmartEngine {
     // =========================================================================
 
     public static RevertAction tryRevertOnBackspace(CharSequence surroundingBeforeCursor, boolean canLearn) {
+        return tryRevertOnBackspace(surroundingBeforeCursor, canLearn, isInstantBackspaceRevert(sAppCtx));
+    }
+
+    public static RevertAction tryRevertOnBackspace(CharSequence surroundingBeforeCursor, boolean canLearn, boolean instantRevert) {
         synchronized (ENGINE_LOCK) {
             PendingRevert rev = sPendingRevert;
             sPendingRevert = null;
@@ -5298,6 +5350,19 @@ public final class GBramsSmartEngine {
             String expectedSuffix = rev.committedWord + rev.separator;
             if (expectedSuffix.isEmpty() || !before.endsWith(expectedSuffix)) {
                 return null;
+            }
+
+            if (rev.committedWord != null && !rev.committedWord.isEmpty()
+                    && shouldStripSeparatorFirstPure(rev.separator, instantRevert, rev.separatorStripped)) {
+                // Step 1: drop only the separator, keep the correction, stay armed for step 2.
+                int sepLen = rev.separator.length();
+                if (canLearn && isHabitLearningEnabled(sAppCtx) && sReady) {
+                    deleteTrailingLocked(sepLen);
+                }
+                sPendingRevert = new PendingRevert(
+                        rev.lang, rev.originalInput, rev.restoreFullText, rev.committedWord, "",
+                        rev.wasSpecial, rev.wasShortcut, true);
+                return new RevertAction(sepLen, "", true);
             }
 
             if (rev.wasShortcut) {

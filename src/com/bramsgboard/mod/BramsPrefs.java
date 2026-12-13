@@ -130,10 +130,36 @@ public final class BramsPrefs {
         if (tag instanceof Boolean) {
             return ((Boolean) tag).booleanValue();
         }
-        String n = v.getClass().getName();
-        boolean res = n.endsWith(".SoftKeyView") || n.endsWith("$SoftKeyView");
+        Class<?> cls = v.getClass();
+        String n = cls.getName();
+        boolean direct = isDirectSoftKeyClassName(n);
+        boolean res = direct;
+        if (!direct) {
+            // Gboard subclasses (SplittableSoftKeyView = split/foldable space bar, EnterSoftKeyView,
+            // ShadowedSoftKeyView) must be treated as keys too, otherwise no engine restyles them.
+            Class<?> sup = cls.getSuperclass();
+            for (int d = 0; sup != null && d < 6; d++, sup = sup.getSuperclass()) {
+                if (isDirectSoftKeyClassName(sup.getName())) {
+                    res = !isSplitGapSpacerPure(n, v.isEnabled(), v.getId());
+                    break;
+                }
+            }
+        }
         v.setTag(TAG_IS_SOFTKEY, Boolean.valueOf(res));
         return res;
+    }
+
+    /** Gboard's empty split-gap filler (SplittableSoftKeyView @id 0x7f0b28fd, android:enabled="false"). */
+    public static final int ID_SPLIT_GAP_SPACER = 0x7f0b28fd;
+
+    public static boolean isDirectSoftKeyClassName(String n) {
+        return n != null && (n.endsWith(".SoftKeyView") || n.endsWith("$SoftKeyView"));
+    }
+
+    /** Pure: a SoftKeyView subclass instance that only fills the split-keyboard gap (never a real key). */
+    public static boolean isSplitGapSpacerPure(String className, boolean enabled, int id) {
+        if (id == ID_SPLIT_GAP_SPACER) return true;
+        return !enabled && className != null && className.endsWith("SplittableSoftKeyView");
     }
 
     public static String resourceEntryNameLower(View v) {

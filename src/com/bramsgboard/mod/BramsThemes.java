@@ -4229,6 +4229,12 @@ public final class BramsThemes {
                         bv.setSpaceLabel("");
                     }
                 }
+                if (GBramsNumRowEmoji.isMaskedKey(skv)) {
+                    // Number row currently shows the emoji row: keep the cap, drop the digit legend.
+                    bramsLabel = "";
+                    bramsHint = null;
+                    keepGraphicIcon = false;
+                }
 
                 KeyBinding kb = updateOrCreateKeyBinding(
                         skv, action, forceBlankAccent, bramsLabel, bramsHint, slot, r,

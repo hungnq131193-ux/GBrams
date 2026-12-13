@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.5".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.5, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.6".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.6, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.5".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.5', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.6".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.6', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -2249,7 +2249,7 @@ public final class TestCleanBrams {
             }
 
             // Immediate Backspace Revert: "Hello The " + Backspace -> restores "Teh" and learns "teh"!
-            GBramsSmartEngine.RevertAction rev = GBramsSmartEngine.tryRevertOnBackspace("Hello The ", true);
+            GBramsSmartEngine.RevertAction rev = GBramsSmartEngine.tryRevertOnBackspace("Hello The ", true, true);
             if (rev == null || rev.deleteBeforeChars != 4 || !"Teh".equals(rev.restoreText)) {
                 throw new AssertionError("Expected Backspace revert to delete 4 chars ('The ') and restore 'Teh'!");
             }
@@ -2322,7 +2322,7 @@ public final class TestCleanBrams {
                     GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 0, 0, "");
                 }
                 GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
-                GBramsSmartEngine.tryRevertOnBackspace("việt ", true);
+                GBramsSmartEngine.tryRevertOnBackspace("việt ", true, true);
             }
             for (char c : "vieetkz".toCharArray()) {
                 GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 0, 0, "");
@@ -3176,6 +3176,7 @@ public final class TestCleanBrams {
             if (!sawSplitSug) {
                 throw new AssertionError("Expected Viterbi Space-Miss suggestion '" + expSplit + "' for '" + glued + "'!");
             }
+            checkTwoStepRevertV136(glued, expSplit);
             GBramsSmartEngine.CommitDecision smDec =
                     GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
             if (!expSplit.equals(smDec.committedWord) || !smDec.wasAutoCorrected) {
@@ -3184,7 +3185,7 @@ public final class TestCleanBrams {
             }
             // Single Backspace must delete the entire split phrase + trailing space and restore original glued input!
             String docAfterCommit = expSplit + " ";
-            GBramsSmartEngine.RevertAction smRev = GBramsSmartEngine.tryRevertOnBackspace(docAfterCommit, true);
+            GBramsSmartEngine.RevertAction smRev = GBramsSmartEngine.tryRevertOnBackspace(docAfterCommit, true, true);
             if (smRev == null || smRev.deleteBeforeChars != docAfterCommit.length() || !glued.equals(smRev.restoreText)) {
                 throw new AssertionError("Expected 1-Backspace revert on '" + docAfterCommit + "' to delete "
                         + docAfterCommit.length() + " chars and restore '" + glued + "', got "
@@ -4038,8 +4039,9 @@ public final class TestCleanBrams {
             if (!"địa chỉ nhà ".equals(edBefore.toString() + edComp.toString())) {
                 throw new AssertionError("Shortcut 'dc ' expected 'địa chỉ nhà ', got '" + edBefore + edComp + "'");
             }
-            // 1-Backspace reverts "địa chỉ nhà " -> "dc", and pressing Space keeps literal "dc "!
-            {
+            // v1.3.6 2-step Backspace: 1st drops the space ("địa chỉ nhà"), 2nd reverts -> "dc";
+            // pressing Space then keeps literal "dc "!
+            for (int bsStep = 0; bsStep < 2; bsStep++) {
                 Object bsEv = oheCls.newInstance();
                 Object bsKd = qbcCls.newInstance();
                 qbcCls.getField("c").setInt(bsKd, android.view.KeyEvent.KEYCODE_DEL);
@@ -4047,6 +4049,10 @@ public final class TestCleanBrams {
                 java.lang.reflect.Array.set(arr, 0, bsKd);
                 oheCls.getField("b").set(bsEv, arr);
                 onKeyEv.invoke(null, scIme, bsEv);
+                if (bsStep == 0 && !"địa chỉ nhà".equals(edBefore.toString() + edComp.toString())) {
+                    throw new AssertionError("v1.3.6 1st Backspace after shortcut expansion must keep 'địa chỉ nhà', got '"
+                            + edBefore + edComp + "'");
+                }
             }
             if (!"dc".equals(edBefore.toString() + edComp.toString())) {
                 throw new AssertionError("1-Backspace after shortcut expansion expected 'dc', got '" + edBefore + edComp + "'");
@@ -6480,7 +6486,7 @@ public final class TestCleanBrams {
                             + "' replaceBefore=" + exp00h.replaceBeforeChars);
                 }
                 GBramsSmartEngine.RevertAction rev00h =
-                        GBramsSmartEngine.tryRevertOnBackspace("Lúc 00 giờ đêm ", false);
+                        GBramsSmartEngine.tryRevertOnBackspace("Lúc 00 giờ đêm ", false, true);
                 if (rev00h == null || !"00h".equals(rev00h.restoreText) || rev00h.deleteBeforeChars != "00 giờ đêm ".length()) {
                     throw new AssertionError("1-Backspace revert on '00h' failed: "
                             + (rev00h == null ? "null" : rev00h.restoreText + "/" + rev00h.deleteBeforeChars));
@@ -6989,6 +6995,146 @@ public final class TestCleanBrams {
             }
         }
         System.out.println("PASS TestCleanBrams v1.3.5: Learning policy, typo cleanup, card clipboard & secondary-label switch verified!");
-        System.out.println("PASS TestCleanBrams v1.3.5: All verification suites passed 100%!");
+        testV136();
+        System.out.println("PASS TestCleanBrams v1.3.6: Split space bar, 2-step Backspace & number-row emoji swipe verified!");
+        System.out.println("PASS TestCleanBrams v1.3.6: All verification suites passed 100%!");
+    }
+
+    private static void checkTwoStepRevertV136(String glued, String expSplit) {
+        // v1.3.6 2-step Backspace (default): 1st removes only the space, 2nd restores the input.
+        GBramsSmartEngine.resetComposingState();
+        for (int i = 0; i < glued.length(); i++) {
+            GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, glued.charAt(i), 0, 0, "");
+        }
+        GBramsSmartEngine.CommitDecision smDec2 =
+                GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", false);
+        if (!expSplit.equals(smDec2.committedWord)) {
+            throw new AssertionError("v1.3.6 re-commit of '" + glued + "' expected '" + expSplit + "'");
+        }
+        GBramsSmartEngine.RevertAction step1 = GBramsSmartEngine.tryRevertOnBackspace(expSplit + " ", false, false);
+        if (step1 == null || !step1.separatorOnly || step1.deleteBeforeChars != 1 || !"".equals(step1.restoreText)) {
+            throw new AssertionError("v1.3.6 1st Backspace must only delete the space after '" + expSplit + "'");
+        }
+        GBramsSmartEngine.RevertAction step2 = GBramsSmartEngine.tryRevertOnBackspace(expSplit, false, false);
+        if (step2 == null || step2.separatorOnly || step2.deleteBeforeChars != expSplit.length()
+                || !glued.equals(step2.restoreText)) {
+            throw new AssertionError("v1.3.6 2nd Backspace must restore '" + glued + "', got "
+                    + (step2 == null ? "null" : (step2.deleteBeforeChars + "/" + step2.restoreText)));
+        }
+        // Typing punctuation after step 1 ("word;" before cursor) disarms the revert entirely.
+        GBramsSmartEngine.resetComposingState();
+        for (int i = 0; i < glued.length(); i++) {
+            GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, glued.charAt(i), 0, 0, "");
+        }
+        GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", false);
+        GBramsSmartEngine.RevertAction s1b = GBramsSmartEngine.tryRevertOnBackspace(expSplit + " ", false, false);
+        if (s1b == null || !s1b.separatorOnly) {
+            throw new AssertionError("v1.3.6 step 1 expected");
+        }
+        if (GBramsSmartEngine.tryRevertOnBackspace(expSplit + ";", false, false) != null
+                || GBramsSmartEngine.tryRevertOnBackspace(expSplit, false, false) != null) {
+            throw new AssertionError("v1.3.6 Backspace after typing ';' must never restore the typo");
+        }
+        // Leave the engine exactly as the caller had it: glued word composing again, nothing learned.
+        GBramsSmartEngine.resetComposingState();
+        for (int i = 0; i < glued.length(); i++) {
+            GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, glued.charAt(i), 0, 0, "");
+        }
+    }
+
+    private static void testV136() {
+        // 63. v1.3.6 split space bar, 2-step Backspace rule, number-row emoji swipe
+        {
+            if (!BramsPrefs.isDirectSoftKeyClassName("com.google.android.libraries.inputmethod.widgets.SoftKeyView")
+                    || BramsPrefs.isDirectSoftKeyClassName("com.google.android.libraries.inputmethod.widgets.SplittableSoftKeyView")
+                    || !BramsPrefs.isSplitGapSpacerPure("x.SplittableSoftKeyView", false, 0x7f0b0001)
+                    || !BramsPrefs.isSplitGapSpacerPure("x.SplittableSoftKeyView", true, BramsPrefs.ID_SPLIT_GAP_SPACER)
+                    || BramsPrefs.isSplitGapSpacerPure("x.SplittableSoftKeyView", true, 0x7f0b0001)
+                    || BramsPrefs.isSplitGapSpacerPure("x.EnterSoftKeyView", false, 0x7f0b0001)) {
+                throw new AssertionError("v1.3.6 split-keyboard SoftKeyView subclass rule mismatch");
+            }
+            if (!GBramsSmartEngine.shouldStripSeparatorFirstPure(" ", false, false)
+                    || !GBramsSmartEngine.shouldStripSeparatorFirstPure(", ", false, false)
+                    || GBramsSmartEngine.shouldStripSeparatorFirstPure(" ", true, false)
+                    || GBramsSmartEngine.shouldStripSeparatorFirstPure(" ", false, true)
+                    || GBramsSmartEngine.shouldStripSeparatorFirstPure("", false, false)) {
+                throw new AssertionError("v1.3.6 2-step Backspace rule mismatch");
+            }
+            float slop = 22f;
+            if (!GBramsNumRowEmoji.isHorizontalSwipePure(30f, 5f, slop)
+                    || !GBramsNumRowEmoji.isHorizontalSwipePure(-40f, 20f, slop)
+                    || GBramsNumRowEmoji.isHorizontalSwipePure(10f, 0f, slop)
+                    || GBramsNumRowEmoji.isHorizontalSwipePure(30f, 25f, slop)) {
+                throw new AssertionError("v1.3.6 number-row swipe rule mismatch");
+            }
+            float[] kl = {0f, 100f, 200f};
+            float[] kr = {95f, 195f, 295f};
+            if (GBramsNumRowEmoji.hitIndexPure(kl, kr, 50f) != 0 || GBramsNumRowEmoji.hitIndexPure(kl, kr, 197f) != 1
+                    || GBramsNumRowEmoji.hitIndexPure(kl, kr, 400f) != 2 || GBramsNumRowEmoji.hitIndexPure(new float[0], new float[0], 1f) != -1) {
+                throw new AssertionError("v1.3.6 emoji hit-test mismatch");
+            }
+            // Number row 1..0 on top of qwerty rows; symbols-only pages and hint digits must not count.
+            String[] lab = new String[30];
+            float[] l = new float[30], t = new float[30], h = new float[30];
+            String digits = "1234567890", letters = "qwertyuiopasdfghjklzxcvbnm";
+            for (int i = 0; i < 10; i++) { lab[i] = String.valueOf(digits.charAt(i)); l[i] = 100f * (9 - i); t[i] = 0f; h[i] = 90f; }
+            for (int i = 0; i < 20; i++) { lab[10 + i] = String.valueOf(letters.charAt(i)); l[10 + i] = 100f * (i % 10); t[10 + i] = 100f + 100f * (i / 10); h[10 + i] = 90f; }
+            int[] row = GBramsNumRowEmoji.pickNumberRowPure(lab, l, t, h, 20f);
+            if (row == null || row.length != 10 || !"0".equals(lab[row[0]]) || !"1".equals(lab[row[9]])) {
+                throw new AssertionError("v1.3.6 number row detection failed: " + java.util.Arrays.toString(row));
+            }
+            String[] symOnly = lab.clone();
+            for (int i = 10; i < 30; i++) symOnly[i] = "@";
+            if (GBramsNumRowEmoji.pickNumberRowPure(symOnly, l, t, h, 20f) != null) {
+                throw new AssertionError("v1.3.6 symbol pages must not get the emoji row");
+            }
+            float[] tLow = t.clone();
+            for (int i = 0; i < 10; i++) tLow[i] = 400f; // digits below letters (phone pad style)
+            if (GBramsNumRowEmoji.pickNumberRowPure(lab, l, tLow, h, 20f) != null) {
+                throw new AssertionError("v1.3.6 digit rows below the letters are not a number row");
+            }
+            java.util.Map<String, long[]> gb = new java.util.HashMap<String, long[]>();
+            gb.put("😭", new long[]{5L, 100L});
+            gb.put("👍", new long[]{5L, 200L});
+            gb.put("abc", new long[]{99L, 300L});
+            java.util.Map<String, long[]> own = new java.util.HashMap<String, long[]>();
+            own.put("😭", new long[]{1L, 50L});
+            java.util.List<String> ranked = GBramsNumRowEmoji.rankEmojisPure(gb, own, GBramsNumRowEmoji.DEFAULT_EMOJIS, 10);
+            if (ranked.size() != 10 || !"😭".equals(ranked.get(0)) || !"👍".equals(ranked.get(1)) || ranked.contains("abc")
+                    || new java.util.HashSet<String>(ranked).size() != ranked.size()) {
+                throw new AssertionError("v1.3.6 emoji ranking mismatch: " + ranked);
+            }
+            String usage = GBramsNumRowEmoji.bumpUsagePure("", "😂", 10L, 3);
+            usage = GBramsNumRowEmoji.bumpUsagePure(usage, "😂", 20L, 3);
+            usage = GBramsNumRowEmoji.bumpUsagePure(usage, "🔥", 30L, 3);
+            usage = GBramsNumRowEmoji.bumpUsagePure(usage, "🙏", 40L, 3);
+            usage = GBramsNumRowEmoji.bumpUsagePure(usage, "🎉", 50L, 3);
+            java.util.Map<String, long[]> dec = GBramsNumRowEmoji.decodeUsagePure(usage + "\nbroken\tline");
+            if (dec.size() != 3 || dec.containsKey("😂") || dec.get("🎉")[0] != 1L
+                    || GBramsNumRowEmoji.decodeUsagePure("😂\t2\t5").get("😂")[0] != 2L) {
+                throw new AssertionError("v1.3.6 emoji usage store mismatch: " + usage);
+            }
+            if (!GBramsNumRowEmoji.looksLikeEmojiPure("❤️") || !GBramsNumRowEmoji.looksLikeEmojiPure("👍🏽")
+                    || GBramsNumRowEmoji.looksLikeEmojiPure("1") || GBramsNumRowEmoji.looksLikeEmojiPure("ok")) {
+                throw new AssertionError("v1.3.6 emoji filter mismatch");
+            }
+            try {
+                String hookSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/BramsHook.java").toPath()), "UTF-8");
+                String themesSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/BramsThemes.java").toPath()), "UTF-8");
+                String bridgeSrc = new String(java.nio.file.Files.readAllBytes(new File("src_root/BramsLatinBridge.java").toPath()), "UTF-8");
+                String typingSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
+                if (!hookSrc.contains("GBramsNumRowEmoji.onTouch(inputView, ev)")
+                        || !hookSrc.contains("GBramsNumRowEmoji.onDrawPost(inputView, canvas)")
+                        || !hookSrc.contains("GBramsNumRowEmoji.onKeyboardHidden()")
+                        || !themesSrc.contains("GBramsNumRowEmoji.isMaskedKey(skv)")
+                        || !bridgeSrc.contains("rev.separatorOnly")
+                        || !typingSrc.contains("GBramsNumRowEmoji.setEnabled(ctx, checked)")
+                        || !typingSrc.contains("GBramsSmartEngine.setInstantBackspaceRevert(ctx, checked)")) {
+                    throw new AssertionError("v1.3.6 hooks / settings wiring missing");
+                }
+            } catch (java.io.IOException ioe) {
+                throw new RuntimeException(ioe);
+            }
+        }
     }
 }

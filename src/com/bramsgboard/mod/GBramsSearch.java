@@ -768,6 +768,17 @@ public final class GBramsSearch {
                 null, toTab3));
 
         list.add(new SearchItem(
+                "numrow_emoji_swipe", AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SPARKLE,
+                "Vuốt hàng số để mở emoji hay dùng",
+                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "vuot hang so emoji hay dung thuong dung bieu tuong cam xuc number row swipe emoji",
+                new BoolBinding() {
+                    @Override public boolean get(Context c) { return GBramsNumRowEmoji.isEnabled(c); }
+                    @Override public void set(Context c, boolean v) { GBramsNumRowEmoji.setEnabled(c, v); }
+                },
+                null, toTab3));
+
+        list.add(new SearchItem(
                 "suggestion_strip", AppleHigUi.IOS_CYAN, AppleHigUi.ICON_SPARKLE,
                 "Hiện thanh gợi ý & công cụ",
                 "Bàn phím › Thanh gợi ý & Công cụ",
@@ -922,6 +933,17 @@ public final class GBramsSearch {
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsSmartEngine.isHabitLearningEnabled(c); }
                     @Override public void set(Context c, boolean v) { GBramsSmartEngine.setHabitLearningEnabled(c, v); }
+                },
+                null, toTab3));
+
+        list.add(new SearchItem(
+                "bksp_instant_revert", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_MAGIC,
+                "Xoá 1 lần là hoàn tác tự sửa",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
+                "xoa hoan tac tu sua backspace undo autocorrect dau cach tra lai tu goc",
+                new BoolBinding() {
+                    @Override public boolean get(Context c) { return GBramsSmartEngine.isInstantBackspaceRevert(c); }
+                    @Override public void set(Context c, boolean v) { GBramsSmartEngine.setInstantBackspaceRevert(c, v); }
                 },
                 null, toTab3));
 

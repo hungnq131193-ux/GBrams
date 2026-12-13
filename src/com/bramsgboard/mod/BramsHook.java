@@ -305,6 +305,9 @@ public final class BramsHook {
                 LiquidBridge.renderLiquidLightingPost(inputView, canvas);
             }
         } catch (Throwable ignore) {}
+        if (GBramsNumRowEmoji.isEmojiModeActive()) {
+            GBramsNumRowEmoji.onDrawPost(inputView, canvas);
+        }
     }
 
     /**
@@ -320,13 +323,23 @@ public final class BramsHook {
             boolean liquid = BramsThemes.isLiquidEngine(ctx);
             boolean gboardStock = !liquid && BramsThemes.isGboardEngine(ctx);
             boolean mine = !liquid && !gboardStock && BramsThemes.isMineEngine(ctx);
-            if (BramsSpacebarController.isDispatchingDownstreamCancel()) {
+            if (BramsSpacebarController.isDispatchingDownstreamCancel() || GBramsNumRowEmoji.isDispatchingCancel()) {
                 if (liquid) {
                     Haptics.touchConsume(inputView, ev);
                 }
                 return false;
             }
             int action = ev.getActionMasked();
+
+            // Number row <-> frequent emoji row (swipe on the 1-0 row).
+            if (GBramsNumRowEmoji.onTouch(inputView, ev)) {
+                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) {
+                    sActivePointerCount = 0;
+                    sSpacePointerMask = 0;
+                    sSpaceTouchedInSession = false;
+                }
+                return true;
+            }
 
             if (action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN) {
                 int idx = ev.getActionIndex();
@@ -659,6 +672,9 @@ public final class BramsHook {
             BramsThemes.onKeyboardWindowShown(ctx);
             GBramsSuggestionBar.onImeResumeCheckClipboard(ctx);
         } catch (Throwable ignore) {}
+        try {
+            GBramsNumRowEmoji.onKeyboardShown(ctx);
+        } catch (Throwable ignore) {}
     }
 
     /** GoogleInputMethodService.onWindowHidden() hook for stopping animations, entrance audio & trackpad state. */
@@ -673,6 +689,9 @@ public final class BramsHook {
             BramsSound.onKeyboardDeactivate();
             GBramsSmartEngine.flushPendingHistoryAsync();
             GBramsPowerController.onImeWindowHidden(ctx);
+        } catch (Throwable ignore) {}
+        try {
+            GBramsNumRowEmoji.onKeyboardHidden();
         } catch (Throwable ignore) {}
     }
 

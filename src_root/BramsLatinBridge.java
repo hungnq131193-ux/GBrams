@@ -639,6 +639,20 @@ public final class BramsLatinBridge {
                 if (gc != null && gc.b != null && gc.c == gc.d && gc.c > 0) {
                     CharSequence before = gc.b.subSequence(0, Math.min(gc.c, gc.b.length()));
                     GBramsSmartEngine.RevertAction rev = GBramsSmartEngine.tryRevertOnBackspace(before, canLearn(ime));
+                    if (rev != null && rev.separatorOnly) {
+                        // Two-step Backspace, step 1: remove only the space/punctuation after the corrected word.
+                        int del = Math.min(rev.deleteBeforeChars, before.length());
+                        ime.E.b();
+                        ime.E.j();
+                        ime.E.g(del, 0);
+                        if (lang == GBramsSmartEngine.LANG_VI) {
+                            String keep = before.subSequence(0, before.length() - del).toString();
+                            GBramsSmartEngine.armRecomposeOnSelection(keep, keep.length(), keep.length());
+                        }
+                        ime.E.w(false);
+                        ime.E.i();
+                        return true;
+                    }
                     if (rev != null) {
                         ime.E.b();
                         ime.E.j();

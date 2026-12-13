@@ -118,6 +118,19 @@ public final class GBramsTypingUi {
                 });
 
         AppleHigUi.addSwitchRow(
+                p, layoutCard, AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SPARKLE,
+                "Vuốt hàng số để mở emoji hay dùng",
+                "Khi bật hàng phím số: vuốt ngang hàng 1–0 để đổi thành hàng emoji dùng nhiều nhất, "
+                        + "chạm để chèn, vuốt lại để về hàng số",
+                GBramsNumRowEmoji.isEnabled(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        GBramsNumRowEmoji.setEnabled(ctx, checked);
+                    }
+                });
+
+        AppleHigUi.addSwitchRow(
                 p, layoutCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_FONT,
                 "Hiện ký tự phụ trên phím",
                 "Số và ký hiệu nhỏ ở góc phím. Tắt để phím gọn hơn, nhấn giữ vẫn nhập được",
@@ -341,6 +354,19 @@ public final class GBramsTypingUi {
                     @Override
                     public void onToggle(boolean checked) {
                         GBramsSmartEngine.setSmartSpellCheckEnabled(ctx, checked);
+                    }
+                });
+
+        AppleHigUi.addSwitchRow(
+                p, smartCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_MAGIC,
+                "Xoá 1 lần là hoàn tác tự sửa",
+                "Tắt (mặc định): sau khi tự sửa, nhấn Xoá lần 1 chỉ xoá dấu cách và giữ từ đã sửa "
+                        + "(gõ tiếp ; , . ngay được); nhấn Xoá lần 2 mới trả lại từ gõ gốc",
+                GBramsSmartEngine.isInstantBackspaceRevert(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        GBramsSmartEngine.setInstantBackspaceRevert(ctx, checked);
                     }
                 });
 

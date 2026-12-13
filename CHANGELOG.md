@@ -1,3 +1,15 @@
+## 1.3.6
+- **Sửa phím cách ở chế độ bàn phím tách đôi (màn hình gập / máy tính bảng)**:
+  - Ở bàn phím tách đôi, phím cách là một loại phím riêng của Gboard (`SplittableSoftKeyView`) nên các chế độ giao diện không nhận ra: phím cách hiện thành một tấm phẳng của Gboard gốc, không có nắp phím 3D/kính, không nhận hiệu ứng nhấn và vuốt con trỏ. Nay mọi phím con của Gboard (phím cách tách đôi, phím Enter/phím bóng đặc biệt) được nhận đúng là phím trên cả 4 chế độ Brams · Liquid · Gboard · Của tôi; khoảng trống giữa hai nửa bàn phím vẫn được bỏ qua.
+- **Xoá sau khi tự sửa: lần 1 chỉ xoá dấu cách, giữ từ đã sửa**:
+  - Trước đây sau khi bàn phím tự sửa và tự thêm dấu cách, nhấn Xoá để gõ `;` `,` `.` sát từ thì từ đã sửa bị trả về đúng từ gõ sai. Nay nhấn Xoá lần 1 chỉ xoá phần đi sau từ (dấu cách, hoặc `, ` / `. `), từ đã sửa được giữ nguyên để gõ tiếp dấu câu; nhấn Xoá lần 2 liền sau đó mới trả lại từ gõ gốc (và học từ đó như trước).
+  - Gõ dấu câu hoặc chữ khác sau lần Xoá 1 sẽ huỷ hoàn tác, không bao giờ trả từ sai về nữa.
+  - Muốn dùng lại kiểu cũ (Xoá 1 lần là hoàn tác): bật **Gõ thông minh & Sửa lỗi › Xoá 1 lần là hoàn tác tự sửa**.
+- **Vuốt hàng phím số để mở hàng emoji hay dùng**:
+  - Khi bật **Hàng phím số (1–0)**, vuốt ngang trên hàng số để đổi thành hàng emoji dùng nhiều nhất; chạm để chèn emoji, vuốt ngang lần nữa để về lại hàng số. Hàng emoji giữ nguyên nắp phím của chế độ giao diện đang dùng.
+  - Emoji được xếp theo số lần dùng trong lịch sử emoji của bàn phím và các emoji bạn chọn từ chính hàng này, thiếu thì bổ sung bằng các emoji phổ biến (😂 ❤️ 👍 😍 🙏 …). Thứ tự không nhảy khi đang mở hàng, được cập nhật ở lần mở sau.
+  - Nhấn giữ phím số vẫn mở ký hiệu như cũ; gõ số nhanh không bị ảnh hưởng. Tắt được ở **Bố cục & Ký hiệu trên phím › Vuốt hàng số để mở emoji hay dùng**.
+
 ## 1.3.5
 - **Từ đã học được lưu thật sự xuống máy, không còn mất khi cập nhật hay khởi động lại**:
   - Từ điển thói quen của nhân gõ được ghi dưới dạng một thư mục nhiều tệp, nhưng các bản trước chỉ chấp nhận một tệp đơn nên mọi lần lưu đều bị coi là thất bại: từ đã học chỉ nằm trong bộ nhớ tạm và mất sạch mỗi khi cài bản mới, khởi động lại máy hoặc hệ thống đóng bàn phím. Nay lưu, mở, bản dự phòng `.bak` và việc khôi phục đều xử lý đúng dạng thư mục.
