@@ -926,6 +926,17 @@ public final class GBramsSearch {
                 null, toTab3));
 
         list.add(new SearchItem(
+                "spell_underline", AppleHigUi.IOS_RED, AppleHigUi.ICON_MAGIC,
+                "Gạch chân đỏ từ sai chính tả",
+                "Bàn phím › Gõ thông minh & Sửa lỗi",
+                "gach chan do sai chinh ta spell underline red squiggle kiem tra chinh ta he thong",
+                new BoolBinding() {
+                    @Override public boolean get(Context c) { return GBramsSpellUnderline.isEnabled(c); }
+                    @Override public void set(Context c, boolean v) { GBramsSpellUnderline.setEnabled(c, v); }
+                },
+                null, toTab3));
+
+        list.add(new SearchItem(
                 "habit_learning", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_SPARKLE,
                 "Học từ & cụm từ theo thói quen",
                 "Bàn phím › Gõ thông minh & Sửa lỗi",

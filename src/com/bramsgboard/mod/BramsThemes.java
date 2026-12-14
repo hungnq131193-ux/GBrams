@@ -457,6 +457,8 @@ public final class BramsThemes {
                 if (shouldRunMineRenderer(sAppearanceEngine)) {
                     GBramsMineTheme.restyleLiveInputView(liveIv);
                     liveIv.invalidate();
+                } else {
+                    GBramsToolsPanelSkin.apply(liveIv, null);
                 }
             }
             LiquidBridge.onLightingPrefsChanged(liveIv);
@@ -4877,6 +4879,12 @@ public final class BramsThemes {
         for (int i = 0, n = vg.getChildCount(); i < n; i++) {
             View c = vg.getChildAt(i);
             if (c == null) continue;
+            if (GBramsToolsPanelSkin.isToolsPanelClassName(c.getClass().getName())) {
+                // Tools screen: theme-coloured tiles instead of stock Gboard plates.
+                GBramsToolsPanelSkin.apply(c, new GBramsToolsPanelSkin.Colors(
+                        boxFill, 0, boxTxt, boxTxt, -1f));
+                continue;
+            }
             if (c instanceof ViewGroup && BramsPrefs.isSoftKeyView(c)) {
                 restoreSoftKeyInnerAlpha((ViewGroup) c);
             }

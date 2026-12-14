@@ -996,7 +996,38 @@ public final class GBramsSmartEngine {
         if (token == null || token.isEmpty()) return null;
         String exact = sShortcutsExact.get(token);
         if (exact != null) return exact;
-        return sShortcutsLower.get(token.toLowerCase(Locale.ROOT));
+        String lower = sShortcutsLower.get(token.toLowerCase(Locale.ROOT));
+        return lower != null ? applyShortcutCasePure(token, lower) : null;
+    }
+
+    /**
+     * Carries the typed trigger's capitalisation onto a case-insensitive shortcut match:
+     * "nc" → "nói chuyện", "Nc" → "Nói chuyện", "NC" → "NÓI CHUYỆN" (2+ letters, all upper).
+     * Exact-case keys never reach here, so a user-defined "Nc" entry keeps its own phrase.
+     */
+    static String applyShortcutCasePure(String token, String phrase) {
+        if (token == null || phrase == null || phrase.isEmpty()) return phrase;
+        int letters = 0;
+        int upper = 0;
+        int firstLetter = -1;
+        for (int i = 0, n = token.length(); i < n; i++) {
+            char c = token.charAt(i);
+            if (!Character.isLetter(c)) continue;
+            if (firstLetter < 0) firstLetter = i;
+            letters++;
+            if (Character.isUpperCase(c)) upper++;
+        }
+        if (letters == 0 || upper == 0) return phrase;
+        if (letters >= 2 && upper == letters) return phrase.toUpperCase(Locale.ROOT);
+        if (!Character.isUpperCase(token.charAt(firstLetter))) return phrase;
+        for (int i = 0, n = phrase.length(); i < n; i++) {
+            char c = phrase.charAt(i);
+            if (Character.isLetter(c)) {
+                if (Character.isUpperCase(c)) return phrase;
+                return phrase.substring(0, i) + Character.toUpperCase(c) + phrase.substring(i + 1);
+            }
+        }
+        return phrase;
     }
 
     /**

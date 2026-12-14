@@ -358,6 +358,19 @@ public final class GBramsTypingUi {
                 });
 
         AppleHigUi.addSwitchRow(
+                p, smartCard, AppleHigUi.IOS_RED, AppleHigUi.ICON_MAGIC,
+                "Gạch chân đỏ từ sai chính tả",
+                "Tắt (mặc định): ô nhập không còn gạch đỏ dưới từ, kể cả từ tiếng Việt. "
+                        + "Áp dụng khi GBrams là trình kiểm tra chính tả của hệ thống; mở lại ô nhập để thấy thay đổi",
+                GBramsSpellUnderline.isEnabled(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        GBramsSpellUnderline.setEnabled(ctx, checked);
+                    }
+                });
+
+        AppleHigUi.addSwitchRow(
                 p, smartCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_MAGIC,
                 "Xoá 1 lần là hoàn tác tự sửa",
                 "Tắt (mặc định): sau khi tự sửa, nhấn Xoá lần 1 chỉ xoá dấu cách và giữ từ đã sửa "

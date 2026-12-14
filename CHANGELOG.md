@@ -1,3 +1,17 @@
+## 1.3.8
+- **Gõ tắt theo kiểu viết hoa của từ tắt**:
+  - Từ tắt viết hoa chữ đầu sẽ bung ra cụm từ viết hoa chữ đầu: `nc` → `nói chuyện`, `Nc` → `Nói chuyện` (kể cả khi bàn phím tự viết hoa đầu câu); viết hoa toàn bộ `NC` → `NÓI CHUYỆN`.
+  - Áp dụng cho cả gợi ý trên thanh gợi ý lẫn tự bung khi nhấn Cách / dấu câu. Nếu bạn đã tạo riêng một từ tắt có chữ hoa (ví dụ `Hn` → `Hà Nội`), từ tắt đó vẫn giữ đúng cụm từ bạn đặt.
+- **Sửa lỗi bôi đen chữ rồi gõ đè, bấm Shift thì chữ cũ hiện lại**:
+  - Khi bôi đen một đoạn rồi gõ chữ mới, bàn phím trước đây chỉ ghi đè trong ô nhập mà nhân Gboard vẫn nhớ đoạn cũ đang được chọn; bấm Shift khiến Gboard dựng lại đoạn cũ và làm hỏng chữ. Nay đoạn bôi đen được xoá hẳn và bộ nhớ ngữ cảnh của Gboard được làm mới ngay trước ký tự đầu tiên, nên Shift chỉ đổi chữ hoa/thường như bình thường.
+  - Chữ gõ đè luôn bắt đầu thành từ mới, không bị dính dấu vào từ đứng ngay trước đoạn đã bôi đen.
+- **Màn hình Công cụ đồng bộ với giao diện bàn phím**:
+  - Màn hình mở ra khi bấm nút công cụ (các ô Ẩn danh, Tách bàn phím, Một tay, Nổi, Chỉnh sửa văn bản…) nay dùng màu phím, màu chữ và biểu tượng của giao diện đang dùng ở chế độ **Brams** và **Của tôi** (Của tôi dùng cả độ bo góc và viền phím), nền phía sau là nền bàn phím thay vì các ô xám của Gboard gốc.
+  - Chế độ **Liquid** và **Gboard** giữ kiểu hiển thị sẵn có; khi đổi sang hai chế độ này, các ô công cụ tự trở về kiểu gốc.
+- **Bỏ gạch chân đỏ dưới từ "sai chính tả"**:
+  - Trình kiểm tra chính tả đi kèm bàn phím coi phần lớn từ tiếng Việt là sai nên các ứng dụng gạch đỏ khắp nơi. Nay mặc định không còn gạch đỏ; bật lại được ở **Gõ thông minh & Sửa lỗi › Gạch chân đỏ từ sai chính tả**.
+  - Có tác dụng khi GBrams là trình kiểm tra chính tả của hệ thống (Cài đặt › Ngôn ngữ › Trình kiểm tra chính tả); ô nhập đang mở cần mở lại để thấy thay đổi.
+
 ## 1.3.7
 - **Từ đã tự sửa giờ được nhớ cho mọi câu, không chỉ câu đang gõ**:
   - Trước đây khi gõ sai một từ lạ (ví dụ `khogn`) rồi xoá đi gõ lại `không`, bàn phím thường không ghi được luật "từ sai → từ đúng" vì không nhận ra từ vừa bị xoá: chỉ cặp từ trong câu được học, nên sang câu mới vẫn sai. Nay mọi từ vừa gõ đều được theo dõi, kể cả từ gõ sai và từ ngay trước dấu `.` `?` `!`, nên xoá rồi gõ lại sẽ tạo luật tự sửa áp dụng ở mọi câu (xem trong **Đã học › Tự sửa**).

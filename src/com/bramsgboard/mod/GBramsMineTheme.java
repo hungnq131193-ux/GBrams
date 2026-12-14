@@ -1675,6 +1675,7 @@ public final class GBramsMineTheme {
         if (topHdr instanceof ViewGroup) {
             styleSoftKeysInSubtree((ViewGroup) topHdr, ctx, st, true, 0);
         }
+        GBramsToolsPanelSkin.apply(inputView, toolsPanelColors(st));
         if (!utilityPanel) {
             View body = inputView.findViewById(BramsThemes.ID_BODY_HOLDER);
             View activeBody = BramsThemes.resolveActiveHolderView(body);
@@ -1683,6 +1684,12 @@ public final class GBramsMineTheme {
                 styleSoftKeysInSubtree((ViewGroup) scanRoot, ctx, st, false, 0);
             }
         }
+    }
+
+    static GBramsToolsPanelSkin.Colors toolsPanelColors(ResolvedMineStyle st) {
+        int stroke = st.keyBorder ? st.keyBorderColor : 0;
+        return new GBramsToolsPanelSkin.Colors(
+                st.keyFillColor, stroke, st.primaryTextColor, st.iconColor, st.cornerRadiusDp);
     }
 
     private static void styleSoftKeysInSubtree(
@@ -1717,6 +1724,10 @@ public final class GBramsMineTheme {
                 if (softKeyView.getTag(TAG_MINE_MUTATED) != null) {
                     restoreNodeRecursive(softKeyView, 0);
                 }
+                GBramsToolsPanelSkin.skinIfInToolsPanel(softKeyView, toolsPanelColors(resolveActiveStyle(ctx)));
+                return;
+            }
+            if (GBramsToolsPanelSkin.skinIfInToolsPanel(softKeyView, toolsPanelColors(resolveActiveStyle(ctx)))) {
                 return;
             }
         }

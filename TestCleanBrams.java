@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.7".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.7, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.8".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.8, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.7".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.7', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.8".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.8', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7052,7 +7052,77 @@ public final class TestCleanBrams {
         testV136();
         System.out.println("PASS TestCleanBrams v1.3.6: Split space bar, 2-step Backspace & number-row emoji swipe verified!");
         System.out.println("PASS TestCleanBrams v1.3.7: Delayed history learning & self-correction rules across sentences verified!");
-        System.out.println("PASS TestCleanBrams v1.3.7: All verification suites passed 100%!");
+        testV138();
+        System.out.println("PASS TestCleanBrams v1.3.8: Shortcut capitalisation, typing over a selection, spell underline switch & themed tools screen verified!");
+        System.out.println("PASS TestCleanBrams v1.3.8: All verification suites passed 100%!");
+    }
+
+    private static void expectShortcutExpansionV138(String typed, String expected) {
+        GBramsSmartEngine.resetComposingState();
+        for (int i = 0; i < typed.length(); i++) {
+            GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, typed.charAt(i), 0, 0, "");
+        }
+        GBramsSmartEngine.CommitDecision d = GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", false);
+        if (!expected.equals(d.committedWord)) {
+            throw new AssertionError("v1.3.8 shortcut '" + typed + "' must expand to '" + expected + "', got: " + d.committedWord);
+        }
+    }
+
+    private static void testV138() {
+        // 64. v1.3.8 shortcut case follows the typed trigger
+        if (!"nói chuyện".equals(GBramsSmartEngine.applyShortcutCasePure("nc", "nói chuyện"))
+                || !"Nói chuyện".equals(GBramsSmartEngine.applyShortcutCasePure("Nc", "nói chuyện"))
+                || !"NÓI CHUYỆN".equals(GBramsSmartEngine.applyShortcutCasePure("NC", "nói chuyện"))
+                || !"Đi đâu".equals(GBramsSmartEngine.applyShortcutCasePure("D", "đi đâu"))
+                || !"(Anh ấy".equals(GBramsSmartEngine.applyShortcutCasePure("(A", "(anh ấy"))
+                || !"0901234567".equals(GBramsSmartEngine.applyShortcutCasePure("SDT", "0901234567"))
+                || !"iPhone".equals(GBramsSmartEngine.applyShortcutCasePure("ip", "iPhone"))
+                || !"IPhone".equals(GBramsSmartEngine.applyShortcutCasePure("Ip", "iPhone"))
+                || !"Số 1".equals(GBramsSmartEngine.applyShortcutCasePure("S1", "Số 1"))) {
+            throw new AssertionError("v1.3.8 applyShortcutCasePure mismatch");
+        }
+        java.util.LinkedHashMap<String, String> sc = new java.util.LinkedHashMap<String, String>();
+        sc.put("nc", "nói chuyện");
+        sc.put("ko", "không");
+        sc.put("Hn", "Hà Nội");
+        GBramsSmartEngine.setTextShortcutsForTest(true, 1, sc);
+        try {
+            expectShortcutExpansionV138("nc", "nói chuyện");
+            expectShortcutExpansionV138("Nc", "Nói chuyện");
+            expectShortcutExpansionV138("NC", "NÓI CHUYỆN");
+            expectShortcutExpansionV138("Ko", "Không");
+            // An exact-case key keeps its own phrase.
+            expectShortcutExpansionV138("Hn", "Hà Nội");
+            expectShortcutExpansionV138("hn", "Hà Nội");
+        } finally {
+            GBramsSmartEngine.setTextShortcutsForTest(false, 0, null);
+            GBramsSmartEngine.resetComposingState();
+        }
+
+        // 65. Red spell underline is off by default; the spell checker hook uses it.
+        if (GBramsSpellUnderline.isEnabled(null) || !GBramsSpellUnderline.shouldBlock(null)) {
+            throw new AssertionError("v1.3.8 spell underline must default to off");
+        }
+        // 66. Tools screen detection
+        if (!GBramsToolsPanelSkin.isToolsPanelClassName("com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsPanel")
+                || !GBramsToolsPanelSkin.isToolsPanelClassName("com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsPanelV2")
+                || GBramsToolsPanelSkin.isToolsPanelClassName("com.google.android.libraries.inputmethod.accesspoint.widget.AccessPointsBar")
+                || GBramsToolsPanelSkin.isToolsPanelClassName(null)) {
+            throw new AssertionError("v1.3.8 tools panel class rule mismatch");
+        }
+        try {
+            String smali = new String(java.nio.file.Files.readAllBytes(new File(
+                    "smali_patches/c2/com/android/inputmethod/latin/spellcheck/AndroidSpellCheckerService.smali").toPath()), "UTF-8");
+            String bridge = new String(java.nio.file.Files.readAllBytes(new File("src_root/BramsLatinBridge.java").toPath()), "UTF-8");
+            String typing = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
+            if (!smali.contains("GBramsSpellUnderline;->shouldBlock(Landroid/content/Context;)Z")
+                    || !bridge.contains("replaceSelectionBeforeComposing(ime);")
+                    || !typing.contains("\"Gạch chân đỏ từ sai chính tả\"")) {
+                throw new AssertionError("v1.3.8 spell checker hook, selection fix or settings switch missing");
+            }
+        } catch (java.io.IOException ioe) {
+            throw new RuntimeException(ioe);
+        }
     }
 
     private static void checkTwoStepRevertV136(String glued, String expSplit) {

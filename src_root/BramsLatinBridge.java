@@ -688,8 +688,14 @@ public final class BramsLatinBridge {
                 BramsThemes.wakeLiveCanvas();
                 char ch = extractSingleChar(kd, code, ev.u);
 
-                // Gate 2: live surrounding fallback before composing check (covers VNI digits & WebViews)
+                boolean replacedSelection = ch != 0 && !isAnyComposing()
+                        && GBramsSmartEngine.isComposingCharForLang(ime.C, lang, ch)
+                        && replaceSelectionBeforeComposing(ime);
+
+                // Gate 2: live surrounding fallback before composing check (covers VNI digits & WebViews).
+                // Not after replacing a selection: the new word must not glue onto the text before it.
                 if (lang == GBramsSmartEngine.LANG_VI
+                        && !replacedSelection
                         && !isAnyComposing()
                         && !GBramsSmartEngine.hasPendingRecompose()
                         && ch != 0
@@ -909,6 +915,28 @@ public final class BramsLatinBridge {
 
     private static boolean isAutoCorrectPunctuation(char ch) {
         return ch == '.' || ch == ',' || ch == '\u060C' || ch == '?' || ch == '!' || ch == ';' || ch == ':';
+    }
+
+    /**
+     * Typing over a highlighted range: the editor drops the selection when the first composing
+     * char is set, but Gboard's Delight5 input context still holds the old selection. The next
+     * Shift tap re-fetches from that stale context and paints the old text back. Delete the
+     * selection with a real commit and reset Gboard's context first so both sides agree.
+     */
+    private static boolean replaceSelectionBeforeComposing(LatinIme ime) {
+        try {
+            pdx gc = ime.E.gc(1, 1, 0);
+            if (gc == null || gc.c == gc.d) return false;
+            GBramsSmartEngine.clearPendingRecompose();
+            GBramsSmartEngine.clearPendingRevert();
+            ime.E.b();
+            ime.E.d("", 1);
+            ime.C(false, gae.a, 4);
+            ime.E.i();
+            return true;
+        } catch (Throwable ignore) {
+            return false;
+        }
     }
 
     private static boolean shouldConvertDoubleSpaceToPeriod(CharSequence text, int selStart, int selEnd) {
