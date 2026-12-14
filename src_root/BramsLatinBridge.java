@@ -918,10 +918,11 @@ public final class BramsLatinBridge {
     }
 
     /**
-     * Typing over a highlighted range: the editor drops the selection when the first composing
-     * char is set, but Gboard's Delight5 input context still holds the old selection. The next
-     * Shift tap re-fetches from that stale context and paints the old text back. Delete the
-     * selection with a real commit and reset Gboard's context first so both sides agree.
+     * Typing over a highlighted range. Gboard keeps "selection active" (gao.o) from its last input
+     * context reset; on Shift release LatinIme.p() then runs Delight5 recapitalizeSelection, which
+     * writes the OLD selected text back over what was typed. Delete the selection the way Gboard
+     * does (LatinIme.ag(): oxk.y(0, 0, "", ...) — an empty commitText is ignored when nothing is
+     * composing) and reset the input context so gao.o is cleared before the first char composes.
      */
     private static boolean replaceSelectionBeforeComposing(LatinIme ime) {
         try {
@@ -930,10 +931,39 @@ public final class BramsLatinBridge {
             GBramsSmartEngine.clearPendingRecompose();
             GBramsSmartEngine.clearPendingRevert();
             ime.E.b();
-            ime.E.d("", 1);
-            ime.C(false, gae.a, 4);
-            ime.E.i();
+            try {
+                ime.E.y(0, 0, "", "", "", "", "");
+                ime.C(false, gae.a, 3);
+            } finally {
+                ime.E.i();
+            }
             return true;
+        } catch (Throwable ignore) {
+            return false;
+        }
+    }
+
+    /**
+     * Smali guard in LatinIme.p() before Delight5 recapitalizeSelection (Shift release with a
+     * selection). Keeps Gboard's "select text + Shift changes case" only while the editor really
+     * has a selection and GBrams is not composing; otherwise clears the stale flag and resyncs.
+     */
+    public static boolean canRecapitalizeSelection(LatinIme ime) {
+        try {
+            if (ime == null || ime.E == null) return false;
+            if (isAnyComposing()) {
+                if (ime.y != null) ime.y.o = false;
+                return false;
+            }
+            pdx gc = ime.E.gc(1, 1, 0);
+            if (gc != null && gc.c != gc.d) {
+                return true;
+            }
+            if (ime.y != null && ime.y.o) {
+                ime.y.o = false;
+                ime.C(false, gae.a, 3);
+            }
+            return false;
         } catch (Throwable ignore) {
             return false;
         }

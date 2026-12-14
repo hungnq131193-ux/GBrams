@@ -9,4 +9,5 @@ public interface oxh {
     void n(int startDelta, int endDelta);
     void t(CharSequence cs, int i);
     void w(boolean z);
+    void y(int a, int b, CharSequence c, CharSequence d, CharSequence e, CharSequence f, CharSequence g);
 }

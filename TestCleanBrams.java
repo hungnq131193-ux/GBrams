@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.8".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.8, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.3.9".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.3.9, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.8".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.8', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.3.9".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.9', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7054,7 +7054,42 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.3.7: Delayed history learning & self-correction rules across sentences verified!");
         testV138();
         System.out.println("PASS TestCleanBrams v1.3.8: Shortcut capitalisation, typing over a selection, spell underline switch & themed tools screen verified!");
-        System.out.println("PASS TestCleanBrams v1.3.8: All verification suites passed 100%!");
+        testV139();
+        System.out.println("PASS TestCleanBrams v1.3.9: Select-type-Shift no longer restores the old selection verified!");
+        System.out.println("PASS TestCleanBrams v1.3.9: All verification suites passed 100%!");
+    }
+
+    private static void testV139() {
+        // 67. v1.3.9 typing over a selection then Shift: real selection delete + recapitalize guard
+        try {
+            String bridge = new String(java.nio.file.Files.readAllBytes(new File("src_root/BramsLatinBridge.java").toPath()), "UTF-8");
+            String ime = new String(java.nio.file.Files.readAllBytes(new File(
+                    "smali_patches/c1/com/google/android/apps/inputmethod/libs/latin5/LatinIme.smali").toPath()), "UTF-8");
+            int a = bridge.indexOf("private static boolean replaceSelectionBeforeComposing(");
+            int b = bridge.indexOf("public static boolean canRecapitalizeSelection(");
+            if (a < 0 || b < a) throw new AssertionError("v1.3.9 selection helpers missing");
+            String rsel = bridge.substring(a, b);
+            if (!rsel.contains("ime.E.y(0, 0, \"\", \"\", \"\", \"\", \"\");") || rsel.contains("ime.E.d(\"\", 1)")) {
+                throw new AssertionError("v1.3.9 must delete the selection via oxk.y like LatinIme.ag(), not an ignored empty commit");
+            }
+            int hook = ime.indexOf("LBramsLatinBridge;->canRecapitalizeSelection(Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;)Z");
+            int recap = ime.indexOf("Lfzg;->w(J)Z");
+            if (hook < 0 || recap < 0 || hook > recap || recap - hook > 600) {
+                throw new AssertionError("v1.3.9 recapitalizeSelection guard must sit right before Lfzg;->w(J)Z");
+            }
+        } catch (java.io.IOException ioe) {
+            throw new RuntimeException(ioe);
+        }
+        try {
+            Class<?> bridgeCls = Class.forName("BramsLatinBridge");
+            java.lang.reflect.Method m = bridgeCls.getMethod("canRecapitalizeSelection",
+                    com.google.android.apps.inputmethod.libs.latin5.LatinIme.class);
+            if (Boolean.TRUE.equals(m.invoke(null, new Object[]{null}))) {
+                throw new AssertionError("v1.3.9 recapitalize guard must refuse without an IME");
+            }
+        } catch (ReflectiveOperationException roe) {
+            throw new RuntimeException(roe);
+        }
     }
 
     private static void expectShortcutExpansionV138(String typed, String expected) {

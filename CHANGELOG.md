@@ -1,3 +1,9 @@
+## 1.3.9
+- **Sửa dứt điểm lỗi bôi đen chữ, gõ đè rồi bấm Shift thì dòng chữ cũ hiện lại**:
+  - Nguyên nhân: khi bôi đen, Gboard bật cờ "đang có đoạn chọn"; bấm Shift lúc có đoạn chọn là tính năng đổi chữ hoa/thường cho đoạn đó. Bản 1.3.8 xoá đoạn bôi đen bằng một lệnh mà Gboard bỏ qua, nên cờ vẫn còn: bấm Shift sau khi gõ đè khiến Gboard ghi lại dòng chữ cũ (đã đổi hoa/thường) đè lên chữ vừa gõ.
+  - Nay đoạn bôi đen được xoá đúng cách như Gboard gốc và cờ được làm mới trước ký tự đầu tiên; thêm một chốt chặn chỉ cho phép đổi hoa/thường khi ô nhập thật sự còn đoạn đang chọn và bàn phím không đang gõ dở từ.
+  - Vẫn giữ tính năng gốc: bôi đen một đoạn (không gõ gì) rồi bấm Shift để đổi `xin chào` → `Xin chào` → `XIN CHÀO`.
+
 ## 1.3.8
 - **Gõ tắt theo kiểu viết hoa của từ tắt**:
   - Từ tắt viết hoa chữ đầu sẽ bung ra cụm từ viết hoa chữ đầu: `nc` → `nói chuyện`, `Nc` → `Nói chuyện` (kể cả khi bàn phím tự viết hoa đầu câu); viết hoa toàn bộ `NC` → `NÓI CHUYỆN`.

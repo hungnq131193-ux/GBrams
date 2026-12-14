@@ -20233,6 +20233,12 @@
 
     if-eqz v0, :cond_419
 
+    invoke-static {v9}, LBramsLatinBridge;->canRecapitalizeSelection(Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;)Z
+
+    move-result v0
+
+    if-eqz v0, :cond_419
+
     invoke-virtual {v9}, Lcom/google/android/apps/inputmethod/libs/latin5/LatinIme;->B()Lfzg;
 
     move-result-object v0
