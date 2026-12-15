@@ -7057,12 +7057,12 @@ public final class TestCleanBrams {
         testV139();
         System.out.println("PASS TestCleanBrams v1.3.9: Select-type-Shift no longer restores the old selection verified!");
         testV140();
-        System.out.println("PASS TestCleanBrams v1.4.0: Space / punctuation / suggestion end the word without rewriting it (1.3.9.2 method) verified!");
+        System.out.println("PASS TestCleanBrams v1.4.0: Space / punctuation / suggestion end the word without rewriting it verified!");
         System.out.println("PASS TestCleanBrams v1.4.0: All verification suites passed 100%!");
     }
 
     private static void testV140() {
-        // 68. v1.4.0 Space commit like 1.3.9.2: setComposingText(word+sep) + finishComposingText, never commitText over the span
+        // 68. v1.4.0 Space commit: setComposingText(word+sep) + finishComposingText, never commitText over the span
         final java.lang.reflect.Method planM;
         try {
             planM = Class.forName("BramsLatinBridge").getMethod("planSingleShotCommitPure", int.class, String.class);

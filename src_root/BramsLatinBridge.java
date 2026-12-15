@@ -1009,7 +1009,7 @@ public final class BramsLatinBridge {
     }
 
     /**
-     * 1.4.0 (same as user's 1.3.9.2 reference): ends the composing word without the editor ever
+     * 1.4.0: ends the composing word without the editor ever
      * deleting and re-inserting it. Plain path = setComposingText(word + separator) then
      * finishComposingText(): the editor only sees the separator appended to the composing span and
      * the underline span removed, so weak-composing editors (some messengers) no longer flash a
