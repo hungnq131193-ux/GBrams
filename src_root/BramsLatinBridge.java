@@ -375,18 +375,8 @@ public final class BramsLatinBridge {
             boolean appendSpace = shouldAppendTrailingSpace(ime.H);
 
             ime.E.b();
-            if (item.replaceBeforeChars > 0) {
-                ime.E.t("", 1);
-                ime.E.j();
-                ime.E.g(item.replaceBeforeChars, 0);
-                ime.E.d(appendSpace ? (item.commitText + " ") : item.commitText, 1);
-            } else {
-                ime.E.t(item.commitText, 1);
-                ime.E.j();
-                if (appendSpace) {
-                    ime.E.d(" ", 1);
-                }
-            }
+            applySingleShotCommit(ime, item.replaceBeforeChars,
+                    appendSpace ? (item.commitText + " ") : item.commitText);
             sCandidateTrailingSpacePending = appendSpace;
 
             GBramsSmartEngine.onCandidatePickedForLearning(
@@ -1004,22 +994,10 @@ public final class BramsLatinBridge {
                 separator, forceLiteral || isUriEditor(ime.H), committedBefore, canLearn(ime));
 
         ime.E.b();
-        if (dec.replaceBeforeChars > 0) {
-            ime.E.t("", 1);
-            ime.E.j();
-            ime.E.g(dec.replaceBeforeChars, 0);
-            ime.E.d(skipExistingSpace ? dec.committedWord : (dec.committedWord + separator), 1);
-            if (skipExistingSpace) {
-                ime.E.n(1, 1);
-            }
-        } else {
-            ime.E.t(dec.committedWord, 1);
-            ime.E.j();
-            if (skipExistingSpace) {
-                ime.E.n(1, 1);
-            } else {
-                ime.E.d(separator, 1);
-            }
+        applySingleShotCommit(ime, dec.replaceBeforeChars,
+                skipExistingSpace ? dec.committedWord : (dec.committedWord + separator));
+        if (skipExistingSpace) {
+            ime.E.n(1, 1);
         }
         boolean showNextPreds = " ".equals(separator) && !isWordSuggestionsHidden(ime);
         ime.E.w(showNextPreds);
@@ -1028,6 +1006,41 @@ public final class BramsLatinBridge {
             ime.y.h();
         }
         ime.E.i();
+    }
+
+    /**
+     * 1.4.0 (same as user's 1.3.9.2 reference): ends the composing word without the editor ever
+     * deleting and re-inserting it. Plain path = setComposingText(word + separator) then
+     * finishComposingText(): the editor only sees the separator appended to the composing span and
+     * the underline span removed, so weak-composing editors (some messengers) no longer flash a
+     * streak after Space. A direct commitText(word + " ") was tried in test1 and made those editors
+     * replace the whole span, lighting up the entire word.
+     * With replaceBefore > 0 (auto-correction / shortcut reaching into committed text) the 1.3.9
+     * sequence is kept: clear composing, finish, delete the old chars, commit.
+     */
+    private static void applySingleShotCommit(LatinIme ime, int replaceBefore, String text) {
+        for (String op : planSingleShotCommitPure(replaceBefore, text)) {
+            switch (op.charAt(0)) {
+                case 'T': ime.E.t(text, 1); break;
+                case 'E': ime.E.t("", 1); break;
+                case 'F': ime.E.j(); break;
+                case 'G': ime.E.g(replaceBefore, 0); break;
+                case 'C': ime.E.d(text, 1); break;
+                default: break;
+            }
+        }
+    }
+
+    /**
+     * Pure plan for {@link #applySingleShotCommit}: T = setComposingText(text), E = setComposingText(""),
+     * F = finishComposingText, G = delete before, C = commitText(text).
+     */
+    public static String[] planSingleShotCommitPure(int replaceBefore, String text) {
+        boolean hasText = text != null && !text.isEmpty();
+        if (replaceBefore > 0) {
+            return hasText ? new String[] {"E", "F", "G", "C"} : new String[] {"E", "F", "G"};
+        }
+        return hasText ? new String[] {"T", "F"} : new String[] {"E", "F"};
     }
 
     private static void commitLiteralComposing(LatinIme ime) {

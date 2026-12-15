@@ -1,3 +1,9 @@
+## 1.4.0
+- **Hết vệt trắng nhấp nháy sau khi bấm Cách trong một số ứng dụng nhắn tin**:
+  - Trước đây mỗi lần bấm Cách, bàn phím ghi lại từ vừa gõ, kết thúc phần đang soạn rồi mới chèn dấu cách. Các ứng dụng xử lý phần đang soạn kém vẽ lại dòng chữ sau mỗi lần ghi, tạo vệt trắng dạng sóng chạy theo con trỏ.
+  - Nay dấu cách được nối thẳng vào từ đang soạn rồi kết thúc phần soạn ngay sau đó: ô nhập chỉ thấy thêm một dấu cách và mất gạch chân, từ vừa gõ không bị xoá đi ghi lại nên không còn sáng vệt hay sáng cả từ.
+  - Áp dụng cho bấm Cách, dấu câu (`,` `.` `?` `!`…) và chọn từ trên thanh gợi ý. Khi tự sửa hoặc gõ tắt cần thay chữ phía trước, cách ghi giữ nguyên như 1.3.9.
+
 ## 1.3.9
 - **Sửa dứt điểm lỗi bôi đen chữ, gõ đè rồi bấm Shift thì dòng chữ cũ hiện lại**:
   - Nguyên nhân: khi bôi đen, Gboard bật cờ "đang có đoạn chọn"; bấm Shift lúc có đoạn chọn là tính năng đổi chữ hoa/thường cho đoạn đó. Bản 1.3.8 xoá đoạn bôi đen bằng một lệnh mà Gboard bỏ qua, nên cờ vẫn còn: bấm Shift sau khi gõ đè khiến Gboard ghi lại dòng chữ cũ (đã đổi hoa/thường) đè lên chữ vừa gõ.

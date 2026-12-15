@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.3.9".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.3.9, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.0".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.0, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.3.9".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.3.9', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.0".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.0', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7056,7 +7056,56 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.3.8: Shortcut capitalisation, typing over a selection, spell underline switch & themed tools screen verified!");
         testV139();
         System.out.println("PASS TestCleanBrams v1.3.9: Select-type-Shift no longer restores the old selection verified!");
-        System.out.println("PASS TestCleanBrams v1.3.9: All verification suites passed 100%!");
+        testV140();
+        System.out.println("PASS TestCleanBrams v1.4.0: Space / punctuation / suggestion end the word without rewriting it (1.3.9.2 method) verified!");
+        System.out.println("PASS TestCleanBrams v1.4.0: All verification suites passed 100%!");
+    }
+
+    private static void testV140() {
+        // 68. v1.4.0 Space commit like 1.3.9.2: setComposingText(word+sep) + finishComposingText, never commitText over the span
+        final java.lang.reflect.Method planM;
+        try {
+            planM = Class.forName("BramsLatinBridge").getMethod("planSingleShotCommitPure", int.class, String.class);
+        } catch (Exception e) {
+            throw new RuntimeException(e);
+        }
+        class Plan {
+            String[] of(int n, String t) {
+                try { return (String[]) planM.invoke(null, n, t); } catch (Exception e) { throw new RuntimeException(e); }
+            }
+        }
+        Plan pl = new Plan();
+        String[] plain = pl.of(0, "xin ");
+        if (!java.util.Arrays.equals(plain, new String[] {"T", "F"})) {
+            throw new AssertionError("v1.4.0 plain Space commit must be setComposingText(word+sep) + finishComposingText, got " + java.util.Arrays.toString(plain));
+        }
+        String[] repl = pl.of(3, "không ");
+        if (!java.util.Arrays.equals(repl, new String[] {"E", "F", "G", "C"})) {
+            throw new AssertionError("v1.4.0 replace commit plan mismatch: " + java.util.Arrays.toString(repl));
+        }
+        if (!java.util.Arrays.equals(pl.of(0, ""), new String[] {"E", "F"})
+                || !java.util.Arrays.equals(pl.of(2, ""), new String[] {"E", "F", "G"})) {
+            throw new AssertionError("v1.4.0 empty-text commit plan mismatch");
+        }
+        try {
+            String bridge = new String(java.nio.file.Files.readAllBytes(new File("src_root/BramsLatinBridge.java").toPath()), "UTF-8");
+            int a = bridge.indexOf("private static void commitSmartOnSeparator(LatinIme ime, int lang, String separator, boolean forceLiteral)");
+            int b = bridge.indexOf("private static void commitLiteralComposing", a);
+            String body = bridge.substring(a, b);
+            int bodyEnd = body.indexOf("/**");
+            String sep = bodyEnd > 0 ? body.substring(0, bodyEnd) : body;
+            if (sep.contains("ime.E.t(") || sep.contains("ime.E.d(") || !sep.contains("applySingleShotCommit(")) {
+                throw new AssertionError("v1.4.0 commitSmartOnSeparator must go through applySingleShotCommit (compose word+sep, then finish)");
+            }
+            int c = bridge.indexOf("public static boolean onSelectCandidate(");
+            int d = bridge.indexOf("private static String extractCommittedBefore", c);
+            String cand = bridge.substring(c, d);
+            if (cand.contains("ime.E.t(item.commitText") || !cand.contains("applySingleShotCommit(")) {
+                throw new AssertionError("v1.4.0 suggestion pick must commit in a single write");
+            }
+        } catch (java.io.IOException ioe) {
+            throw new RuntimeException(ioe);
+        }
     }
 
     private static void testV139() {

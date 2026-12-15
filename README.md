@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.3.9-5856D6" alt="Version 1.3.9"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.0-5856D6" alt="Version 1.4.0"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -41,7 +41,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
   - Tự động tách biệt mốc đầu câu (`BOS`) khi nhấn **Gửi** trong ứng dụng trò chuyện (Telegram, Messenger, SMS) để không ghép nhầm cặp từ giữa hai tin nhắn khác nhau.
   - Kết hợp trực tiếp điểm từ điển thói quen cá nhân kèm đối sánh phím lân cận (`ProximityInfo`) vào quyết định tự động sửa khi bấm `Space`, tự học luật **xoá-gõ-lại** (`đag → xoá → đang`) áp dụng cho **mọi câu sau đó**, kể cả từ lạ không dấu và khi sửa sau dấu chấm (`v1.3.7`, xem trong **Đã học › Tự sửa**), tự nâng dấu trọn cụm từ ghép Tiếng Việt theo ngữ cảnh (`cam on` → `cảm ơn`), bảo vệ cụm từ tiếng Anh song ngữ (`go on`, `market`, `wifi`).
   - **Xoá 2 bước sau tự sửa** (`v1.3.6`): lần 1 chỉ xoá dấu cách/dấu câu sau từ đã sửa, lần 2 trả lại từ gõ gốc và giữ nó; nếu sau đó xoá luôn từ gốc thì bàn phím quên nó (tuỳ chọn **Xoá 1 lần là hoàn tác tự sửa** để dùng kiểu cũ).
-- **Chạm sửa dấu từ cũ, Tự tách từ dính, Tắt tự sửa độc lập & Gõ tắt nâng cao**: Hỗ trợ chạm hoặc xoá dấu cách để sửa tiếp thanh điệu âm tiết vừa gõ (`VietIme.pass` Re-Composing không gạch chân), khử lặp 3 phím (`deeepseek` → `deepseek`, `cofffee` → `coffee`), giữ từ viết tắt phụ âm đầu (`Qtrọng`, `bthường`), tự tách từ dính dấu cách (`Viterbi`: `xinchao` → `xin chào`), khoá tuyệt đối không tự nhảy sang từ gợi ý khi tắt **Tự động sửa từ**, nhận diện thông minh **Email & Định danh cá nhân** (`Email`, `SĐT`, `CCCD`, `CMND`, `MST`, `Hộ chiếu`, `STK`) và bộ **Gõ tắt** 3 chế độ hỗ trợ cả từ tắt 1–2 ký tự lẫn số kết hợp chữ (`Oh`, `00h`, `s1`, `k`, `@gm`...), tự viết hoa theo từ tắt (`nc` → `nói chuyện`, `Nc` → `Nói chuyện`, `NC` → `NÓI CHUYỆN`, `v1.3.8`). Gõ đè lên đoạn bôi đen rồi bấm `Shift` không còn làm hiện lại chữ cũ (`v1.3.9`), và mặc định không còn **gạch chân đỏ** dưới từ tiếng Việt trong các ứng dụng (bật lại trong **Gõ thông minh & Sửa lỗi**, `v1.3.8`).
+- **Chạm sửa dấu từ cũ, Tự tách từ dính, Tắt tự sửa độc lập & Gõ tắt nâng cao**: Hỗ trợ chạm hoặc xoá dấu cách để sửa tiếp thanh điệu âm tiết vừa gõ (`VietIme.pass` Re-Composing không gạch chân), khử lặp 3 phím (`deeepseek` → `deepseek`, `cofffee` → `coffee`), giữ từ viết tắt phụ âm đầu (`Qtrọng`, `bthường`), tự tách từ dính dấu cách (`Viterbi`: `xinchao` → `xin chào`), khoá tuyệt đối không tự nhảy sang từ gợi ý khi tắt **Tự động sửa từ**, nhận diện thông minh **Email & Định danh cá nhân** (`Email`, `SĐT`, `CCCD`, `CMND`, `MST`, `Hộ chiếu`, `STK`) và bộ **Gõ tắt** 3 chế độ hỗ trợ cả từ tắt 1–2 ký tự lẫn số kết hợp chữ (`Oh`, `00h`, `s1`, `k`, `@gm`...), tự viết hoa theo từ tắt (`nc` → `nói chuyện`, `Nc` → `Nói chuyện`, `NC` → `NÓI CHUYỆN`, `v1.3.8`). Gõ đè lên đoạn bôi đen rồi bấm `Shift` không còn làm hiện lại chữ cũ (`v1.3.9`). Dấu cách được nối thẳng vào từ đang soạn thay vì xoá rồi ghi lại từ, nên các ứng dụng nhắn tin xử lý vùng soạn kém không còn hiện vệt trắng nhấp nháy sau mỗi lần bấm Cách (`v1.4.0`), và mặc định không còn **gạch chân đỏ** dưới từ tiếng Việt trong các ứng dụng (bật lại trong **Gõ thông minh & Sửa lỗi**, `v1.3.8`).
 
 ### 3. Nhập liệu giọng nói `AI Rambler`, Âm thanh cơ học `0ms` & Cử chỉ phím cách
 - **Nhập giọng nói Gboard gốc (3 chế độ: `Tiêu chuẩn` · `Nâng cao` · `AI Rambler`)**: Mặc định kích hoạt **`Nâng cao`** (`NewS3` / `libdictation_jni.so`) giúp chữ chạy ra trực tiếp theo thời gian thực ngay trong lúc đang nói mà không cần bấm OK, đồng thời giữ trọn chế độ **`AI Rambler`** (thanh công cụ AI nổi, lọc từ thừa, ra lệnh giọng nói), tự chuyển ngôn ngữ Việt – Anh khi nói, tắt tiếng bíp Micro và đồng bộ thu âm qua **Micro Bluetooth**.
@@ -60,7 +60,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.3.9-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.0-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 
