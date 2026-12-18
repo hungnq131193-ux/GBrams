@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.1".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.1, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.2".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.2, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.1".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.1', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.2".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.2', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7059,8 +7059,37 @@ public final class TestCleanBrams {
         testV140();
         System.out.println("PASS TestCleanBrams v1.4.0: Space / punctuation / suggestion end the word without rewriting it verified!");
         testV141();
+        testV142();
         System.out.println("PASS TestCleanBrams v1.4.1: Comma key, corner hints, long-press modes & emoji row size verified!");
-        System.out.println("PASS TestCleanBrams v1.4.1: All verification suites passed 100%!");
+        System.out.println("PASS TestCleanBrams v1.4.2: One-handed key geometry verified!");
+        System.out.println("PASS TestCleanBrams v1.4.2: All verification suites passed 100%!");
+    }
+
+    /** One-handed mode: Gboard draws the key area at 80% from its top-left corner, keys keep their layout size. */
+    private static void testV142() {
+        float[] second = {108f, 0f, 216f, 132f}; // second key of the row, in the scaled container
+        BramsPrefs.scaleBoxAboutPivot(second, 0f, 0f, 0.8f, 0.8f);
+        boolean visible = BramsPrefs.intersectChildBoundsWithParent(second, 0, 0, 0f, 0f, 0, 0, 864, 528, true);
+        if (!visible || Math.abs(second[0] - 86.4f) > 0.01f || Math.abs(second[2] - 172.8f) > 0.01f
+                || Math.abs(second[3] - 105.6f) > 0.01f) {
+            throw new AssertionError("v1.4.2 key bounds must follow the one-handed scale");
+        }
+        // The last key of the row ends at 1080 in layout but at 864 on screen: it must not be clipped away.
+        float[] last = {972f, 0f, 1080f, 132f};
+        BramsPrefs.scaleBoxAboutPivot(last, 0f, 0f, 0.8f, 0.8f);
+        if (!BramsPrefs.intersectChildBoundsWithParent(last, 0, 0, 0f, 0f, 0, 0, 864, 528, true)
+                || !BramsPrefs.hasSufficientVisibleKeyArea(last, 86, 106) || Math.abs(last[2] - 864f) > 0.01f) {
+            throw new AssertionError("v1.4.2 last key must stay fully visible");
+        }
+        // A touch goes the other way, and a centred pivot keeps the centre still.
+        if (Math.abs(BramsPrefs.scaleAboutPivot(86.4f, 0f, 1f / 0.8f) - 108f) > 0.01f
+                || BramsPrefs.scaleAboutPivot(50f, 50f, 0.8f) != 50f) {
+            throw new AssertionError("v1.4.2 touch mapping");
+        }
+        if (!BramsThemes.isSideAreaBesideKeyboard(200, 1080, 1080) || !BramsThemes.isSideAreaBesideKeyboard(0, 864, 1080)
+                || BramsThemes.isSideAreaBesideKeyboard(0, 1080, 1080) || BramsThemes.isSideAreaBesideKeyboard(36, 1044, 1080)) {
+            throw new AssertionError("v1.4.2 one-handed side area");
+        }
     }
 
     private static void testV141() {

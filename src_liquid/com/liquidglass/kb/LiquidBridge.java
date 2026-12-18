@@ -74,6 +74,7 @@ public final class LiquidBridge {
     private static RectF sTmpInnerRect;
     private static float[] sTmpClipBox;
     private static float[] sTmpOriginXY;
+    private static float[] sTmpKeyScale;
     private static boolean[] sTmpHasGdBounds;
     private static float[] sTmpGdMaxRad;
     private static ArrayList<View> sFallbackKeys;
@@ -685,6 +686,7 @@ public final class LiquidBridge {
             sTmpInnerRect = new RectF();
             sTmpClipBox = new float[4];
             sTmpOriginXY = new float[2];
+            sTmpKeyScale = new float[]{1f, 1f};
             sTmpHasGdBounds = new boolean[1];
             sTmpGdMaxRad = new float[1];
             sFallbackKeys = new ArrayList<View>(48);
@@ -1174,6 +1176,8 @@ public final class LiquidBridge {
         outClipBox[3] = ch;
         float ox = 0f;
         float oy = 0f;
+        float fullW = cw;
+        float fullH = ch;
         View cur = child;
         int guard = 0;
         while (cur != stopAtAncestor && guard++ < 24) {
@@ -1182,6 +1186,15 @@ public final class LiquidBridge {
                 break;
             }
             ViewGroup vg = (ViewGroup) vp;
+            if (com.bramsgboard.mod.BramsPrefs.isScaledKeyContainer(cur)) {
+                float px = cur.getPivotX();
+                float py = cur.getPivotY();
+                ox = com.bramsgboard.mod.BramsPrefs.scaleAboutPivot(ox, px, cur.getScaleX());
+                oy = com.bramsgboard.mod.BramsPrefs.scaleAboutPivot(oy, py, cur.getScaleY());
+                com.bramsgboard.mod.BramsPrefs.scaleBoxAboutPivot(outClipBox, px, py, cur.getScaleX(), cur.getScaleY());
+                fullW *= cur.getScaleX();
+                fullH *= cur.getScaleY();
+            }
             float dx = cur.getLeft() + cur.getTranslationX() - vg.getScrollX();
             float dy = cur.getTop() + cur.getTranslationY() - vg.getScrollY();
             ox += dx;
@@ -1202,7 +1215,8 @@ public final class LiquidBridge {
             }
             cur = vg;
         }
-        if (!com.bramsgboard.mod.BramsPrefs.hasSufficientVisibleKeyArea(outClipBox, cw, ch)) {
+        if (!com.bramsgboard.mod.BramsPrefs.hasSufficientVisibleKeyArea(
+                outClipBox, Math.round(fullW), Math.round(fullH))) {
             return false;
         }
         outOriginXY[0] = ox;
@@ -1245,6 +1259,10 @@ public final class LiquidBridge {
             float stdLetterW,
             String keyKind,
             RectF outCapRect) {
+        // Key sizes below are layout sizes; one-handed mode shows them smaller.
+        com.bramsgboard.mod.BramsPrefs.computeContainerScale(kv, rootVg, sTmpKeyScale);
+        final float csx = sTmpKeyScale[0];
+        final float csy = sTmpKeyScale[1];
         if (isGboard) {
             View surface = resolveStockGboardKeytopView(kv);
             if (surface == null || surface.getVisibility() != View.VISIBLE) return -1f;
@@ -1319,10 +1337,10 @@ public final class LiquidBridge {
                     outCapRect);
             if (rad < 0f) return -1f;
 
-            float capL = Math.max(sTmpClipBox[0], sTmpOriginXY[0] + outCapRect.left);
-            float capT = Math.max(sTmpClipBox[1], sTmpOriginXY[1] + outCapRect.top);
-            float capR = Math.min(sTmpClipBox[2], sTmpOriginXY[0] + outCapRect.right);
-            float capB = Math.min(sTmpClipBox[3], sTmpOriginXY[1] + outCapRect.bottom);
+            float capL = Math.max(sTmpClipBox[0], sTmpOriginXY[0] + outCapRect.left * csx);
+            float capT = Math.max(sTmpClipBox[1], sTmpOriginXY[1] + outCapRect.top * csy);
+            float capR = Math.min(sTmpClipBox[2], sTmpOriginXY[0] + outCapRect.right * csx);
+            float capB = Math.min(sTmpClipBox[3], sTmpOriginXY[1] + outCapRect.bottom * csy);
             outCapRect.set(capL, capT, capR, capB);
             if (outCapRect.width() <= 4f || outCapRect.height() <= 4f) return -1f;
 
@@ -1339,7 +1357,7 @@ public final class LiquidBridge {
                 float hh = outCapRect.height() * 0.5f * sy;
                 outCapRect.set(mcx - hw, mcy - hh, mcx + hw, mcy + hh);
             }
-            return Math.min(rad, Math.min(outCapRect.width(), outCapRect.height()) * 0.5f);
+            return Math.min(rad * Math.min(csx, csy), Math.min(outCapRect.width(), outCapRect.height()) * 0.5f);
         }
 
         if (!com.bramsgboard.mod.BramsPrefs.computeClippedRectInAncestor(kv, rootVg, sTmpViewRect)) {
@@ -1349,13 +1367,13 @@ public final class LiquidBridge {
         if (capObj instanceof RectF) {
             RectF cr = (RectF) capObj;
             outCapRect.set(
-                    sTmpViewRect.left + cr.left,
-                    sTmpViewRect.top + cr.top,
-                    sTmpViewRect.left + cr.right,
-                    sTmpViewRect.top + cr.bottom);
+                    sTmpViewRect.left + cr.left * csx,
+                    sTmpViewRect.top + cr.top * csy,
+                    sTmpViewRect.left + cr.right * csx,
+                    sTmpViewRect.top + cr.bottom * csy);
         } else {
-            float insetX = 3.0f * dp;
-            float insetY = 5.0f * dp;
+            float insetX = 3.0f * dp * csx;
+            float insetY = 5.0f * dp * csy;
             outCapRect.set(
                     sTmpViewRect.left + insetX,
                     sTmpViewRect.top + insetY,
@@ -1375,7 +1393,7 @@ public final class LiquidBridge {
         }
         Object radObj = isLiquid ? kv.getTag(TAG_CAP_R_INLINED) : null;
         return (radObj instanceof Float)
-                ? ((Float) radObj).floatValue()
+                ? ((Float) radObj).floatValue() * Math.min(csx, csy)
                 : Math.min(10.5f * dp, outCapRect.height() * 0.5f);
     }
 

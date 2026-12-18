@@ -2022,6 +2022,7 @@ public final class GBramsMineTheme {
                     sTmpSoftKeys.clear();
                     collectVisibleBodyKeys((ViewGroup) keyRoot, inputView, sTmpSoftKeys, 0);
                     if (!sTmpSoftKeys.isEmpty()) {
+                        BramsPrefs.computeContainerScale(sTmpSoftKeys.get(0), inputView, sTmpKeyScale);
                         float stdLetterW = estimateMineStandardLetterWidth(sTmpSoftKeys, inputView, chT, dp);
                         boolean blankKeys = BramsThemes.isBlankKeys(ctx);
                         boolean useSysFont = GBramsEnginePrefs.isSystemFontUnified(ctx);
@@ -2103,7 +2104,10 @@ public final class GBramsMineTheme {
                                     float[] off = BramsThemes.computeCapFaceIconOffset(
                                             left, faceT, right, targetBot,
                                             sTmpUntXY[0], sTmpUntXY[1],
-                                            fgIcon.getWidth(), fgIcon.getHeight(), 0f);
+                                            fgIcon.getWidth() * sTmpKeyScale[0], fgIcon.getHeight() * sTmpKeyScale[1], 0f);
+                                    // The icon is moved inside the scaled container.
+                                    off[0] /= sTmpKeyScale[0];
+                                    off[1] /= sTmpKeyScale[1];
                                     if (Math.abs(fgIcon.getTranslationX() - off[0]) > 0.2f) {
                                         fgIcon.setTranslationX(off[0]);
                                     }
@@ -2196,7 +2200,7 @@ public final class GBramsMineTheme {
     private static float estimateMineStandardLetterWidth(
             ArrayList<View> keys, View inputView, float chT, float dp) {
         sTmpRows.clear();
-        float rowTol = 18f * dp;
+        float rowTol = 18f * dp * sTmpKeyScale[1];
         for (int i = 0, n = keys.size(); i < n; i++) {
             View k = keys.get(i);
             if (!BramsPrefs.computeClippedRectInAncestor(k, inputView, sTmpRect)) continue;
@@ -2229,7 +2233,7 @@ public final class GBramsMineTheme {
                             ? host.getWidth()
                             : skv.getWidth();
                     if (kw > 4) {
-                        sTmpRowWidths.add(Float.valueOf(kw));
+                        sTmpRowWidths.add(Float.valueOf(kw * sTmpKeyScale[0]));
                     }
                 }
             }
@@ -2257,6 +2261,13 @@ public final class GBramsMineTheme {
             }
         }
         return null;
+    }
+
+    /** Scale of the key area (below 1 in one-handed mode), set once per frame before the keys are measured. */
+    private static final float[] sTmpKeyScale = {1f, 1f};
+
+    private static int scaledPx(int px, int axis) {
+        return Math.round(px * sTmpKeyScale[axis]);
     }
 
     private static boolean resolveMineBodyKeycapBounds(
@@ -2308,16 +2319,16 @@ public final class GBramsMineTheme {
         float labelCx = 0f;
         if (isSingleLetter && mainTv != null && mainTv.getWidth() > 0
                 && BramsThemes.computeUntranslatedPosInAncestor(mainTv, inputView, sTmpUntXY)) {
-            labelCx = sTmpUntXY[0] + mainTv.getWidth() * 0.5f;
+            labelCx = sTmpUntXY[0] + mainTv.getWidth() * sTmpKeyScale[0] * 0.5f;
         }
 
         return reconcileMineKeycapBoundsPure(
                 sTmpRect.left, sTmpRect.top, sTmpRect.right, sTmpRect.bottom,
                 usedInner,
-                usedInner ? innerKeytop.getWidth() : 0,
-                usedInner ? innerKeytop.getHeight() : 0,
-                cellView.getWidth(), cellView.getHeight(),
-                padL, padT, padR, padB,
+                usedInner ? scaledPx(innerKeytop.getWidth(), 0) : 0,
+                usedInner ? scaledPx(innerKeytop.getHeight(), 1) : 0,
+                scaledPx(cellView.getWidth(), 0), scaledPx(cellView.getHeight(), 1),
+                scaledPx(padL, 0), scaledPx(padT, 1), scaledPx(padR, 0), scaledPx(padB, 1),
                 kind, isSingleLetter, stdLetterW, labelCx,
                 chL, chR, raised3d, skirtPx, dp, outCapLtrb);
     }

@@ -3088,6 +3088,8 @@ public final class GBramsSmartEngine {
         int n = keyViews.size();
         if (n < 10) return;
 
+        float[] keyScale = new float[2];
+        BramsPrefs.computeContainerScale(keyViews.get(0), inputView, keyScale);
         int[] relXY = new int[2];
         int[] rootLoc = null;
         int[] keyLoc = null;
@@ -3105,8 +3107,8 @@ public final class GBramsSmartEngine {
 
         for (int i = 0; i < n; i++) {
             View kv = keyViews.get(i);
-            int w = kv.getWidth();
-            int h = kv.getHeight();
+            int w = Math.round(kv.getWidth() * keyScale[0]);
+            int h = Math.round(kv.getHeight() * keyScale[1]);
             if (w <= 4 || h <= 4) continue;
             int code = extractKeyPrimaryCode(kv);
             if (code <= 0) continue;
@@ -3216,13 +3218,17 @@ public final class GBramsSmartEngine {
     }
 
     private static boolean computeDescendantOffsetInRoot(View child, View root, int[] outXY) {
-        int x = 0;
-        int y = 0;
+        float x = 0f;
+        float y = 0f;
         View cur = child;
         int guard = 0;
         while (cur != null && cur != root && guard++ < 24) {
-            x += cur.getLeft() + Math.round(cur.getTranslationX());
-            y += cur.getTop() + Math.round(cur.getTranslationY());
+            if (BramsPrefs.isScaledKeyContainer(cur)) {
+                x = BramsPrefs.scaleAboutPivot(x, cur.getPivotX(), cur.getScaleX());
+                y = BramsPrefs.scaleAboutPivot(y, cur.getPivotY(), cur.getScaleY());
+            }
+            x += cur.getLeft() + cur.getTranslationX();
+            y += cur.getTop() + cur.getTranslationY();
             android.view.ViewParent p = cur.getParent();
             if (!(p instanceof View)) {
                 return false;
@@ -3233,8 +3239,8 @@ public final class GBramsSmartEngine {
             cur = pv;
         }
         if (cur == root) {
-            outXY[0] = x;
-            outXY[1] = y;
+            outXY[0] = Math.round(x);
+            outXY[1] = Math.round(y);
             return true;
         }
         return false;

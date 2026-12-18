@@ -750,13 +750,57 @@ public final class BramsPrefs {
         return isPointOnKey(root, last, x, y) ? last : findSoftKeyAt(root, x, y);
     }
 
+    /**
+     * One-handed mode shrinks the whole key area with setScaleX/Y on its container while every key keeps its full
+     * layout size, so any key position measured in the InputView has to go through that scale. A key's own scale
+     * (press animation) is not a container scale and is handled where the key is drawn.
+     */
+    public static boolean isScaledKeyContainer(View v) {
+        if (v == null) return false;
+        float sx = v.getScaleX();
+        float sy = v.getScaleY();
+        if ((sx == 1f && sy == 1f) || sx <= 0.01f || sy <= 0.01f) return false;
+        View cur = v;
+        for (int d = 0; cur != null && d < 8; d++) {
+            if (isSoftKeyView(cur)) return false;
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+        }
+        return true;
+    }
+
+    public static float scaleAboutPivot(float value, float pivot, float scale) {
+        return pivot + (value - pivot) * scale;
+    }
+
+    /** Total container scale between {@code child} and {@code stopAtAncestor}: 1 unless e.g. one-handed mode is on. */
+    public static void computeContainerScale(View child, View stopAtAncestor, float[] outScaleXY) {
+        outScaleXY[0] = 1f;
+        outScaleXY[1] = 1f;
+        View cur = child;
+        for (int d = 0; cur != null && cur != stopAtAncestor && d < 24; d++) {
+            if (isScaledKeyContainer(cur)) {
+                outScaleXY[0] *= cur.getScaleX();
+                outScaleXY[1] *= cur.getScaleY();
+            }
+            cur = cur.getParent() instanceof View ? (View) cur.getParent() : null;
+        }
+    }
+
     private static boolean isPointOnKey(View root, View key, float x, float y) {
         if (key == null || root == null || key == root) return false;
         float left = 0f;
         float top = 0f;
+        float w = key.getWidth();
+        float h = key.getHeight();
         View cur = key;
         while (cur != root) {
             if (cur.getVisibility() != View.VISIBLE || cur.getAlpha() <= 0.01f) return false;
+            if (isScaledKeyContainer(cur)) {
+                left = scaleAboutPivot(left, cur.getPivotX(), cur.getScaleX());
+                top = scaleAboutPivot(top, cur.getPivotY(), cur.getScaleY());
+                w *= cur.getScaleX();
+                h *= cur.getScaleY();
+            }
             left += cur.getLeft() + cur.getTranslationX();
             top += cur.getTop() + cur.getTranslationY();
             Object parent = cur.getParent();
@@ -765,7 +809,7 @@ public final class BramsPrefs {
             left -= cur.getScrollX();
             top -= cur.getScrollY();
         }
-        return x > left && y > top && x < left + key.getWidth() && y < top + key.getHeight();
+        return x > left && y > top && x < left + w && y < top + h;
     }
 
     public static View findSoftKeyAt(View root, float x, float y) {
@@ -786,6 +830,10 @@ public final class BramsPrefs {
             }
             float cx = x + vg.getScrollX() - child.getLeft() - child.getTranslationX();
             float cy = y + vg.getScrollY() - child.getTop() - child.getTranslationY();
+            if (isScaledKeyContainer(child)) {
+                cx = scaleAboutPivot(cx, child.getPivotX(), 1f / child.getScaleX());
+                cy = scaleAboutPivot(cy, child.getPivotY(), 1f / child.getScaleY());
+            }
             if (cx < 0f || cy < 0f || cx > child.getWidth() || cy > child.getHeight()) {
                 continue;
             }
@@ -833,6 +881,13 @@ public final class BramsPrefs {
         return (visLRTB[2] - visLRTB[0]) > 2f && (visLRTB[3] - visLRTB[1]) > 2f;
     }
 
+    public static void scaleBoxAboutPivot(float[] box, float pivotX, float pivotY, float scaleX, float scaleY) {
+        box[0] = scaleAboutPivot(box[0], pivotX, scaleX);
+        box[1] = scaleAboutPivot(box[1], pivotY, scaleY);
+        box[2] = scaleAboutPivot(box[2], pivotX, scaleX);
+        box[3] = scaleAboutPivot(box[3], pivotY, scaleY);
+    }
+
     /**
      * Rejects keys clipped down to a tiny sliver (< 45% of their own width/height), such as out-of-viewport
      * operator keys ('(' & ')') in Gboard's scrollable numpad ReadingTextCandidateHolderView.
@@ -854,6 +909,8 @@ public final class BramsPrefs {
         int ch = child.getHeight();
         if (cw <= 0 || ch <= 0) return false;
         float[] box = new float[]{0f, 0f, cw, ch};
+        float fullW = cw;
+        float fullH = ch;
         View cur = child;
         int guard = 0;
         while (cur != stopAtAncestor && guard++ < 24) {
@@ -863,6 +920,11 @@ public final class BramsPrefs {
             }
             ViewGroup vg = (ViewGroup) vp;
             boolean clip = (Build.VERSION.SDK_INT < 18) || vg.getClipChildren();
+            if (isScaledKeyContainer(cur)) {
+                scaleBoxAboutPivot(box, cur.getPivotX(), cur.getPivotY(), cur.getScaleX(), cur.getScaleY());
+                fullW *= cur.getScaleX();
+                fullH *= cur.getScaleY();
+            }
             if (!intersectChildBoundsWithParent(
                     box,
                     cur.getLeft(),
@@ -878,7 +940,7 @@ public final class BramsPrefs {
             }
             cur = vg;
         }
-        if (!hasSufficientVisibleKeyArea(box, cw, ch)) {
+        if (!hasSufficientVisibleKeyArea(box, Math.round(fullW), Math.round(fullH))) {
             return false;
         }
         if (outRect != null) {

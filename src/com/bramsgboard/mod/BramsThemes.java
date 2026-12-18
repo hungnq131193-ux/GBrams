@@ -243,6 +243,9 @@ public final class BramsThemes {
     private static final Rect tmpRect = new Rect();
     private static final Rect tmpChildRect = new Rect();
     private static final RectF tmpChassis = new RectF();
+    private static final float[] tmpScaleXY = {1f, 1f};
+    private static float sCachedKeyScaleX = 1f;
+    private static float sCachedKeyScaleY = 1f;
     private static final RectF tmpHdrRectF = new RectF();
     private static final float[] tmpHdrBot = new float[1];
     private static final Paint hdrStripPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -2692,6 +2695,10 @@ public final class BramsThemes {
         View cur = target;
         int guard = 0;
         while (cur != null && cur != ancestor && guard++ < 24) {
+            if (BramsPrefs.isScaledKeyContainer(cur)) {
+                x = BramsPrefs.scaleAboutPivot(x, cur.getPivotX(), cur.getScaleX());
+                y = BramsPrefs.scaleAboutPivot(y, cur.getPivotY(), cur.getScaleY());
+            }
             x += cur.getLeft();
             y += cur.getTop();
             if (cur != target) {
@@ -3157,6 +3164,14 @@ public final class BramsThemes {
                 View c = hg.getChildAt(i);
                 if (c != null && c.getVisibility() == View.VISIBLE && c.getWidth() > 0 && c.getHeight() > 0) {
                     tmpRect.set(0, 0, c.getWidth(), c.getHeight());
+                    if (BramsPrefs.isScaledKeyContainer(c)) {
+                        // Off-screen part of the unscaled layout box must not widen the keyboard background.
+                        tmpRect.set(
+                                Math.round(BramsPrefs.scaleAboutPivot(0f, c.getPivotX(), c.getScaleX())),
+                                Math.round(BramsPrefs.scaleAboutPivot(0f, c.getPivotY(), c.getScaleY())),
+                                Math.round(BramsPrefs.scaleAboutPivot(c.getWidth(), c.getPivotX(), c.getScaleX())),
+                                Math.round(BramsPrefs.scaleAboutPivot(c.getHeight(), c.getPivotY(), c.getScaleY())));
+                    }
                     iv.offsetDescendantRectToMyCoords(c, tmpRect);
                     lrtb[0] = Math.min(lrtb[0], tmpRect.left);
                     lrtb[1] = Math.min(lrtb[1], tmpRect.top);
@@ -3462,6 +3477,11 @@ public final class BramsThemes {
                 || baseAreaBottom >= snapThreshold;
     }
 
+    /** One-handed mode leaves a wide strip (with its buttons) beside the keys: the background must cover it too. */
+    public static boolean isSideAreaBesideKeyboard(int keysLeft, int keysRight, int inputWidth) {
+        return keysLeft + (inputWidth - keysRight) >= inputWidth * 0.10f;
+    }
+
     public static boolean computeChassisBounds(View inputView, RectF out, float[] hdrBotOut) {
         if (!(inputView instanceof ViewGroup)) return false;
         ViewGroup iv = (ViewGroup) inputView;
@@ -3532,7 +3552,8 @@ public final class BramsThemes {
         if (shouldExtendChassisToInputBottom(
                 maxB, h, iv.getPaddingBottom(), dp, hasDockedOutlineTag, baseAreaBottom, bottomFrameHeight)) {
             maxB = h;
-            if (minL <= Math.round(10f * dp) && maxR >= w - Math.round(10f * dp)) {
+            if ((minL <= Math.round(10f * dp) && maxR >= w - Math.round(10f * dp))
+                    || isSideAreaBesideKeyboard(minL, maxR, w)) {
                 minL = 0;
                 maxR = w;
             }
@@ -3845,6 +3866,11 @@ public final class BramsThemes {
     private static boolean verifyCachedSoftKeysUnchanged(ArrayList<View> keys, boolean suppressNow) {
         int n = keys.size();
         if (n < 6) return false;
+        View first = keys.get(0);
+        if (first != null) {
+            BramsPrefs.computeContainerScale(first, first.getRootView(), tmpScaleXY);
+            if (tmpScaleXY[0] != sCachedKeyScaleX || tmpScaleXY[1] != sCachedKeyScaleY) return false;
+        }
         for (int i = 0; i < n; i++) {
             View skv = keys.get(i);
             if (skv == null || !skv.isShown() || skv.isLayoutRequested()) return false;
@@ -4040,7 +4066,12 @@ public final class BramsThemes {
             ViewGroup iv, BramsCanvasView bv, q0 pal,
             ArrayList<View> keys, float chL, float chT, float dp) {
         tmpRows.clear();
-        float rowTol = 18f * dp;
+        BramsPrefs.computeContainerScale(keys.get(0), iv, tmpScaleXY);
+        final float keyScaleX = tmpScaleXY[0];
+        final float keyScaleY = tmpScaleXY[1];
+        sCachedKeyScaleX = keyScaleX;
+        sCachedKeyScaleY = keyScaleY;
+        float rowTol = 18f * dp * keyScaleY;
 
         // 1. Compute ancestor-clipped descendant coords ONCE per key and group into pooled horizontal rows
         for (int i = 0, n = keys.size(); i < n; i++) {
@@ -4055,7 +4086,7 @@ public final class BramsThemes {
             for (int r = 0; r < tmpRows.size(); r++) {
                 View sample = tmpRows.get(r).get(0);
                 int sTop = getPackedTop(sample);
-                float rCy = (sTop + sTop + sample.getHeight()) * 0.5f - chT;
+                float rCy = (sTop + sTop + sample.getHeight() * keyScaleY) * 0.5f - chT;
                 if (Math.abs(cy - rCy) <= rowTol) {
                     targetRow = tmpRows.get(r);
                     break;
@@ -4076,7 +4107,7 @@ public final class BramsThemes {
             Collections.sort(row, KEY_LEFT_COMPARATOR);
             if (row.size() >= 9) {
                 for (int c = 0; c < row.size(); c++) {
-                    tmpWidths.add(Float.valueOf(row.get(c).getWidth()));
+                    tmpWidths.add(Float.valueOf(row.get(c).getWidth() * keyScaleX));
                 }
             }
         }
@@ -4128,8 +4159,8 @@ public final class BramsThemes {
                 } else {
                     cellL = rawL - chL;
                     cellT = rawT - chT;
-                    cellR = (rawL + skv.getWidth()) - chL;
-                    cellB = (rawT + skv.getHeight()) - chT;
+                    cellR = (rawL + skv.getWidth() * keyScaleX) - chL;
+                    cellB = (rawT + skv.getHeight() * keyScaleY) - chT;
                 }
 
                 if (skv instanceof ViewGroup) {
@@ -4275,10 +4306,9 @@ public final class BramsThemes {
                 if (action == x0.h && mainText.length() == 1 && Character.isLetter(mainText.charAt(0))
                         && stdLetterW > 8f && cellW > stdLetterW * 1.15f) {
                     float cx = (cellL + cellR) * 0.5f;
-                    if (mainTv != null && mainTv.getWidth() > 0) {
-                        tmpChildRect.set(0, 0, mainTv.getWidth(), mainTv.getHeight());
-                        iv.offsetDescendantRectToMyCoords(mainTv, tmpChildRect);
-                        cx = (tmpChildRect.left + tmpChildRect.right) * 0.5f - chL;
+                    float[] labelXY = new float[2];
+                    if (mainTv != null && mainTv.getWidth() > 0 && computeUntranslatedPosInAncestor(mainTv, iv, labelXY)) {
+                        cx = labelXY[0] + mainTv.getWidth() * keyScaleX * 0.5f - chL;
                     }
                     cellL = cx - stdLetterW * 0.5f;
                     cellR = cellL + stdLetterW;
@@ -4362,7 +4392,11 @@ public final class BramsThemes {
                         float iconAreaB = smallTopIcon ? capT + (capB - capT) * SMALL_TOP_ICON_AREA : capB;
                         float[] off = computeCapFaceIconOffset(
                                 capL, capT, capR, iconAreaB,
-                                rawIconL, rawIconT, iconIv.getWidth(), iconIv.getHeight(), topShift);
+                                rawIconL, rawIconT,
+                                iconIv.getWidth() * keyScaleX, iconIv.getHeight() * keyScaleY, topShift);
+                        // The icon is moved inside the scaled container.
+                        off[0] /= keyScaleX;
+                        off[1] /= keyScaleY;
                         if (Math.abs(prevTx - off[0]) > 0.25f) iconIv.setTranslationX(off[0]);
                         if (Math.abs(prevTy - off[1]) > 0.25f) iconIv.setTranslationY(off[1]);
                     }

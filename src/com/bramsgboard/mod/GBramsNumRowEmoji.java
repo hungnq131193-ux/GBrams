@@ -550,12 +550,18 @@ public final class GBramsNumRowEmoji {
     }
 
     /** Cheap layout fingerprint of the cached row (positions + attachment) to avoid tree walks per frame. */
+    private static final float[] TMP_SCALE = {1f, 1f};
+
     private static int computeRowStamp(View iv) {
         if (sRowKeys.isEmpty()) return iv.getWidth() * 31 + iv.getHeight() + 7;
         int h = iv.getWidth() * 31 + iv.getHeight();
         for (int i = 0; i < sRowKeys.size(); i++) {
             View k = sRowKeys.get(i).get();
             if (k == null || !k.isAttachedToWindow() || !k.isShown() || k.isLayoutRequested()) return 0;
+            if (i == 0) {
+                BramsPrefs.computeContainerScale(k, iv, TMP_SCALE);
+                h = (h * 31 + Float.floatToIntBits(TMP_SCALE[0])) * 31 + Float.floatToIntBits(TMP_SCALE[1]);
+            }
             h = h * 31 + k.getLeft();
             h = h * 31 + k.getTop();
             h = h * 31 + k.getWidth();

@@ -1,3 +1,10 @@
+## 1.4.2
+- **Sửa lỗi bàn phím một tay**:
+  - Đèn LED và khung sáng không còn lệch khỏi phím. Khi bật một tay, Gboard thu nhỏ cả cụm phím nhưng GBrams vẫn tính vị trí theo cỡ gốc.
+  - Áp dụng cho cả 4 giao diện: Brams và Của tôi vẽ phím, ký tự, biểu tượng đúng chỗ; nền bàn phím phủ cả phần có các nút bên cạnh.
+  - Hiệu ứng và âm khi chạm, vuốt nhận đúng phím dưới ngón tay.
+  - Bộ sửa lỗi gõ dùng đúng vị trí phím, nên không còn đoán nhầm phím bên cạnh vì sai toạ độ.
+
 ## 1.4.1
 - **Giao diện Brams: phím dấu phẩy hiện đúng emoji ở trên, dấu `,` ở dưới**:
   - Khi phím chuyển nhanh là Quả địa cầu hoặc Ẩn, phím dấu phẩy trước đây chỉ hiện mỗi biểu tượng emoji vì Gboard đặt dấu `,` ở một nhãn riêng mà Brams không đọc. Nay hiện đủ cả hai như Liquid và Gboard; giao diện Của tôi cũng được sửa.
