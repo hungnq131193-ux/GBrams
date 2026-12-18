@@ -374,26 +374,39 @@ public final class GBramsEnginePrefs {
         }
     }
 
-    public static boolean isDigitHintsUnified(Context ctx) {
-        return BramsThemes.isDigitHints(ctx);
+    /** What long-pressing a letter key types. Gboard only supports symbols together with digits. */
+    public static final int LONG_PRESS_NONE = 0;
+    public static final int LONG_PRESS_DIGITS = 1;
+    public static final int LONG_PRESS_DIGITS_AND_SYMBOLS = 2;
+    public static final String[] LONG_PRESS_LABELS_VI = {"Tắt", "Số", "Số & ký hiệu"};
+
+    public static int longPressModePure(boolean digits, boolean symbols) {
+        if (symbols) return LONG_PRESS_DIGITS_AND_SYMBOLS;
+        return digits ? LONG_PRESS_DIGITS : LONG_PRESS_NONE;
     }
 
-    public static void setDigitHintsUnified(Context ctx, boolean enabled) {
-        SharedPreferences bsp = BramsPrefs.get(ctx);
-        if (bsp != null) bsp.edit().putBoolean(BramsThemes.PREF_DIGIT_HINTS, enabled).apply();
-        putBool(ctx, KEY_SECONDARY_DIGITS, enabled);
+    /** Read from Gboard itself, so the setting always tells what the keys really do. */
+    public static int getLongPressMode(Context ctx) {
+        return longPressModePure(getBool(ctx, KEY_SECONDARY_DIGITS, true), getBool(ctx, KEY_SECONDARY_SYMBOLS, false));
+    }
+
+    public static void setLongPressMode(Context ctx, int mode) {
+        if (mode == LONG_PRESS_NONE) putBool(ctx, KEY_FLICK_SYMBOLS, false); // nothing left to flick
+        putBool(ctx, KEY_SECONDARY_DIGITS, mode >= LONG_PRESS_DIGITS);
+        putBool(ctx, KEY_SECONDARY_SYMBOLS, mode >= LONG_PRESS_DIGITS_AND_SYMBOLS);
         BramsThemes.onAppearancePrefsChanged();
     }
 
-    public static boolean isSymbolHintsUnified(Context ctx) {
-        return BramsThemes.isSymbolHints(ctx);
+    public static boolean isFlickSymbols(Context ctx) {
+        return getBool(ctx, KEY_FLICK_SYMBOLS, false);
     }
 
-    public static void setSymbolHintsUnified(Context ctx, boolean enabled) {
-        SharedPreferences bsp = BramsPrefs.get(ctx);
-        if (bsp != null) bsp.edit().putBoolean(BramsThemes.PREF_SYMBOL_HINTS, enabled).apply();
-        putBool(ctx, KEY_SECONDARY_SYMBOLS, enabled);
-        BramsThemes.onAppearancePrefsChanged();
+    /** Flicking types the long-press character, so turning it on also turns long-press digits on if needed. */
+    public static void setFlickSymbols(Context ctx, boolean enabled) {
+        putBool(ctx, KEY_FLICK_SYMBOLS, enabled);
+        if (enabled && getLongPressMode(ctx) == LONG_PRESS_NONE) {
+            setLongPressMode(ctx, LONG_PRESS_DIGITS);
+        }
     }
 
     public static boolean isSystemFontUnified(Context ctx) {

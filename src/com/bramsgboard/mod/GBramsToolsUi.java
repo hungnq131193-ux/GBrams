@@ -2694,10 +2694,10 @@ public final class GBramsToolsUi {
     public static String describeVoiceDictationMode(int mode) {
         int norm = clampVoiceDictationMode(mode);
         if (norm == VOICE_MODE_RAMBLER) {
-            return "AI Rambler: đọc đoạn dài tự lọc từ thừa & ra lệnh AI chỉnh sửa (hiện chữ sau khi ngắt câu hoặc bấm ✓)";
+            return "AI Rambler: nói xong mới hiện chữ, vì máy chủ cần nghe hết câu để lọc từ thừa và sửa theo lệnh";
         }
         if (norm == VOICE_MODE_ADVANCED) {
-            return "Nâng cao (Khuyên dùng): chữ chạy ra trực tiếp ngay khi đang nói theo thời gian thực (không cần bấm OK) & tự điền dấu câu";
+            return "Nâng cao (khuyên dùng): chữ hiện ngay khi đang nói, tự thêm dấu câu";
         }
         return "Tiêu chuẩn: nhập văn bản bằng giọng nói truyền thống cơ bản";
     }
@@ -2823,7 +2823,7 @@ public final class GBramsToolsUi {
         AppleHigUi.addSwitchRow(
                 p, modeCard, AppleHigUi.IOS_RED, AppleHigUi.ICON_MIC,
                 "Bật nhập liệu bằng giọng nói",
-                "Chạm nút Micro để chữ chạy trực tiếp ngay khi đang nói (không cần bấm OK)",
+                null,
                 GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_VOICE_INPUT, true),
                 new AppleHigUi.ToggleListener() {
                     @Override

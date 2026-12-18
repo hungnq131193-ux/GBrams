@@ -46,6 +46,8 @@ public final class BramsHook {
     private static volatile int sActivePointerCount;
     private static volatile int sSpacePointerMask;
     private static volatile boolean sSpaceTouchedInSession;
+    /** Last key under each finger, so ACTION_MOVE does not search the whole keyboard for every sample. */
+    private static final View[] sMoveKeys = new View[10];
     private static volatile long sLastSpaceEventUptimeMs = -1L;
     private static volatile long sLastTapCommitUptimeMs = -1L;
 
@@ -310,6 +312,19 @@ public final class BramsHook {
         }
     }
 
+    /** Stops key sounds and releases every pressed key in the active appearance engine. */
+    static void cancelKeyFeedback(View inputView) {
+        BramsSound.onAllPointersCancel();
+        Context ctx = inputView.getContext();
+        if (BramsThemes.isLiquidEngine(ctx) || BramsThemes.isGboardEngine(ctx)) {
+            LiquidBridge.onLiquidTouchCancelAll(inputView);
+        } else if (BramsThemes.isMineEngine(ctx)) {
+            GBramsMineTheme.onTouchCancelAll(inputView);
+        } else {
+            BramsThemes.onKeyTouchCancelAll(inputView);
+        }
+    }
+
     /**
      * InputView.dispatchTouchEvent(MotionEvent):
      * - Plays 0ms mechanical switch sound (if enabled in Tab 2).
@@ -349,6 +364,7 @@ public final class BramsHook {
                 int ptrCount = ev.getPointerCount();
                 sActivePointerCount = ptrCount;
                 if (action == MotionEvent.ACTION_DOWN) {
+                    java.util.Arrays.fill(sMoveKeys, null);
                     sSpacePointerMask = 0;
                     sSpaceTouchedInSession = false;
                 } else if (ptrCount > 1) {
@@ -358,6 +374,7 @@ public final class BramsHook {
                     sLastInputViewRef = new WeakReference<View>(inputView);
                 }
                 View key = BramsPrefs.findSoftKeyAt(inputView, x, y);
+                if (pid >= 0 && pid < sMoveKeys.length) sMoveKeys[pid] = key;
                 recordTouchSample(extractKeyCharQuick(key), Math.round(x), Math.round(y));
                 if (key != null) {
                     String downKind = BramsPrefs.classifyKeyKind(key);
@@ -415,8 +432,11 @@ public final class BramsHook {
                         sSpaceTouchedInSession = true;
                         sLastSpaceEventUptimeMs = safeUptimeMillis();
                     } else {
-                        View mk = BramsPrefs.findSoftKeyAt(inputView, px, py);
-                        if (mk != null && "space".equals(BramsPrefs.classifyKeyKind(mk))) {
+                        boolean tracked = pid >= 0 && pid < sMoveKeys.length;
+                        View last = tracked ? sMoveKeys[pid] : null;
+                        View mk = BramsPrefs.findSoftKeyAt(inputView, px, py, last);
+                        if (tracked) sMoveKeys[pid] = mk;
+                        if (mk != null && mk != last && "space".equals(BramsPrefs.classifyKeyKind(mk))) {
                             if (pid >= 0 && pid < 31) {
                                 sSpacePointerMask |= (1 << pid);
                             }
@@ -429,11 +449,13 @@ public final class BramsHook {
                 if (liquid || gboardStock) {
                     for (int i = 0; i < count; i++) {
                         int pid = ev.getPointerId(i);
+                        if (BramsThemes.isLockedSpaceGesturePointer(pid)) continue;
                         LiquidBridge.onLiquidTouchMove(inputView, pid, ev.getX(i), ev.getY(i));
                     }
                 } else if (mine) {
                     for (int i = 0; i < count; i++) {
                         int pid = ev.getPointerId(i);
+                        if (BramsThemes.isLockedSpaceGesturePointer(pid)) continue;
                         GBramsMineTheme.onTouchMove(inputView, pid, ev.getX(i), ev.getY(i));
                     }
                 } else {
@@ -452,6 +474,7 @@ public final class BramsHook {
                     sLastSpaceEventUptimeMs = safeUptimeMillis();
                     sSpacePointerMask &= ~(1 << pid);
                 }
+                if (pid >= 0 && pid < sMoveKeys.length) sMoveKeys[pid] = null;
                 if (action == MotionEvent.ACTION_UP || ev.getPointerCount() <= 1) {
                     if (sSpaceTouchedInSession) {
                         sLastSpaceEventUptimeMs = safeUptimeMillis();
@@ -475,18 +498,12 @@ public final class BramsHook {
                     return true;
                 }
             } else if (action == MotionEvent.ACTION_CANCEL) {
+                java.util.Arrays.fill(sMoveKeys, null);
                 sActivePointerCount = 0;
                 sSpacePointerMask = 0;
                 sSpaceTouchedInSession = false;
                 BramsSpacebarController.cancelAll(inputView);
-                BramsSound.onAllPointersCancel();
-                if (liquid || gboardStock) {
-                    LiquidBridge.onLiquidTouchCancelAll(inputView);
-                } else if (mine) {
-                    GBramsMineTheme.onTouchCancelAll(inputView);
-                } else {
-                    BramsThemes.onKeyTouchCancelAll(inputView);
-                }
+                cancelKeyFeedback(inputView);
             }
 
             if (liquid) {

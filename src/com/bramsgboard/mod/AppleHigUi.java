@@ -30,7 +30,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * hairline separators, 29dp squircle icon badges, animated UISwitch, UISegmentedControl, and UITabBar.
  */
 public final class AppleHigUi {
-    public static final String GBRAMS_VERSION = "1.4.0";
+    public static final String GBRAMS_VERSION = "1.4.1";
     public static final int MATCH = -1;
     public static final int WRAP = -2;
 
@@ -617,6 +617,26 @@ public final class AppleHigUi {
     // =========================================================================
     // APPLE HIG UISEGMENTEDCONTROL (FLOATING PILL TRACK)
     // =========================================================================
+
+    /** A titled choice row (title, optional one-line note, segmented control) inside an inset card. */
+    public static void addSegmentRow(
+            HigPalette p, LinearLayout card, String title, String note,
+            String[] labels, int initialIdx, SegmentListener listener) {
+        if (card.getChildCount() > 0) addInsetSeparator(p, card, true);
+        LinearLayout box = new LinearLayout(p.ctx);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
+        box.addView(label(p.ctx, title, 15f, p.label, 0));
+        if (note != null) {
+            TextView sub = label(p.ctx, note, 12.5f, p.secondaryLabel, 0);
+            sub.setPadding(0, p.px(2f), 0, 0);
+            box.addView(sub);
+        }
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
+        lp.topMargin = p.px(8f);
+        box.addView(createSegmentedControl(p, labels, initialIdx, listener), lp);
+        card.addView(box, new LinearLayout.LayoutParams(MATCH, WRAP));
+    }
 
     public static LinearLayout createSegmentedControl(
             final HigPalette p, final String[] labels, int initialIdx, final SegmentListener listener) {

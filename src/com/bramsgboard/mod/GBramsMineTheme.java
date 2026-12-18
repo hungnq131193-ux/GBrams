@@ -129,6 +129,7 @@ public final class GBramsMineTheme {
     private static final int TAG_MINE_ORIG_BG = 0x62720502;
     private static final int TAG_MINE_ORIG_TEXT_COL = 0x62720503;
     private static final int TAG_MINE_ICON_MUTATED = 0x62720504;
+    private static final int TAG_MINE_ICON_TINT = 0x62720520;
     private static final int TAG_MINE_STYLE_STAMP = 0x62720505;
     private static final int TAG_MINE_CONTAINER_BG = 0x62720506;
     private static final int TAG_MINE_CONTAINER_FG = 0x62720507;
@@ -1555,7 +1556,7 @@ public final class GBramsMineTheme {
 
     public static void onTouchMove(View inputView, int pointerId, float x, float y) {
         if (pointerId < 0 || pointerId >= sPressedKeys.length || inputView == null) return;
-        View hit = BramsPrefs.findSoftKeyAt(inputView, x, y);
+        View hit = BramsPrefs.findSoftKeyAt(inputView, x, y, sPressedKeys[pointerId]);
         if (hit != sPressedKeys[pointerId]) {
             sPressedKeys[pointerId] = hit;
             inputView.invalidate();
@@ -1597,7 +1598,8 @@ public final class GBramsMineTheme {
         if (v == null) return;
         if (v.getTag(TAG_MINE_CONTAINER_BG) == null) {
             Drawable bg = v.getBackground();
-            v.setTag(TAG_MINE_CONTAINER_BG, bg != null ? bg : NULL_SENTINEL);
+            v.setTag(TAG_MINE_CONTAINER_BG,
+                    bg != null && !LiquidBridge.isLiquidOwnedDrawable(bg) ? bg : NULL_SENTINEL);
             v.setTag(TAG_MINE_MUTATED, Boolean.TRUE);
         }
         if (v.getBackground() != null) {
@@ -1855,7 +1857,7 @@ public final class GBramsMineTheme {
                 return;
             }
             int iconTint = isActionKey ? st.accentTextColor : st.iconColor;
-            iv.setColorFilter(iconTint, PorterDuff.Mode.SRC_IN);
+            setIconTintIfChanged(iv, iconTint);
             return;
         }
         if (v instanceof ViewGroup) {
@@ -1921,6 +1923,7 @@ public final class GBramsMineTheme {
             if (iv.getTranslationX() != 0f) iv.setTranslationX(0f);
             if (iv.getTranslationY() != 0f) iv.setTranslationY(0f);
             v.setTag(TAG_MINE_ICON_MUTATED, null);
+            v.setTag(TAG_MINE_ICON_TINT, null);
         }
         v.setTag(TAG_MINE_STYLE_STAMP, null);
         v.setTag(TAG_MINE_MUTATED, null);
@@ -2080,10 +2083,11 @@ public final class GBramsMineTheme {
                             boolean keepSpaceIcon = "space".equals(kind)
                                     && BramsThemes.shouldKeepGraphicIconForSpaceKey(
                                             mainText, fgIcon != null, capW, cw, blankKeys);
+                            boolean iconOverPunctuation = BramsPrefs.findIconOverPunctuation(skv, mainTv) != null;
                             boolean hasSecondaryBadgeIcon = !blankKeys
                                     && !mainText.isEmpty()
                                     && fgIcon != null
-                                    && fgIcon.getId() != BramsPrefs.ID_PRIMARY_ICON;
+                                    && (iconOverPunctuation || fgIcon.getId() != BramsPrefs.ID_PRIMARY_ICON);
                             boolean showGraphicIcon = !blankKeys
                                     && fgIcon != null
                                     && (mainText.isEmpty() || keepSpaceIcon || hasSecondaryBadgeIcon);
@@ -2094,11 +2098,10 @@ public final class GBramsMineTheme {
                             syncMineBodyKeyChildren(skv, showGraphicIcon ? fgIcon : null, iconTint, 0);
 
                             if (showGraphicIcon && fgIcon.getWidth() > 0 && fgIcon.getHeight() > 0) {
-                                float targetTop = hasSecondaryBadgeIcon ? faceT : faceT;
                                 float targetBot = hasSecondaryBadgeIcon ? (faceT + capH * 0.52f) : faceB;
                                 if (BramsThemes.computeUntranslatedPosInAncestor(fgIcon, inputView, sTmpUntXY)) {
                                     float[] off = BramsThemes.computeCapFaceIconOffset(
-                                            left, targetTop, right, targetBot,
+                                            left, faceT, right, targetBot,
                                             sTmpUntXY[0], sTmpUntXY[1],
                                             fgIcon.getWidth(), fgIcon.getHeight(), 0f);
                                     if (Math.abs(fgIcon.getTranslationX() - off[0]) > 0.2f) {
@@ -2143,7 +2146,9 @@ public final class GBramsMineTheme {
                                         sKeyTextPaint.setShadowLayer(0f, 0f, 0f, 0);
                                     }
                                     Paint.FontMetrics fm = sKeyTextPaint.getFontMetrics();
-                                    float textCy = hasSecondaryBadgeIcon ? (faceT + capH * 0.63f) : capCy;
+                                    float textCy = hasSecondaryBadgeIcon
+                                            ? (faceT + capH * (iconOverPunctuation ? 0.54f : 0.63f))
+                                            : capCy;
                                     float baseY = computeCenteredBaselineYPure(textCy, fm.ascent, fm.descent);
                                     canvas.drawText(drawLabel, capCx, baseY, sKeyTextPaint);
                                 }
@@ -2370,6 +2375,14 @@ public final class GBramsMineTheme {
         return null;
     }
 
+    /** setColorFilter() always invalidates the view, so calling it on every frame kept the keyboard redrawing itself. */
+    private static void setIconTintIfChanged(ImageView iv, int color) {
+        Object applied = iv.getTag(TAG_MINE_ICON_TINT);
+        if (applied instanceof Integer && ((Integer) applied).intValue() == color && iv.getColorFilter() != null) return;
+        iv.setTag(TAG_MINE_ICON_TINT, Integer.valueOf(color));
+        iv.setColorFilter(color, PorterDuff.Mode.SRC_IN);
+    }
+
     private static void syncMineBodyKeyChildren(View v, ImageView allowedIcon, int iconTint, int depth) {
         if (v == null || depth > 6) return;
         if (v instanceof TextView) {
@@ -2383,7 +2396,7 @@ public final class GBramsMineTheme {
             iv.setTag(TAG_MINE_MUTATED, Boolean.TRUE);
             if (allowedIcon != null && iv == allowedIcon && !isBackgroundIconTagPure(iv.getTag())) {
                 if (iv.getAlpha() != 1f) iv.setAlpha(1f);
-                iv.setColorFilter(iconTint, PorterDuff.Mode.SRC_IN);
+                setIconTintIfChanged(iv, iconTint);
             } else {
                 if (iv.getAlpha() != 0f) iv.setAlpha(0f);
                 if (iv.getTranslationX() != 0f) iv.setTranslationX(0f);
@@ -2797,7 +2810,8 @@ public final class GBramsMineTheme {
                             canvas.drawText(drawLbl, (left + right) * 0.5f, ty, textPaint);
                         }
 
-                        if (!numRow && r == 0 && c < 10 && BramsThemes.isHintLabelsVisible(getContext())) {
+                        if (!numRow && r == 0 && c < 10 && BramsThemes.isHintLabelsVisible(getContext())
+                                && GBramsEnginePrefs.getLongPressMode(getContext()) != GBramsEnginePrefs.LONG_PRESS_NONE) {
                             String digit = String.valueOf((c + 1) % 10);
                             hintPaint.setTextSize(7.6f * dp);
                             hintPaint.setColor(st.secondaryTextColor);

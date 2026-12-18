@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.0".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.0, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.1".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.1, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.0".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.0', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.1".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.1', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7040,7 +7040,7 @@ public final class TestCleanBrams {
             try {
                 String typingSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsTypingUi.java").toPath()), "UTF-8");
                 String searchSrc = new String(java.nio.file.Files.readAllBytes(new File("src/com/bramsgboard/mod/GBramsSearch.java").toPath()), "UTF-8");
-                if (!typingSrc.contains("\"Hiện ký tự phụ trên phím\"") || !searchSrc.contains("\"hint_labels\"")
+                if (!typingSrc.contains("\"Hiện ký tự phụ ở góc phím\"") || !searchSrc.contains("\"hint_labels\"")
                         || !searchSrc.contains("\"clip_panel_cards\"")) {
                     throw new AssertionError("v1.3.5 settings must expose the secondary-label and card clipboard switches");
                 }
@@ -7058,7 +7058,53 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.3.9: Select-type-Shift no longer restores the old selection verified!");
         testV140();
         System.out.println("PASS TestCleanBrams v1.4.0: Space / punctuation / suggestion end the word without rewriting it verified!");
-        System.out.println("PASS TestCleanBrams v1.4.0: All verification suites passed 100%!");
+        testV141();
+        System.out.println("PASS TestCleanBrams v1.4.1: Comma key, corner hints, long-press modes & emoji row size verified!");
+        System.out.println("PASS TestCleanBrams v1.4.1: All verification suites passed 100%!");
+    }
+
+    private static void testV141() {
+        // 69. A leftover Liquid panel is removed in every other engine, and nothing else is touched.
+        if (!BramsThemes.shouldRemoveLiquidPanel(false, true) || BramsThemes.shouldRemoveLiquidPanel(true, true)
+                || BramsThemes.shouldRemoveLiquidPanel(false, false)) {
+            throw new AssertionError("v1.4.1 leftover Liquid panel rule");
+        }
+        // 69a. Only a key whose tap types punctuation may show a label under its emoji icon.
+        String emojiExt = "com.google.android.apps.inputmethod.libs.expression.extension.IEmojiOrGifExtension";
+        if (!BramsPrefs.isPunctuationPress(55, ",") || !BramsPrefs.isPunctuationPress(0, "\u060C")
+                || !BramsPrefs.isPunctuationPress(55, null) || !BramsPrefs.isPunctuationPress(56, "")
+                || BramsPrefs.isPunctuationPress(-10058, emojiExt) || BramsPrefs.isPunctuationPress(317, null)
+                || BramsPrefs.isPunctuationPress(0, null) || BramsPrefs.isPunctuationPress(29, "a")) {
+            throw new AssertionError("v1.4.1 punctuation press detection mismatch");
+        }
+        // 69b. Corner hints: never above 9dp, and still shrink with short caps.
+        float dp = 3f;
+        if (BramsThemes.resolveHintTextSizePx(0.21f * 60f * dp, dp) > 9f * dp + 0.01f
+                || BramsThemes.resolveHintTextSizePx(0.21f * 44f * dp * 1.4f, dp) > 9f * dp + 0.01f
+                || BramsThemes.resolveHintTextSizePx(0.21f * 30f * dp, dp) >= 0.21f * 30f * dp) {
+            throw new AssertionError("v1.4.1 hint text size mismatch");
+        }
+        // 69c. Long-press modes mirror Gboard's two switches (symbols only exist together with digits).
+        if (GBramsEnginePrefs.longPressModePure(false, false) != GBramsEnginePrefs.LONG_PRESS_NONE
+                || GBramsEnginePrefs.longPressModePure(true, false) != GBramsEnginePrefs.LONG_PRESS_DIGITS
+                || GBramsEnginePrefs.longPressModePure(true, true) != GBramsEnginePrefs.LONG_PRESS_DIGITS_AND_SYMBOLS
+                || GBramsEnginePrefs.longPressModePure(false, true) != GBramsEnginePrefs.LONG_PRESS_DIGITS_AND_SYMBOLS
+                || GBramsEnginePrefs.LONG_PRESS_LABELS_VI.length != 3) {
+            throw new AssertionError("v1.4.1 long-press mode mismatch");
+        }
+        // 69d. "," / "." segmented choice round-trips every combination.
+        for (int i = 0; i < 4; i++) {
+            if (GBramsTypingUi.pairIndexPure(GBramsTypingUi.pairHasComma(i), GBramsTypingUi.pairHasPeriod(i)) != i) {
+                throw new AssertionError("v1.4.1 punctuation choice " + i + " does not round-trip");
+            }
+        }
+        // 69e. Emoji on the number row: smaller than the 1.4.0 size on a phone, never below 10dp or above 18dp.
+        float phone = GBramsNumRowEmoji.emojiSizePure(44f * dp, 36f * dp, dp);
+        if (phone >= Math.min(44f * 0.50f, 36f * 0.62f) * dp * 0.8f || phone < 14f * dp
+                || GBramsNumRowEmoji.emojiSizePure(20f * dp, 18f * dp, dp) != 10f * dp
+                || GBramsNumRowEmoji.emojiSizePure(90f * dp, 90f * dp, dp) != 18f * dp) {
+            throw new AssertionError("v1.4.1 emoji row size mismatch: " + phone);
+        }
     }
 
     private static void testV140() {

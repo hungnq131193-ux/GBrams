@@ -427,9 +427,14 @@ public final class LiquidBridge {
         return true;
     }
 
+    private static final float[] sTmpHsv = new float[3]; // UI thread only
+
     private static int hsvColor(float h, float s, float v) {
         float hh = ((h % 360f) + 360f) % 360f;
-        return Color.HSVToColor(new float[]{hh, s, v});
+        sTmpHsv[0] = hh;
+        sTmpHsv[1] = s;
+        sTmpHsv[2] = v;
+        return Color.HSVToColor(sTmpHsv);
     }
 
     private static int withAlpha(int rgb, int alpha) {
@@ -529,7 +534,7 @@ public final class LiquidBridge {
     public static void onLiquidTouchMove(View inputView, int pid, float x, float y) {
         if (pid < 0 || pid >= MAX_PTRS || inputView == null) return;
         View prev = sPtrKey[pid];
-        View cur = com.bramsgboard.mod.BramsPrefs.findSoftKeyAt(inputView, x, y);
+        View cur = com.bramsgboard.mod.BramsPrefs.findSoftKeyAt(inputView, x, y, prev);
         if (cur != prev) {
             long now = SystemClock.uptimeMillis();
             sLastTouchMs = now;
@@ -1717,6 +1722,8 @@ public final class LiquidBridge {
                 if (bh != null && bh != rv) {
                     HonorGlass.clear(bh);
                 }
+            } else if (isLiquidOwnedDrawable(rv.getBackground())) {
+                rv.setBackground(null);
             }
             GlassLabels.recolor(rv);
             GlassLabels.paintUniversal(rv, 0);

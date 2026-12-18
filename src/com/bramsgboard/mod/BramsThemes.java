@@ -80,8 +80,6 @@ public final class BramsThemes {
     public static final String PREF_GAP_V = "brams_gap_v";
     public static final String PREF_LEGEND_SCALE = "brams_legend_scale";
     public static final String PREF_LEGEND_CAPS = "brams_legend_caps";
-    public static final String PREF_DIGIT_HINTS = "brams_digit_hints";
-    public static final String PREF_SYMBOL_HINTS = "brams_symbol_hints";
     public static final String PREF_BLANK_KEYS = "brams_blank_keys";
     /** Display-only: show the small secondary digit/symbol labels on letter keys (long-press keeps working). */
     public static final String PREF_HINT_LABELS = "brams_hint_labels_visible";
@@ -184,8 +182,6 @@ public final class BramsThemes {
     private static volatile int sGapVDp = 7;
     private static volatile int sLegendScalePct = 100;
     private static volatile boolean sLegendCaps = false;
-    private static volatile boolean sDigitHints = true;
-    private static volatile boolean sSymbolHints = true;
     private static volatile boolean sBlankKeys = false;
     private static volatile boolean sHintLabels = true;
     private static volatile int sHintLabelsEpoch = 1;
@@ -322,6 +318,8 @@ public final class BramsThemes {
         boolean keepGraphicIcon;
         TextView cachedMainTv;
         ImageView cachedIconIv;
+        TextView cachedHintTv;
+        String cachedRawHint = "";
         Object cachedSoftKeyDef;
         Drawable cachedIconDrawable;
         String cachedRawMain = "";
@@ -415,8 +413,6 @@ public final class BramsThemes {
         sGapVDp = clamp(sp.getInt(PREF_GAP_V, 7), 3, 14);
         sLegendScalePct = clamp(sp.getInt(PREF_LEGEND_SCALE, 100), 75, 130);
         sLegendCaps = sp.getBoolean(PREF_LEGEND_CAPS, false);
-        sDigitHints = sp.getBoolean(PREF_DIGIT_HINTS, true);
-        sSymbolHints = sp.getBoolean(PREF_SYMBOL_HINTS, true);
         boolean nextHints = sp.getBoolean(PREF_HINT_LABELS, true);
         if (nextHints != sHintLabels) {
             sHintLabels = nextHints;
@@ -760,6 +756,11 @@ public final class BramsThemes {
         onKeyboardDeactivated();
     }
 
+    /** True while this finger drives the space-bar cursor / language swipe, so it must not light up other keys. */
+    public static boolean isLockedSpaceGesturePointer(int pointerId) {
+        return pointerId >= 0 && pointerId == sLockedSpaceGesturePtrId;
+    }
+
     public static void setLockedSpaceGesturePointer(int pointerId) {
         sLockedSpaceGesturePtrId = pointerId;
     }
@@ -1084,8 +1085,6 @@ public final class BramsThemes {
         }
     }
     public static boolean isLegendCaps(Context ctx) { ensurePrefs(ctx); return sLegendCaps; }
-    public static boolean isDigitHints(Context ctx) { ensurePrefs(ctx); return sDigitHints; }
-    public static boolean isSymbolHints(Context ctx) { ensurePrefs(ctx); return sSymbolHints; }
     public static boolean isBlankKeys(Context ctx) { ensurePrefs(ctx); return sBlankKeys; }
     public static boolean isHintLabelsVisible(Context ctx) { ensurePrefs(ctx); return sHintLabels; }
 
@@ -1654,11 +1653,23 @@ public final class BramsThemes {
                                     ensureDetachedForStockGboard(inputView);
                                 } else if (isMineEngine(inputView.getContext())) {
                                     ensureDetachedForMine(inputView);
+                                } else {
+                                    ensureDetachedFromLiquid(inputView);
                                 }
                             } catch (Throwable ignore) {}
                         }
                     }
                 };
+        // Runs before the view's own background is drawn, so a leftover glass panel never reaches the screen.
+        final ViewTreeObserver.OnPreDrawListener preDrawListener = new ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                try {
+                    removeLeftoverLiquidPanel(inputView);
+                } catch (Throwable ignore) {}
+                return true;
+            }
+        };
         View.OnAttachStateChangeListener attachHook = new View.OnAttachStateChangeListener() {
             private ViewTreeObserver vto;
 
@@ -1668,6 +1679,7 @@ public final class BramsThemes {
                     vto = v.getViewTreeObserver();
                     if (vto != null && vto.isAlive()) {
                         vto.addOnWindowVisibilityChangeListener(visListener);
+                        vto.addOnPreDrawListener(preDrawListener);
                     }
                     if (v.getWindowVisibility() == View.VISIBLE && isLiquidEngine(v.getContext())) {
                         ensureDetachedForLiquid(v);
@@ -1684,6 +1696,7 @@ public final class BramsThemes {
                 try {
                     if (vto != null && vto.isAlive()) {
                         vto.removeOnWindowVisibilityChangeListener(visListener);
+                        vto.removeOnPreDrawListener(preDrawListener);
                     }
                 } catch (Throwable ignore) {}
                 vto = null;
@@ -2025,6 +2038,25 @@ public final class BramsThemes {
         }
     }
 
+    /**
+     * Liquid's glass panel is the InputView's background. Off Honor devices Liquid never takes it off itself, and
+     * the engine switch only cleans the view that is live at that moment, so it could stay behind another engine's
+     * shorter keyboard (number pad) as a dark band along the top.
+     */
+    private static void removeLeftoverLiquidPanel(View inputView) {
+        if (!shouldRemoveLiquidPanel(
+                isLiquidEngine(inputView.getContext()), LiquidBridge.isLiquidOwnedDrawable(inputView.getBackground()))) {
+            return;
+        }
+        if (inputView instanceof ViewGroup) stripLiquidDrawablesInTree((ViewGroup) inputView, 0);
+        inputView.setWillNotDraw(false);
+        sCachedSyncGen = -1;
+    }
+
+    public static boolean shouldRemoveLiquidPanel(boolean liquidEngine, boolean liquidOwnedBackground) {
+        return !liquidEngine && liquidOwnedBackground;
+    }
+
     private static void stripLiquidDrawablesInTree(ViewGroup vg, int depth) {
         if (depth > 12) return;
         if (LiquidBridge.isLiquidOwnedDrawable(vg.getBackground())) {
@@ -2099,6 +2131,38 @@ public final class BramsThemes {
         } catch (Throwable ignore) {}
     }
 
+    /** Corner hint text size on Brams caps: same small size as the Liquid and Gboard themes, smaller on short caps. */
+    public static float resolveHintTextSizePx(float requestedPx, float dp) {
+        return Math.min(requestedPx * 0.92f, HINT_MAX_DP * dp);
+    }
+
+    private static final float HINT_MAX_DP = 9f;
+
+    /** Replaces the renderer's hint paint: it sizes hints at 21% of the cap height with no upper limit. */
+    private static final class HintPaint extends Paint {
+        private final float dp;
+
+        HintPaint(Paint src, float dp) {
+            super(src);
+            this.dp = dp;
+        }
+
+        @Override
+        public void setTextSize(float px) {
+            super.setTextSize(resolveHintTextSizePx(px, dp));
+        }
+    }
+
+    private static void installHintPaint(a1 view) {
+        try {
+            java.lang.reflect.Field fi = findFieldInHierarchy(view.getClass(), "i3");
+            Object cur = fi != null ? fi.get(view) : null;
+            if (cur instanceof Paint && !(cur instanceof HintPaint)) {
+                fi.set(view, new HintPaint((Paint) cur, view.getResources().getDisplayMetrics().density));
+            }
+        } catch (Throwable ignore) {}
+    }
+
     public static boolean verifyReflectiveTypefaces(Object holder, Typeface regTf, Typeface medTf, Typeface semiTf) {
         if (holder == null) return false;
         try {
@@ -2129,6 +2193,7 @@ public final class BramsThemes {
             view.setBrandTypeface(regTf);
             applyTypefacesReflective(view, regTf, medTf, semiTf);
         }
+        installHintPaint(view);
     }
 
     public static String effectiveKeycapIdForTheme(String themeId, String userShapeId) {
@@ -2932,8 +2997,10 @@ public final class BramsThemes {
             view.setLegendScale(sLegendScalePct / 100.0f);
             view.setLegendCaps(sLegendCaps);
             view.setBlankKeys(sBlankKeys);
-            view.setDigitHints(!sBlankKeys && sHintLabels && sDigitHints);
-            view.setSymbolHints(!sBlankKeys && sHintLabels && sSymbolHints);
+            // Which hints exist is Gboard's decision (long-press settings); this only shows or hides them.
+            boolean showHints = shouldDrawSecondaryHint(sHintLabels, sBlankKeys);
+            view.setDigitHints(showHints);
+            view.setSymbolHints(showHints);
             if (sBlankKeys) {
                 view.setSpaceLabel("");
             }
@@ -3806,6 +3873,10 @@ public final class BramsThemes {
             if (!charSeqEquals(curText, kb.cachedRawMain)) {
                 return false;
             }
+            if (kb.cachedHintTv != null && (kb.cachedHintTv.getVisibility() != View.VISIBLE
+                    || !charSeqEquals(kb.cachedHintTv.getText(), kb.cachedRawHint))) {
+                return false;
+            }
             if (!charSeqEquals(skv.getContentDescription(), kb.cachedCd)) {
                 return false;
             }
@@ -4077,7 +4148,8 @@ public final class BramsThemes {
                 CharSequence rawMainCs = mainTv != null ? mainTv.getText() : null;
                 String rawMainStr = rawMainCs != null ? rawMainCs.toString() : "";
                 String mainText = rawMainStr.trim();
-                String hintText = findSecondaryHintText(skv, mainTv);
+                TextView hintTv = findSecondaryHint(skv, mainTv);
+                String hintText = hintTv != null ? hintTv.getText().toString().trim() : null;
                 ImageView iconIv = findFirstVisibleIcon(skv);
                 boolean hasPrimaryIcon = BramsPrefs.hasVisiblePrimaryIcon(skv);
 
@@ -4086,6 +4158,7 @@ public final class BramsThemes {
                 String cd = cdCs != null ? cdCs.toString().toLowerCase(Locale.ROOT) : "";
                 String idName = BramsPrefs.resourceEntryNameLower(skv);
                 String specialRole = BramsPrefs.detectSpecialKeyRole(skv, idName, cd, mainText, hasPrimaryIcon);
+                ImageView iconOverLabel = BramsPrefs.findIconOverPunctuation(skv, mainTv);
 
                 x0 action;
                 String bramsLabel = mainText;
@@ -4183,6 +4256,12 @@ public final class BramsThemes {
                             else sawLowerLetter = true;
                         }
                     }
+                    if (iconOverLabel != null && !sCustomKeysMap.containsKey("comma")) {
+                        // Small emoji on top; the renderer draws "," itself, which already sits low on the cap.
+                        iconIv = iconOverLabel;
+                        bramsHint = null;
+                        keepGraphicIcon = true;
+                    }
                     if (",".equals(mainText)) slot = "comma";
                     else if (".".equals(mainText)) slot = "period";
                     else {
@@ -4243,6 +4322,9 @@ public final class BramsThemes {
                         cellL, cellT, cellR, cellB, capL, capT, capR, capB, keepGraphicIcon);
                 kb.cachedMainTv = mainTv;
                 kb.cachedIconIv = iconIv;
+                kb.cachedHintTv = hintTv;
+                kb.cachedRawHint = hintTv != null ? hintTv.getText().toString() : "";
+                boolean smallTopIcon = keepGraphicIcon && iconIv == iconOverLabel;
                 kb.cachedSoftKeyDef = BramsPrefs.extractSoftKeyDef(skv);
                 kb.cachedIconDrawable = iconIv != null ? iconIv.getDrawable() : null;
                 kb.cachedRawMain = rawMainStr;
@@ -4258,7 +4340,8 @@ public final class BramsThemes {
 
                 boolean suppressNow = bv.p0 || (bv.l0 != null && bv.o0) || bv.L0 || bv.M0 > 0.01f;
                 if (skv instanceof ViewGroup) {
-                    setSoftKeyInnerVisibility((ViewGroup) skv, keepGraphicIcon && !suppressNow, iconIv, pal.p);
+                    setSoftKeyInnerVisibility((ViewGroup) skv, keepGraphicIcon && !suppressNow, iconIv,
+                            smallTopIcon ? pal.y : pal.p);
                     if (keepGraphicIcon && iconIv != null && iconIv.getWidth() > 0 && iconIv.getHeight() > 0) {
                         float prevTx = iconIv.getTranslationX();
                         float prevTy = iconIv.getTranslationY();
@@ -4276,8 +4359,9 @@ public final class BramsThemes {
                         }
                         String effSh = effectiveKeycapIdForTheme(sThemeId, sKeycapId);
                         float topShift = ("chiclet".equals(effSh) || "flat".equals(effSh)) ? 0f : (1.2f * dp);
+                        float iconAreaB = smallTopIcon ? capT + (capB - capT) * SMALL_TOP_ICON_AREA : capB;
                         float[] off = computeCapFaceIconOffset(
-                                capL, capT, capR, capB,
+                                capL, capT, capR, iconAreaB,
                                 rawIconL, rawIconT, iconIv.getWidth(), iconIv.getHeight(), topShift);
                         if (Math.abs(prevTx - off[0]) > 0.25f) iconIv.setTranslationX(off[0]);
                         if (Math.abs(prevTy - off[1]) > 0.25f) iconIv.setTranslationY(off[1]);
@@ -4353,11 +4437,10 @@ public final class BramsThemes {
             skv.setTag(TAG_KEY_BINDING, kb);
         }
         com.brams.orig.P1.O0 prev = kb.bramsKey;
-        boolean isDigitHint = safeHint.length() == 1 && Character.isDigit(safeHint.charAt(0));
-        String dHint = (!safeHint.isEmpty() && isDigitHint) ? safeHint : null;
-        String sHint = (!safeHint.isEmpty() && !isDigitHint) ? safeHint : null;
-
-        y0 def = new y0(action, safeLbl, 1.0f, Collections.emptyList(), dHint, forceAccent, null, sHint, 0);
+        // Digits and symbols both use the plain hint slot: the renderer draws its other ("symbol") slot
+        // 1.4x larger in semi-bold, which made corner symbols much bigger than on the other themes.
+        y0 def = new y0(action, safeLbl, 1.0f, Collections.emptyList(),
+                safeHint.isEmpty() ? null : safeHint, forceAccent, null, null, 0);
         RectF outerRect = new RectF(oL, oT, oR, oB);
         RectF capRect = new RectF(cL, cT, cR, cB);
         com.brams.orig.P1.O0 next = new com.brams.orig.P1.O0(def, outerRect, capRect, rowIdx);
@@ -4387,20 +4470,16 @@ public final class BramsThemes {
         return kb;
     }
 
-    private static String findSecondaryHintText(View v, TextView mainTv) {
+    private static TextView findSecondaryHint(View v, TextView mainTv) {
         if (!(v instanceof ViewGroup)) return null;
         ViewGroup vg = (ViewGroup) v;
         for (int i = 0, n = vg.getChildCount(); i < n; i++) {
             View c = vg.getChildAt(i);
             if (c == null || c.getVisibility() != View.VISIBLE) continue;
             if (c instanceof TextView && c != mainTv) {
-                CharSequence cs = ((TextView) c).getText();
-                if (cs != null && cs.length() > 0) {
-                    String s = cs.toString().trim();
-                    if (!s.isEmpty()) return s;
-                }
+                if (BramsPrefs.hasNonBlankText(((TextView) c).getText())) return (TextView) c;
             } else if (c instanceof ViewGroup) {
-                String sub = findSecondaryHintText(c, mainTv);
+                TextView sub = findSecondaryHint(c, mainTv);
                 if (sub != null) return sub;
             }
         }
@@ -4462,6 +4541,9 @@ public final class BramsThemes {
         v.setBackgroundColor(col);
     }
 
+    /** Part of the cap (from its top) that the comma key's small emoji icon is centred in. */
+    private static final float SMALL_TOP_ICON_AREA = 0.60f;
+
     private static void setSoftKeyInnerVisibility(ViewGroup vg, boolean keepIcon, ImageView allowedIcon, int tintCol) {
         vg.setTag(TAG_BRAMS_MUTATED, Boolean.TRUE);
         for (int i = 0, n = vg.getChildCount(); i < n; i++) {
@@ -4510,10 +4592,8 @@ public final class BramsThemes {
             if (!(tag instanceof KeyBinding)) continue;
             KeyBinding kb = (KeyBinding) tag;
             if (!kb.keepGraphicIcon) continue;
-            ImageView icon = findFirstVisibleIcon(skv);
-            if (icon != null) {
-                icon.setAlpha(suppress ? 0f : 1f);
-            }
+            float alpha = suppress ? 0f : 1f;
+            if (kb.cachedIconIv != null) kb.cachedIconIv.setAlpha(alpha);
         }
     }
 
@@ -4547,7 +4627,7 @@ public final class BramsThemes {
     }
 
     public static void onKeyTouchMove(View inputView, int pointerId, float x, float y) {
-        if (pointerId >= 0 && pointerId == sLockedSpaceGesturePtrId) {
+        if (isLockedSpaceGesturePointer(pointerId)) {
             return;
         }
         BramsCanvasView bv = sLiveCanvas;
@@ -4688,6 +4768,7 @@ public final class BramsThemes {
 
     private static void saveOrigBgOnce(View v, Drawable curBg) {
         if (v.getTag(TAG_ORIG_BG) == null
+                && !LiquidBridge.isLiquidOwnedDrawable(curBg)
                 && !(curBg instanceof HeaderPillDrawable)
                 && !(curBg instanceof PopupCapDrawable)
                 && !(curBg instanceof HeaderBoxDrawable)

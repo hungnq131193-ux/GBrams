@@ -82,7 +82,7 @@ public final class GBramsBackupManager {
         true,  // KEY_SUGGESTION_STRIP
         true,  // KEY_SHOW_SUGGESTIONS
         true,  // KEY_SECONDARY_DIGITS
-        true,  // KEY_SECONDARY_SYMBOLS
+        false, // KEY_SECONDARY_SYMBOLS
         false, // KEY_FLICK_SYMBOLS
         true,  // KEY_LANG_SWITCH
         false, // KEY_EMOJI_SWITCH

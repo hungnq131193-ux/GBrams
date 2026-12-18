@@ -16,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputConnection;
 import android.widget.ImageView;
 import android.widget.TextView;
-import com.liquidglass.kb.LiquidBridge;
 import java.io.File;
 import java.lang.ref.WeakReference;
 import java.util.ArrayList;
@@ -812,15 +811,7 @@ public final class GBramsNumRowEmoji {
             c.recycle();
         }
         try {
-            BramsSound.onAllPointersCancel();
-            Context ctx = iv.getContext();
-            if (BramsThemes.isLiquidEngine(ctx) || BramsThemes.isGboardEngine(ctx)) {
-                LiquidBridge.onLiquidTouchCancelAll(iv);
-            } else if (BramsThemes.isMineEngine(ctx)) {
-                GBramsMineTheme.onTouchCancelAll(iv);
-            } else {
-                BramsThemes.onKeyTouchCancelAll(iv);
-            }
+            BramsHook.cancelKeyFeedback(iv);
         } catch (Throwable ignore) {
         }
     }
@@ -852,6 +843,11 @@ public final class GBramsNumRowEmoji {
     // DRAW (InputView.dispatchDraw post)
     // =========================================================================
 
+    /** Pure: emoji text size for a number-row key, about as tall as the digit it replaces. */
+    public static float emojiSizePure(float rowH, float keyW, float dp) {
+        return Math.max(10f * dp, Math.min(18f * dp, Math.min(rowH * 0.36f, keyW * 0.46f)));
+    }
+
     public static void onDrawPost(View iv, Canvas canvas) {
         if (!sEmojiMode || iv == null || canvas == null) return;
         try {
@@ -877,13 +873,13 @@ public final class GBramsNumRowEmoji {
             float cy = (sRowT + sRowB) * 0.5f + faceShift;
             for (int i = 0; i < n; i++) {
                 float w = sKeyR[i] - sKeyL[i];
-                float size = Math.max(10f * dp, Math.min(rowH * 0.50f, w * 0.62f));
+                float size = emojiSizePure(rowH, w, dp);
                 EMOJI_PAINT.setTextSize(size);
                 EMOJI_PAINT.setTextAlign(Paint.Align.CENTER);
                 float cx = (sKeyL[i] + sKeyR[i]) * 0.5f;
                 if (i == sPressedIdx) {
                     PRESS_PAINT.setColor(0x33808080);
-                    float r = Math.min(w, rowH) * 0.46f;
+                    float r = Math.min(w, rowH) * 0.38f;
                     TMPF.set(cx - r, cy - r, cx + r, cy + r);
                     canvas.drawRoundRect(TMPF, r * 0.45f, r * 0.45f, PRESS_PAINT);
                 }

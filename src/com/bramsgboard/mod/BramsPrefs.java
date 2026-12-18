@@ -27,6 +27,8 @@ public final class BramsPrefs {
     /** Exact Gboard SoftKeyView primary child IDs (SoftKeyView.smali: 0x7f0b03c2 icon, 0x7f0b05f5 label, 0x7f0b06af number). */
     public static final int ID_PRIMARY_ICON = 0x7f0b03c2;
     public static final int ID_PRIMARY_LABEL = 0x7f0b05f5;
+    /** Label under the emoji icon on Gboard's "😊 over ," key (the primary label is empty there). */
+    public static final int ID_UNDER_ICON_LABEL = 0x7f0b05f6;
     public static final int ID_NUMBER_LABEL = 0x7f0b06af;
     public static final int ID_CANDIDATE_DIVIDER = 0x7f0b0156;
 
@@ -389,6 +391,47 @@ public final class BramsPrefs {
                 || "\u30fc".equals(t);
     }
 
+    /** Pure: true when tapping the key types a punctuation mark (so an icon on it only shows the long-press action). */
+    public static boolean isPunctuationPress(int pressKeycode, String pressPayload) {
+        if (pressPayload != null && !pressPayload.trim().isEmpty()) {
+            return isPunctuationMainKey(pressPayload, false);
+        }
+        return pressKeycode == 55 || pressKeycode == 56; // KEYCODE_COMMA / KEYCODE_PERIOD
+    }
+
+    /**
+     * Gboard draws the comma key as a small emoji icon on top with "," below it, and puts the "," in
+     * {@link #ID_UNDER_ICON_LABEL} rather than in the primary label. Returns that label, or null on every other key
+     * (a real emoji key keeps its icon only, because its tap does not type punctuation).
+     */
+    private static TextView findLabelUnderIcon(View v) {
+        View lbl = v.findViewById(ID_UNDER_ICON_LABEL);
+        if (!(lbl instanceof TextView) || lbl.getVisibility() != View.VISIBLE) return null;
+        CharSequence cs = ((TextView) lbl).getText();
+        if (!hasNonBlankText(cs) || !isPunctuationMainKey(cs.toString(), false)) return null;
+        Object skd = extractSoftKeyDef(v);
+        if (skd == null || !isPunctuationPress(
+                GBramsEnginePrefs.extractFirstPressKeycodeFast(skd),
+                GBramsEnginePrefs.extractFirstPressPayloadFast(skd))) {
+            return null;
+        }
+        return (TextView) lbl;
+    }
+
+    /** The primary icon of a "small icon on top, punctuation below" key, or null when the key is not one. */
+    public static ImageView findIconOverPunctuation(View v, TextView mainTv) {
+        if (v == null || mainTv == null || !hasVisiblePrimaryIcon(v)) return null;
+        CharSequence cs = mainTv.getText();
+        if (cs == null || !isPunctuationMainKey(cs.toString(), false)) return null;
+        Object skd = extractSoftKeyDef(v);
+        if (skd == null || !isPunctuationPress(
+                GBramsEnginePrefs.extractFirstPressKeycodeFast(skd),
+                GBramsEnginePrefs.extractFirstPressPayloadFast(skd))) {
+            return null;
+        }
+        return (ImageView) v.findViewById(ID_PRIMARY_ICON);
+    }
+
     private static int extractPrimaryIconResId(Object skd) {
         if (skd == null || sSoftKeyIconsField == null) return 0;
         try {
@@ -595,7 +638,7 @@ public final class BramsPrefs {
             return pTv;
         }
         if (slot == SLOT_NONE) {
-            return null;
+            return findLabelUnderIcon(v);
         }
         return findMainTextFallback((ViewGroup) v);
     }
@@ -645,18 +688,17 @@ public final class BramsPrefs {
         String id = resourceEntryNameLower(v);
         boolean hasPrimaryIcon = hasVisiblePrimaryIcon(v);
         String primaryLblStr = "";
-        if (!hasPrimaryIcon) {
-            TextView pLbl = findMainText(v);
-            if (pLbl != null) {
-                CharSequence lcs = pLbl.getText();
-                if (lcs != null) primaryLblStr = lcs.toString().trim();
-            }
+        TextView pLbl = findMainText(v);
+        boolean iconOverPunctuation = findIconOverPunctuation(v, pLbl) != null;
+        if (!hasPrimaryIcon && pLbl != null) {
+            CharSequence lcs = pLbl.getText();
+            if (lcs != null) primaryLblStr = lcs.toString().trim();
         }
         String specialRole = detectSpecialKeyRole(v, id, cd, primaryLblStr, hasPrimaryIcon);
         String kind;
         if ("emoji".equals(specialRole) || "language".equals(specialRole)) {
             kind = "layout";
-        } else if (isPunctuationMainKey(primaryLblStr, hasPrimaryIcon)) {
+        } else if (iconOverPunctuation || isPunctuationMainKey(primaryLblStr, hasPrimaryIcon)) {
             kind = "key";
         } else if (id.contains("space") || "space".equals(cd) || cd.contains("phím cách") || cd.contains("spacebar")) {
             kind = "space";
@@ -700,6 +742,32 @@ public final class BramsPrefs {
     /**
      * Fast top-down hit-test in root (InputView) coordinates to find the touched SoftKeyView in 0ms.
      */
+    /**
+     * {@link #findSoftKeyAt(View, float, float)} for ACTION_MOVE: while the finger stays on {@code last} (almost every
+     * move sample) only that key's parents are checked instead of searching the whole keyboard again.
+     */
+    public static View findSoftKeyAt(View root, float x, float y, View last) {
+        return isPointOnKey(root, last, x, y) ? last : findSoftKeyAt(root, x, y);
+    }
+
+    private static boolean isPointOnKey(View root, View key, float x, float y) {
+        if (key == null || root == null || key == root) return false;
+        float left = 0f;
+        float top = 0f;
+        View cur = key;
+        while (cur != root) {
+            if (cur.getVisibility() != View.VISIBLE || cur.getAlpha() <= 0.01f) return false;
+            left += cur.getLeft() + cur.getTranslationX();
+            top += cur.getTop() + cur.getTranslationY();
+            Object parent = cur.getParent();
+            if (!(parent instanceof View)) return false;
+            cur = (View) parent;
+            left -= cur.getScrollX();
+            top -= cur.getScrollY();
+        }
+        return x > left && y > top && x < left + key.getWidth() && y < top + key.getHeight();
+    }
+
     public static View findSoftKeyAt(View root, float x, float y) {
         if (!(root instanceof ViewGroup)) {
             return isSoftKeyView(root) ? root : null;

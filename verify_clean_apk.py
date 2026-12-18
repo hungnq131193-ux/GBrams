@@ -353,8 +353,8 @@ subprocess.run([
 for rel_src, syms in [
     ("com/bramsgboard/mod/GBramsUpdater.java", ("parseRelease", "compareVersions", "validApkUrl", "checkOnAppOpen", "showUpdatePopup", "installApk", "buildUpdateProviderUriString", "pruneStaleApks", "shouldAutoResumeInstall", "shouldDeferInstallUntilResume", "computePopupWidthPx", "shouldStackPopupButtons", "computePopupNotesMaxHeightPx")),
     ("com/bramsgboard/mod/AppleHigUi.java", ("HigSwitchView", "createSegmentedControl", "createInsetCard", "addSwitchRow", "computeHeaderTopInsetPx", "shouldShowStickyTop", "shouldKeepBackdropBehindIme")),
-    ("com/bramsgboard/mod/GBramsEnginePrefs.java", ("setDigitHintsUnified", "setSwitchKeyMode", "openGboardSubPage", "openAdvancedExtensions")),
-    ("com/bramsgboard/mod/GBramsTypingUi.java", ("populateTypingTab", "setDigitHintsUnified", "setSwitchKeyMode", "checkManual")),
+    ("com/bramsgboard/mod/GBramsEnginePrefs.java", ("setLongPressMode", "setSwitchKeyMode", "openGboardSubPage", "openAdvancedExtensions")),
+    ("com/bramsgboard/mod/GBramsTypingUi.java", ("populateTypingTab", "setLongPressMode", "setSwitchKeyMode", "checkManual")),
     ("com/bramsgboard/mod/BramsSettingsActivity.java", ("TAB_LABELS", "openSubPage", "closeSubPage", "stickyTopHost", "prepareStickyTop", "installWindowInsetsHandling", "setLiquidBackdropActive", "checkOnAppOpen", "shouldInterceptBackNavigation", "shouldTriggerEdgeSwipeBack", "canSwipeBetweenTabs", "resolveTabSwipeTarget", "OnBackInvokedCallback", "onAppSearchQueryChanged", "shouldInvalidateCachedTabPanel")),
     ("com/bramsgboard/mod/GBramsSearch.java", ("normalizeText", "buildCatalog", "search", "populateSearchResults")),
     ("com/bramsgboard/mod/BramsSpacebarController.java", ("HOLD_TIMEOUT_MS", "QUICK_SWIPE_SLOP_DP", "STEP_X_DP", "STEP_Y_DP", "onTouchMove", "onPointerUp", "isRtlContext")),

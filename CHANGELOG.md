@@ -1,3 +1,18 @@
+## 1.4.1
+- **Giao diện Brams: phím dấu phẩy hiện đúng emoji ở trên, dấu `,` ở dưới**:
+  - Khi phím chuyển nhanh là Quả địa cầu hoặc Ẩn, phím dấu phẩy trước đây chỉ hiện mỗi biểu tượng emoji vì Gboard đặt dấu `,` ở một nhãn riêng mà Brams không đọc. Nay hiện đủ cả hai như Liquid và Gboard; giao diện Của tôi cũng được sửa.
+  - Sửa kèm: ở Liquid và Gboard, tắt "Hiện ký tự phụ" không còn làm mất dấu `,` trên phím này.
+- **Ký tự phụ ở góc phím Brams nhỏ lại, vừa mắt như Liquid và Gboard**:
+  - Ký hiệu phụ trước đây bị vẽ to hơn 1,4 lần và đậm hơn số phụ. Nay số và ký hiệu cùng một cỡ, tối đa 9dp.
+- **Nhấn giữ phím chữ: gộp thành một lựa chọn `Tắt · Số · Số & ký hiệu`**:
+  - Trước đây công tắc "nhập ký hiệu" có thể báo Bật trong khi bàn phím thật ra đang tắt. Nay cài đặt luôn đọc đúng trạng thái thật của bàn phím. Nếu thấy đang là `Số`, chọn `Số & ký hiệu` để có ký hiệu khi nhấn giữ.
+- **Emoji trên hàng số nhỏ lại**, cỡ ngang chữ số thay vì chiếm gần hết phím.
+- **Vuốt và di ngón nhẹ hơn trên cả 4 giao diện**: khi ngón tay còn ở trên một phím, bàn phím không dò lại toàn bộ phím ở mỗi lần di chuyển.
+- **Hết dải tối phía trên bàn phím**: sau khi đổi từ Liquid sang giao diện khác, lớp kính cũ không còn nằm sót lại phía sau, dễ thấy nhất ở bàn phím số trong app ngân hàng, ví điện tử.
+- **Sửa hiệu ứng phím khi giữ hoặc vuốt phím cách**: ở Liquid, Gboard và Của tôi, di con trỏ bằng phím cách không còn làm các phím khác sáng hay lún theo ngón tay.
+- **Giao diện Của tôi đỡ tốn pin**: bàn phím không còn tự vẽ lại liên tục khi đang mở mà không gõ.
+- **Cài đặt tab Bàn phím ngắn gọn hơn**: gộp các công tắc dấu phẩy, dấu chấm và dấu cách tự động thành hàng chọn, rút ngắn mô tả.
+
 ## 1.4.0
 - **Hết vệt trắng nhấp nháy sau khi bấm Cách trong một số ứng dụng nhắn tin**:
   - Trước đây mỗi lần bấm Cách, bàn phím ghi lại từ vừa gõ, kết thúc phần đang soạn rồi mới chèn dấu cách. Các ứng dụng xử lý phần đang soạn kém vẽ lại dòng chữ sau mỗi lần ghi, tạo vệt trắng dạng sóng chạy theo con trỏ.

@@ -22,13 +22,28 @@ import java.io.OutputStream;
 import java.lang.ref.WeakReference;
 
 /**
- * Tab 4 ("Bàn phím") of GBrams 1.0.2 — Apple HIG unified keyboard, language, layout,
+ * Tab 4 ("Bàn phím") — Apple HIG unified keyboard, language, layout,
  * smart typing, gesture, and tool settings (eliminating Gboard vs Brams fragmentation).
  */
 public final class GBramsTypingUi {
     private static WeakReference<Runnable> sResumeRefresh;
 
+    private static final String[] PUNCTUATION_LABELS_VI = {", và .", "Chỉ ,", "Chỉ .", "Tắt"};
+
     private GBramsTypingUi() {}
+
+    /** Pure: index in {@link #PUNCTUATION_LABELS_VI} for two independent "," / "." options. */
+    static int pairIndexPure(boolean comma, boolean period) {
+        return comma ? (period ? 0 : 1) : (period ? 2 : 3);
+    }
+
+    static boolean pairHasComma(int index) {
+        return index == 0 || index == 1;
+    }
+
+    static boolean pairHasPeriod(int index) {
+        return index == 0 || index == 2;
+    }
 
     public static void onActivityResume() {
         Runnable r = sResumeRefresh != null ? sResumeRefresh.get() : null;
@@ -55,7 +70,7 @@ public final class GBramsTypingUi {
         final TextView langVal = AppleHigUi.addNavigationRow(
                 p, langCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_GLOBE,
                 "Ngôn ngữ & Kiểu gõ",
-                "Chọn 1 hoặc nhiều ngôn ngữ · Telex · VNI · Đa hệ chữ",
+                "Telex, VNI, một hoặc nhiều ngôn ngữ",
                 GBramsEnginePrefs.activeLanguageSummary(ctx),
                 new Runnable() {
                     @Override
@@ -66,7 +81,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addNavigationRow(
                 p, langCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_BOOK,
                 "Từ điển cá nhân & Gõ tắt",
-                "Quản lý từ gõ tắt nhanh và từ vựng riêng",
+                null,
                 "Gõ tắt",
                 new Runnable() {
                     @Override
@@ -97,12 +112,9 @@ public final class GBramsTypingUi {
                     }
                 });
         AppleHigUi.mountInsetCard(p, host, langCard);
-        AppleHigUi.addSectionFooter(
-                p, host,
-                "Tích hợp nhân gõ Tiếng Việt mới (Telex, Telex đơn giản, VNI), tự động sửa lỗi chính tả theo vị trí chạm và học thói quen sử dụng cá nhân.");
 
         // 2. BỐ CỤC & KÝ HIỆU TRÊN PHÍM (cỡ chữ / phím trống nằm ở tab Giao diện của từng chế độ)
-        AppleHigUi.addSectionHeader(p, host, "Bố cục & Ký hiệu trên phím");
+        AppleHigUi.addSectionHeader(p, host, "Bố cục phím");
         LinearLayout layoutCard = AppleHigUi.createInsetCard(p);
 
         AppleHigUi.addSwitchRow(
@@ -120,8 +132,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addSwitchRow(
                 p, layoutCard, AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SPARKLE,
                 "Vuốt hàng số để mở emoji hay dùng",
-                "Khi bật hàng phím số: vuốt ngang hàng 1–0 để đổi thành hàng emoji dùng nhiều nhất, "
-                        + "chạm để chèn, vuốt lại để về hàng số",
+                "Vuốt ngang hàng 1–0, vuốt lại để về hàng số",
                 GBramsNumRowEmoji.isEnabled(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -130,10 +141,17 @@ public final class GBramsTypingUi {
                     }
                 });
 
+        // Long-press and flick depend on each other (see GBramsEnginePrefs), so one change redraws both rows.
+        final LinearLayout longPressHost = new LinearLayout(ctx);
+        longPressHost.setOrientation(LinearLayout.VERTICAL);
+        fillLongPressRows(p, longPressHost);
+        AppleHigUi.addInsetSeparator(p, layoutCard, true);
+        layoutCard.addView(longPressHost, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
+
         AppleHigUi.addSwitchRow(
                 p, layoutCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_FONT,
-                "Hiện ký tự phụ trên phím",
-                "Số và ký hiệu nhỏ ở góc phím. Tắt để phím gọn hơn, nhấn giữ vẫn nhập được",
+                "Hiện ký tự phụ ở góc phím",
+                "Tắt để phím gọn hơn, nhấn giữ vẫn nhập được",
                 BramsThemes.isHintLabelsVisible(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -142,82 +160,22 @@ public final class GBramsTypingUi {
                     }
                 });
 
-        final AppleHigUi.HigSwitchView digitSw = AppleHigUi.addSwitchRow(
-                p, layoutCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_HAND_TAP,
-                "Nhấn giữ phím để nhập số",
-                null,
-                GBramsEnginePrefs.isDigitHintsUnified(ctx),
-                new AppleHigUi.ToggleListener() {
+        AppleHigUi.addSegmentRow(
+                p, layoutCard, "Phím dấu câu cạnh phím cách", null,
+                PUNCTUATION_LABELS_VI,
+                pairIndexPure(
+                        GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_COMMA, true),
+                        GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_PERIOD, true)),
+                new AppleHigUi.SegmentListener() {
                     @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.setDigitHintsUnified(ctx, checked);
+                    public void onSelect(int index) {
+                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_COMMA, pairHasComma(index));
+                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_PERIOD, pairHasPeriod(index));
                     }
                 });
 
-        final AppleHigUi.HigSwitchView symSw = AppleHigUi.addSwitchRow(
-                p, layoutCard, AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_FONT,
-                "Nhấn giữ phím để nhập ký hiệu",
-                null,
-                GBramsEnginePrefs.isSymbolHintsUnified(ctx),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.setSymbolHintsUnified(ctx, checked);
-                    }
-                });
-
-        AppleHigUi.addSwitchRow(
-                p, layoutCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_SPRING,
-                "Vuốt phím để nhập ký hiệu nhanh",
-                "Vuốt nhẹ xuống trên phím chữ để nhập ngay số hoặc ký hiệu phụ",
-                GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_FLICK_SYMBOLS, false),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_FLICK_SYMBOLS, checked);
-                        if (checked
-                                && !GBramsEnginePrefs.isDigitHintsUnified(ctx)
-                                && !GBramsEnginePrefs.isSymbolHintsUnified(ctx)) {
-                            GBramsEnginePrefs.setDigitHintsUnified(ctx, true);
-                            if (digitSw != null) digitSw.setChecked(true, true);
-                        }
-                    }
-                });
-
-        AppleHigUi.addSwitchRow(
-                p, layoutCard, AppleHigUi.IOS_GRAY, AppleHigUi.ICON_KEYBOARD,
-                "Phím dấu phẩy (,)",
-                null,
-                GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_COMMA, true),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_COMMA, checked);
-                    }
-                });
-
-        AppleHigUi.addSwitchRow(
-                p, layoutCard, AppleHigUi.IOS_GRAY, AppleHigUi.ICON_KEYBOARD,
-                "Phím dấu chấm (.)",
-                null,
-                GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_PERIOD, true),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_PERIOD, checked);
-                    }
-                });
-
-        // Unified 3-Way Switch Key Control (replaces Gboard's 2 conflicting toggles!)
-        AppleHigUi.addInsetSeparator(p, layoutCard, true);
-        LinearLayout swKeyBox = new LinearLayout(ctx);
-        swKeyBox.setOrientation(LinearLayout.VERTICAL);
-        swKeyBox.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        TextView swKeyTitle = AppleHigUi.label(ctx, "Phím chuyển nhanh cạnh phím cách", 15f, p.label, 0);
-        swKeyTitle.setPadding(0, 0, 0, p.px(8f));
-        swKeyBox.addView(swKeyTitle);
-        LinearLayout swSeg = AppleHigUi.createSegmentedControl(
-                p,
+        AppleHigUi.addSegmentRow(
+                p, layoutCard, "Phím chuyển nhanh cạnh phím cách", null,
                 new String[]{"Quả địa cầu", "Emoji", "Ẩn"},
                 GBramsEnginePrefs.getSwitchKeyMode(ctx),
                 new AppleHigUi.SegmentListener() {
@@ -226,13 +184,11 @@ public final class GBramsTypingUi {
                         GBramsEnginePrefs.setSwitchKeyMode(ctx, index);
                     }
                 });
-        swKeyBox.addView(swSeg, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
-        layoutCard.addView(swKeyBox, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
 
         AppleHigUi.addNavigationRow(
                 p, layoutCard, AppleHigUi.IOS_GRAY, AppleHigUi.ICON_SLIDERS,
                 "Chế độ một tay & Bàn phím rời",
-                "Một tay, bàn phím gập, phóng to emoji & bàn phím vật lý",
+                null,
                 null,
                 new Runnable() {
                     @Override
@@ -242,9 +198,6 @@ public final class GBramsTypingUi {
                 });
 
         AppleHigUi.mountInsetCard(p, host, layoutCard);
-        AppleHigUi.addSectionFooter(
-                p, host,
-                "Các tùy chọn ký hiệu phụ được đồng bộ trực tiếp giữa bộ giải mã và lớp vẽ nắp phím 3D.");
 
         // 3. THANH GỢI Ý & CÔNG CỤ (mọi thứ hiển thị phía trên bàn phím)
         AppleHigUi.addSectionHeader(p, host, "Thanh gợi ý & Công cụ");
@@ -265,7 +218,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addSwitchRow(
                 p, barCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_MAGIC,
                 "Ẩn gợi ý từ",
-                "Giữ nguyên thanh công cụ truy cập nhanh phía trên",
+                "Vẫn giữ thanh công cụ",
                 GBramsEnginePrefs.isHideWordSuggestions(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -280,7 +233,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addNavigationRow(
                 p, barCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SLIDERS,
                 "Thanh công cụ & Thao tác nhanh",
-                "Số công cụ (3–8), kiểu chip gợi ý, máy tính nhanh, nhấn giữ & vuốt ẩn bàn phím",
+                "Số công cụ, kiểu gợi ý, máy tính, vuốt ẩn bàn phím",
                 GBramsToolsUi.formatAccessPointCountBadge(
                         GBramsToolsUi.isAccessPointCountEnabled(ctx),
                         GBramsToolsUi.getAccessPointCountValue(ctx)),
@@ -305,7 +258,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addNavigationRow(
                 p, barCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_TRANSLATE,
                 "Dịch & Tìm kiếm nhanh",
-                "Đề xuất dịch khi sao chép ngoại ngữ · cửa sổ tìm kiếm nổi",
+                null,
                 null,
                 new Runnable() {
                     @Override
@@ -319,21 +272,8 @@ public final class GBramsTypingUi {
         AppleHigUi.addSectionHeader(p, host, "Gõ thông minh & Sửa lỗi");
         LinearLayout smartCard = AppleHigUi.createInsetCard(p);
 
-        LinearLayout autoCorrBox = new LinearLayout(ctx);
-        autoCorrBox.setOrientation(LinearLayout.VERTICAL);
-        autoCorrBox.setPadding(p.px(16f), p.px(12f), p.px(14f), p.px(12f));
-        TextView autoCorrTitle = AppleHigUi.label(ctx, "Tự động sửa từ thông minh", 15f, p.label, 0);
-        autoCorrBox.addView(autoCorrTitle);
-        TextView autoCorrSub = AppleHigUi.label(
-                ctx,
-                "Tự sửa lỗi gõ sai & dấu Tiếng Việt theo ngữ cảnh câu",
-                12.5f,
-                p.secondaryLabel,
-                0);
-        autoCorrSub.setPadding(0, p.px(2f), 0, p.px(8f));
-        autoCorrBox.addView(autoCorrSub);
-        LinearLayout autoCorrSeg = AppleHigUi.createSegmentedControl(
-                p,
+        AppleHigUi.addSegmentRow(
+                p, smartCard, "Tự động sửa từ", "Sửa lỗi gõ và dấu tiếng Việt theo ngữ cảnh câu",
                 GBramsSmartEngine.MODE_LABELS_VI,
                 GBramsSmartEngine.getAutoCorrectMode(ctx),
                 new AppleHigUi.SegmentListener() {
@@ -342,13 +282,11 @@ public final class GBramsTypingUi {
                         GBramsSmartEngine.setAutoCorrectMode(ctx, index);
                     }
                 });
-        autoCorrBox.addView(autoCorrSeg, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
-        smartCard.addView(autoCorrBox, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
 
         AppleHigUi.addSwitchRow(
                 p, smartCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_MAGIC,
                 "Kiểm tra chính tả thông minh",
-                "Giữ nguyên từ tiếng Anh & từ viết tắt khi gõ Tiếng Việt",
+                "Giữ nguyên từ tiếng Anh và từ viết tắt",
                 GBramsSmartEngine.isSmartSpellCheckEnabled(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -360,8 +298,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addSwitchRow(
                 p, smartCard, AppleHigUi.IOS_RED, AppleHigUi.ICON_MAGIC,
                 "Gạch chân đỏ từ sai chính tả",
-                "Tắt (mặc định): ô nhập không còn gạch đỏ dưới từ, kể cả từ tiếng Việt. "
-                        + "Áp dụng khi GBrams là trình kiểm tra chính tả của hệ thống; mở lại ô nhập để thấy thay đổi",
+                "Cần chọn GBrams làm trình kiểm tra chính tả của máy; mở lại ô nhập để áp dụng",
                 GBramsSpellUnderline.isEnabled(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -373,8 +310,7 @@ public final class GBramsTypingUi {
         AppleHigUi.addSwitchRow(
                 p, smartCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_MAGIC,
                 "Xoá 1 lần là hoàn tác tự sửa",
-                "Tắt (mặc định): sau khi tự sửa, nhấn Xoá lần 1 chỉ xoá dấu cách và giữ từ đã sửa "
-                        + "(gõ tiếp ; , . ngay được); nhấn Xoá lần 2 mới trả lại từ gõ gốc",
+                "Khi tắt: lần 1 xoá dấu cách, lần 2 mới trả lại từ gốc",
                 GBramsSmartEngine.isInstantBackspaceRevert(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -407,34 +343,24 @@ public final class GBramsTypingUi {
                     }
                 });
 
-        AppleHigUi.addSwitchRow(
-                p, smartCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_KEYBOARD,
-                "Dấu cách tự động sau dấu phẩy",
-                "Tự thêm dấu cách ngay sau khi gõ dấu phẩy (,)",
-                GBramsEnginePrefs.isAutoSpaceAfterComma(ctx),
-                new AppleHigUi.ToggleListener() {
+        AppleHigUi.addSegmentRow(
+                p, smartCard, "Tự thêm dấu cách sau dấu câu", null,
+                PUNCTUATION_LABELS_VI,
+                pairIndexPure(
+                        GBramsEnginePrefs.isAutoSpaceAfterComma(ctx),
+                        GBramsEnginePrefs.isAutoSpaceAfterPeriod(ctx)),
+                new AppleHigUi.SegmentListener() {
                     @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.setAutoSpaceAfterComma(ctx, checked);
-                    }
-                });
-
-        AppleHigUi.addSwitchRow(
-                p, smartCard, AppleHigUi.IOS_TEAL, AppleHigUi.ICON_KEYBOARD,
-                "Dấu cách tự động sau dấu chấm",
-                "Tự thêm dấu cách ngay sau khi gõ dấu chấm (.)",
-                GBramsEnginePrefs.isAutoSpaceAfterPeriod(ctx),
-                new AppleHigUi.ToggleListener() {
-                    @Override
-                    public void onToggle(boolean checked) {
-                        GBramsEnginePrefs.setAutoSpaceAfterPeriod(ctx, checked);
+                    public void onSelect(int index) {
+                        GBramsEnginePrefs.setAutoSpaceAfterComma(ctx, pairHasComma(index));
+                        GBramsEnginePrefs.setAutoSpaceAfterPeriod(ctx, pairHasPeriod(index));
                     }
                 });
 
         AppleHigUi.addSwitchRow(
                 p, smartCard, AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_SPARKLE,
                 "Học từ & cụm từ theo thói quen",
-                "Tự học cách dùng từ cá nhân & hoàn tác tức thì khi nhấn Xoá",
+                null,
                 GBramsSmartEngine.isHabitLearningEnabled(ctx),
                 new AppleHigUi.ToggleListener() {
                     @Override
@@ -447,7 +373,7 @@ public final class GBramsTypingUi {
         habitStatsValRef[0] = AppleHigUi.addNavigationRow(
                 p, smartCard, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_BOOK,
                 "Dữ liệu thói quen đã học",
-                "Xem thống kê từ vựng, cụm ngữ cảnh đã ghi nhớ & xoá dữ liệu học",
+                "Xem và xoá từ, cụm từ đã học",
                 GBramsToolsUi.formatHabitSummaryBadge(ctx),
                 new Runnable() {
                     @Override
@@ -462,21 +388,8 @@ public final class GBramsTypingUi {
         AppleHigUi.addSectionHeader(p, host, "Cử chỉ & Điều khiển con trỏ");
         LinearLayout gestureCard = AppleHigUi.createInsetCard(p);
 
-        LinearLayout spaceBox = new LinearLayout(ctx);
-        spaceBox.setOrientation(LinearLayout.VERTICAL);
-        spaceBox.setPadding(p.px(16f), p.px(12f), p.px(14f), p.px(12f));
-        TextView spaceTitle = AppleHigUi.label(ctx, "Cử chỉ phím cách Brams", 15f, p.label, 0);
-        spaceBox.addView(spaceTitle);
-        TextView spaceSub = AppleHigUi.label(
-                ctx,
-                "Vuốt ngang nhanh đổi ngôn ngữ hoặc trượt thước · Giữ 350ms bật bàn di chuột 2 chiều",
-                12.5f,
-                p.secondaryLabel,
-                0);
-        spaceSub.setPadding(0, p.px(2f), 0, p.px(8f));
-        spaceBox.addView(spaceSub);
-        LinearLayout spaceSeg = AppleHigUi.createSegmentedControl(
-                p,
+        AppleHigUi.addSegmentRow(
+                p, gestureCard, "Vuốt ngang phím cách", "Nhấn giữ phím cách để di con trỏ 2 chiều",
                 BramsSpacebarController.SWIPE_MODE_LABELS_VI,
                 BramsSpacebarController.swipeModeIndex(BramsSpacebarController.getSwipeMode(ctx)),
                 new AppleHigUi.SegmentListener() {
@@ -485,8 +398,6 @@ public final class GBramsTypingUi {
                         BramsSpacebarController.setSwipeMode(ctx, BramsSpacebarController.SWIPE_MODE_IDS[index]);
                     }
                 });
-        spaceBox.addView(spaceSeg, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
-        gestureCard.addView(spaceBox, new LinearLayout.LayoutParams(AppleHigUi.MATCH, AppleHigUi.WRAP));
 
         AppleHigUi.addSwitchRow(
                 p, gestureCard, AppleHigUi.IOS_CYAN, AppleHigUi.ICON_WAVE,
@@ -520,8 +431,8 @@ public final class GBramsTypingUi {
 
         AppleHigUi.addNavigationRow(
                 p, backupCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_CLOUD_DOWNLOAD,
-                "Sao lưu cài đặt & thói quen ra tệp",
-                "Lưu chủ đề, âm phím, LED RGB, ngôn ngữ, kiểu gõ & dữ liệu học thói quen (.json)",
+                "Sao lưu ra tệp",
+                null,
                 "Xuất tệp",
                 new Runnable() {
                     @Override
@@ -532,8 +443,8 @@ public final class GBramsTypingUi {
 
         AppleHigUi.addNavigationRow(
                 p, backupCard, AppleHigUi.IOS_GREEN, AppleHigUi.ICON_SPARKLE,
-                "Khôi phục cài đặt & thói quen từ tệp",
-                "Nhập tệp sao lưu (.json), khôi phục cài đặt & dữ liệu học thói quen ngay lập tức",
+                "Khôi phục từ tệp",
+                null,
                 "Nhập tệp",
                 new Runnable() {
                     @Override
@@ -545,7 +456,7 @@ public final class GBramsTypingUi {
         AppleHigUi.mountInsetCard(p, host, backupCard);
         AppleHigUi.addSectionFooter(
                 p, host,
-                "Tệp sao lưu chứa trọn vẹn cài đặt Brams 3D, kính lỏng Liquid, giao diện Của tôi, mục ghim bảng nhớ tạm, bộ switch, đèn RGB, kiểu gõ Tiếng Việt và bố cục phím.");
+                "Tệp gồm mọi cài đặt, giao diện, mục đã ghim và dữ liệu thói quen.");
 
         // 7. HỆ THỐNG & QUYỀN RIÊNG TƯ
         AppleHigUi.addSectionHeader(p, host, "Hệ thống & Quyền riêng tư");
@@ -584,7 +495,7 @@ public final class GBramsTypingUi {
         updValRef[0] = AppleHigUi.addNavigationRow(
                 p, sysCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_CLOUD_DOWNLOAD,
                 "Kiểm tra cập nhật",
-                "Tải & cập nhật trực tiếp từ GitHub Releases",
+                null,
                 initUpdRight,
                 new Runnable() {
                     @Override
@@ -645,6 +556,38 @@ public final class GBramsTypingUi {
         };
         sResumeRefresh = new WeakReference<Runnable>(refreshDynamic);
         refreshDynamic.run();
+    }
+
+    private static void fillLongPressRows(final AppleHigUi.HigPalette p, final LinearLayout host) {
+        final Context ctx = p.ctx;
+        host.removeAllViews();
+        AppleHigUi.addSegmentRow(
+                p, host,
+                "Nhấn giữ phím chữ để nhập",
+                "Khi bật hàng phím số, số không lặp lại trên phím chữ",
+                GBramsEnginePrefs.LONG_PRESS_LABELS_VI,
+                GBramsEnginePrefs.getLongPressMode(ctx),
+                new AppleHigUi.SegmentListener() {
+                    @Override
+                    public void onSelect(int index) {
+                        boolean flickBefore = GBramsEnginePrefs.isFlickSymbols(ctx);
+                        GBramsEnginePrefs.setLongPressMode(ctx, index);
+                        if (flickBefore != GBramsEnginePrefs.isFlickSymbols(ctx)) fillLongPressRows(p, host);
+                    }
+                });
+        AppleHigUi.addSwitchRow(
+                p, host, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_SPRING,
+                "Vuốt xuống để nhập ký tự phụ",
+                null,
+                GBramsEnginePrefs.isFlickSymbols(ctx),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        int modeBefore = GBramsEnginePrefs.getLongPressMode(ctx);
+                        GBramsEnginePrefs.setFlickSymbols(ctx, checked);
+                        if (modeBefore != GBramsEnginePrefs.getLongPressMode(ctx)) fillLongPressRows(p, host);
+                    }
+                });
     }
 
     public static void populateSetupBannerIfNeeded(final AppleHigUi.HigPalette p, LinearLayout host) {

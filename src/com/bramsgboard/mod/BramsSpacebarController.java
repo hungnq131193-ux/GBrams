@@ -499,10 +499,7 @@ public final class BramsSpacebarController {
         try {
             sDispatchingDownstreamCancel = true;
             inputView.dispatchTouchEvent(cancelEv);
-            BramsSound.onAllPointersCancel();
-            if (!BramsThemes.isLiquidEngine(inputView.getContext())) {
-                BramsThemes.onKeyTouchCancelAll(inputView);
-            }
+            BramsHook.cancelKeyFeedback(inputView);
         } catch (Throwable ignore) {
         } finally {
             sDispatchingDownstreamCancel = false;

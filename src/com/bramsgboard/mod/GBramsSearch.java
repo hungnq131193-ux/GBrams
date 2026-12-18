@@ -762,7 +762,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "number_row", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_NUMBERS,
                 "Hàng phím số (1–0)",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Bố cục phím",
                 "number row day so hang so tren cung 1234567890",
                 engineBool(GBramsEnginePrefs.KEY_NUMBER_ROW, false),
                 null, toTab3));
@@ -770,7 +770,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "numrow_emoji_swipe", AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SPARKLE,
                 "Vuốt hàng số để mở emoji hay dùng",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Bố cục phím",
                 "vuot hang so emoji hay dung thuong dung bieu tuong cam xuc number row swipe emoji",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return GBramsNumRowEmoji.isEnabled(c); }
@@ -838,8 +838,8 @@ public final class GBramsSearch {
 
         list.add(new SearchItem(
                 "hint_labels", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_FONT,
-                "Hiện ký tự phụ trên phím",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Hiện ký tự phụ ở góc phím",
+                "Bàn phím › Bố cục phím",
                 "ky tu phu ky hieu phu so nho goc phim an hien hint label secondary an ky tu phu",
                 new BoolBinding() {
                     @Override public boolean get(Context c) { return BramsThemes.isHintLabelsVisible(c); }
@@ -848,62 +848,46 @@ public final class GBramsSearch {
                 null, toTab3));
 
         list.add(new SearchItem(
-                "digit_hints", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_HAND_TAP,
-                "Nhấn giữ phím để nhập số",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
-                "secondary digits nhan giu nhap so ky hieu so",
-                new BoolBinding() {
-                    @Override public boolean get(Context c) { return GBramsEnginePrefs.isDigitHintsUnified(c); }
-                    @Override public void set(Context c, boolean v) { GBramsEnginePrefs.setDigitHintsUnified(c, v); }
+                "long_press_keys", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_HAND_TAP,
+                "Nhấn giữ phím chữ để nhập",
+                "Bàn phím › Bố cục phím",
+                "secondary digits symbols nhan giu phim de nhap so ky hieu phu @#&",
+                null,
+                new ValueProvider() {
+                    @Override public String currentValue(Context c) {
+                        return GBramsEnginePrefs.LONG_PRESS_LABELS_VI[GBramsEnginePrefs.getLongPressMode(c)];
+                    }
                 },
-                null, toTab3));
-
-        list.add(new SearchItem(
-                "symbol_hints", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_FONT,
-                "Nhấn giữ phím để nhập ký hiệu",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
-                "secondary symbols ky hieu phu @#& nhan giu",
-                new BoolBinding() {
-                    @Override public boolean get(Context c) { return GBramsEnginePrefs.isSymbolHintsUnified(c); }
-                    @Override public void set(Context c, boolean v) { GBramsEnginePrefs.setSymbolHintsUnified(c, v); }
-                },
-                null, toTab3));
+                toTab3));
 
         list.add(new SearchItem(
                 "flick_symbols", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_SPRING,
-                "Vuốt phím để nhập ký hiệu nhanh",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Vuốt xuống để nhập ký tự phụ",
+                "Bàn phím › Bố cục phím",
                 "flick symbols vuot phim ky hieu nhanh vuot xuong nhap so",
                 new BoolBinding() {
-                    @Override public boolean get(Context c) {
-                        return GBramsEnginePrefs.getBool(c, GBramsEnginePrefs.KEY_FLICK_SYMBOLS, false);
-                    }
-                    @Override public void set(Context c, boolean v) {
-                        GBramsEnginePrefs.putBool(c, GBramsEnginePrefs.KEY_FLICK_SYMBOLS, v);
-                        if (v && !GBramsEnginePrefs.isDigitHintsUnified(c) && !GBramsEnginePrefs.isSymbolHintsUnified(c)) {
-                            GBramsEnginePrefs.setDigitHintsUnified(c, true);
-                        }
-                    }
+                    @Override public boolean get(Context c) { return GBramsEnginePrefs.isFlickSymbols(c); }
+                    @Override public void set(Context c, boolean v) { GBramsEnginePrefs.setFlickSymbols(c, v); }
                 },
                 null, toTab3));
 
         list.add(new SearchItem(
                 "comma_period", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_KEYBOARD,
-                "Phím dấu phẩy (,) & Phím dấu chấm (.)",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Phím dấu câu cạnh phím cách",
+                "Bàn phím › Bố cục phím",
                 "comma period dau phay dau cham canh phim cach",
                 null, null, toTab3));
 
         list.add(new SearchItem(
                 "switch_key", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_GLOBE,
                 "Phím chuyển nhanh cạnh phím cách",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Bố cục phím",
                 "qua dia cau globe key emoji switch key an phim ngon ngu",
                 null, null, toTab3));
 
         list.add(new SearchItem(
                 "auto_correction", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_MAGIC,
-                "Tự động sửa từ thông minh",
+                "Tự động sửa từ",
                 "Bàn phím › Gõ thông minh & Sửa lỗi",
                 "auto correction tu dong sua tu sua loi chinh ta vua phai linh hoat tat",
                 null,
@@ -1148,7 +1132,7 @@ public final class GBramsSearch {
         list.add(new SearchItem(
                 "one_handed", AppleHigUi.IOS_GRAY, AppleHigUi.ICON_SLIDERS,
                 "Chế độ một tay & Bàn phím rời",
-                "Bàn phím › Bố cục & Ký hiệu trên phím",
+                "Bàn phím › Bố cục phím",
                 "one handed mode mot tay do cao ban phim chia doi ban phim vat ly phong to emoji",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_PREFERENCES)));
 
