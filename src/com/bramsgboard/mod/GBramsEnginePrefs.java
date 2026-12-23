@@ -93,6 +93,9 @@ public final class GBramsEnginePrefs {
     public static final String KEY_EMOJI_SUGGESTION = "pref_key_enable_emoji_suggestion";
     public static final String KEY_STICKER_PREDICTION = "enable_sticker_predictions_while_typing";
     public static final String KEY_RECENT_EMOJI_SYMBOL = "pref_show_recent_emoji_in_symbol_keyboard";
+    /** Gboard's own Emoji Kitchen switch: off removes the mixed-sticker row from the emoji panel. */
+    public static final String KEY_EMOJI_KITCHEN = "enable_emoji_to_expression";
+    static final String PREF_EMOJI_KITCHEN_SEEDED = "brams_emoji_kitchen_seeded_v143";
     public static final String KEY_AUTO_SHOW_TRANSLATE = "enable_auto_show_translate";
     public static final String KEY_PERSONALIZED_DICTS = "pref_key_use_personalized_dicts";
     public static final String KEY_SHORTCUTS_DICT = "enable_shortcuts_dictionary";
@@ -438,6 +441,18 @@ public final class GBramsEnginePrefs {
                 boolean cur = getBool(ctx, KEY_KEY_BORDER, true);
                 putBool(ctx, KEY_KEY_BORDER, cur);
                 bsp.edit().putBoolean(PREF_GBOARD_BORDER_SEEDED, true).apply();
+            }
+        } catch (Throwable ignore) {}
+    }
+
+    /** GBrams hides the Emoji Kitchen row by default; runs once so a later choice of the user is kept. */
+    public static void ensureEmojiKitchenHiddenOnce(Context ctx) {
+        if (ctx == null) return;
+        try {
+            SharedPreferences bsp = BramsPrefs.get(ctx);
+            if (bsp != null && !bsp.getBoolean(PREF_EMOJI_KITCHEN_SEEDED, false)) {
+                putBool(ctx, KEY_EMOJI_KITCHEN, false);
+                bsp.edit().putBoolean(PREF_EMOJI_KITCHEN_SEEDED, true).apply();
             }
         } catch (Throwable ignore) {}
     }

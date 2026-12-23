@@ -1459,6 +1459,11 @@ public final class BramsThemes {
         return !shouldRunMineRenderer(engineId);
     }
 
+    /** Result of the last Brams draw pass, free to call on every frame. */
+    static boolean isUtilityPanelShowing() {
+        return sCachedUtilityPanel;
+    }
+
     public static boolean isActiveBodyUtilityPanel(View inputView) {
         if (!(inputView instanceof ViewGroup)) return false;
         View body = inputView.findViewById(ID_BODY_HOLDER);

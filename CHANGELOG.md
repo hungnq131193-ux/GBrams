@@ -1,3 +1,10 @@
+## 1.4.3
+- **Ẩn hàng "Ghép biểu tượng cảm xúc" ở đầu bảng Emoji**:
+  - Đây là hàng nhãn dán ghép từ 2 emoji của Gboard, chỉ hiện trong ứng dụng nhận ảnh từ bàn phím (thường là ứng dụng nhắn tin). Nay tắt sẵn, bảng Emoji mở ra là thấy ngay emoji gần đây.
+  - Muốn dùng lại: Cài đặt GBrams › Bàn phím › Emoji, Nhãn dán & GIF › bật `Ghép biểu tượng cảm xúc`.
+- **Giao diện Brams đỡ tốn pin khi mở bảng Emoji, Bảng nhớ tạm**: đèn LED động không còn bắt bàn phím vẽ lại liên tục lúc không có phím nào trên màn hình. Quay về bàn phím thì đèn chạy lại như cũ.
+- **Vẽ phím gọn hơn ở giao diện Của tôi và hàng emoji trên phím số**: không tạo đối tượng tạm cho từng phím ở mỗi khung hình.
+
 ## 1.4.2
 - **Sửa lỗi bàn phím một tay**:
   - Đèn LED và khung sáng không còn lệch khỏi phím. Khi bật một tay, Gboard thu nhỏ cả cụm phím nhưng GBrams vẫn tính vị trí theo cỡ gốc.

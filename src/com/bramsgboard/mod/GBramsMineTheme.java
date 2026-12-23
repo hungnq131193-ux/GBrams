@@ -167,6 +167,7 @@ public final class GBramsMineTheme {
     private static final Paint sBorderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint sKeyTextPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Paint sKeyHintPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private static final Paint.FontMetrics sTmpFontMetrics = new Paint.FontMetrics();
     private static int sLastMineNavCol = 0;
     private static WeakReference<View> sLastMineNavRootRef;
 
@@ -2149,7 +2150,8 @@ public final class GBramsMineTheme {
                                     } else {
                                         sKeyTextPaint.setShadowLayer(0f, 0f, 0f, 0);
                                     }
-                                    Paint.FontMetrics fm = sKeyTextPaint.getFontMetrics();
+                                    Paint.FontMetrics fm = sTmpFontMetrics;
+                                    sKeyTextPaint.getFontMetrics(fm);
                                     float textCy = hasSecondaryBadgeIcon
                                             ? (faceT + capH * (iconOverPunctuation ? 0.54f : 0.63f))
                                             : capCy;
@@ -2166,7 +2168,8 @@ public final class GBramsMineTheme {
                                     } else {
                                         sKeyHintPaint.setShadowLayer(0f, 0f, 0f, 0);
                                     }
-                                    Paint.FontMetrics hfm = sKeyHintPaint.getFontMetrics();
+                                    Paint.FontMetrics hfm = sTmpFontMetrics;
+                                    sKeyHintPaint.getFontMetrics(hfm);
                                     float cornerClear = Math.max(2.8f * dp, r * 0.28f);
                                     float hintX = right - cornerClear;
                                     float hintY = faceT + Math.max(1.6f * dp, r * 0.16f) - hfm.ascent * 0.88f;

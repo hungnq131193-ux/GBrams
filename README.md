@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.2-5856D6" alt="Version 1.4.2"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.3-5856D6" alt="Version 1.4.3"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -50,6 +50,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Âm thanh 14 dòng switch cơ học (`0ms`) & Động cơ rung Brams**: Xử lý qua `SoundPool` FastMixer tách biệt nhịp nhấn xuống và nhả phím (**231 mẫu âm WAV** căn lề 4-byte không nén), kết hợp đường cong tần số – biên độ rung đặc trưng theo từng dòng switch.
 - **Điều khiển con trỏ & bàn di chuột 2 chiều trên phím cách**: Vuốt ngang nhanh để đổi ngôn ngữ hoặc trượt thước con trỏ theo từng ký tự (không gợn vệt sóng dư sau khi bấm cách), nhấn giữ `350ms` mở bàn di chuột 2 chiều toàn bàn phím. Phím cách ở **bàn phím tách đôi** (màn hình gập / máy tính bảng) nhận đủ nắp phím, hiệu ứng nhấn và vuốt con trỏ trên cả 4 chế độ giao diện (`v1.3.6`).
 - **Vuốt hàng phím số để mở hàng emoji hay dùng** (`v1.3.6`): vuốt ngang trên hàng số `1–0` để đổi sang hàng emoji dùng nhiều nhất, vuốt lần nữa để về hàng số.
+- **Bảng Emoji gọn** (`v1.4.3`): ẩn sẵn hàng `Ghép biểu tượng cảm xúc`, bật lại được trong Cài đặt › Bàn phím › Emoji, Nhãn dán & GIF.
 
 ### 4. Trung tâm Apple HIG thống nhất & Tiết kiệm pin tuyệt đối (`Zero-Background`)
 - **Một giao diện Apple HIG duy nhất**: Toàn bộ 4 phân mục chính (**Giao diện** · **Cảm giác gõ** · **Ánh sáng** · **Bàn phím**), thanh **Tìm kiếm nhanh không dấu Tiếng Việt** cho hơn 45 chức năng, trình quản lý **Bảng nhớ tạm thông minh** (tắt tự xoá sau 1 giờ, mặc định giữ gọn 10 mục gần nhất `10/20/30/50`, tạo mẫu ghim cố định `+`, tìm kiếm, lọc & sao lưu) kèm **bảng nhớ tạm dạng thẻ 3 tab `Ghi chú` · `Bảng nhớ tạm` · `Gõ tắt`** ngay trên bàn phím (`v1.3.5`), công tắc **Hiện ký tự phụ trên phím**, **Máy tính thanh gợi ý** & **Tự đề xuất Dịch khi sao chép ngoại ngữ** đồng bộ 100% bảng màu chủ đề, **Thói quen đã học** (chạm xem chi tiết & xoá lẻ từng mục) bảo mật quyền riêng tư và trình **Sao lưu & Khôi phục (`.json`)** trọn vẹn cài đặt + dữ liệu học từ cá nhân.
@@ -62,7 +63,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.4.2-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.3-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

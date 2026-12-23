@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.2".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.2, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.3".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.3, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -760,8 +760,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.2".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.2', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.3".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.3', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7062,7 +7062,33 @@ public final class TestCleanBrams {
         testV142();
         System.out.println("PASS TestCleanBrams v1.4.1: Comma key, corner hints, long-press modes & emoji row size verified!");
         System.out.println("PASS TestCleanBrams v1.4.2: One-handed key geometry verified!");
-        System.out.println("PASS TestCleanBrams v1.4.2: All verification suites passed 100%!");
+        testV143();
+        System.out.println("PASS TestCleanBrams v1.4.3: LED frames stop on the emoji panel verified!");
+        System.out.println("PASS TestCleanBrams v1.4.3: All verification suites passed 100%!");
+    }
+
+    /** Animated LED modes run while keys are on screen and go to sleep on the emoji / clipboard panels. */
+    private static void testV143() {
+        for (String mode : new String[] {"breathing", "wave", "cycle", "rain"}) {
+            boolean onKeys = BramsCanvasView.isAmbientRgbActive(mode, false, false);
+            boolean onPanel = BramsCanvasView.isAmbientRgbActive(mode, false, true);
+            if (BramsCanvasView.classifyFrameSchedule(25_000L, 1_000L, false, false, onKeys)
+                    != BramsCanvasView.FRAME_THROTTLED_AMBIENT) {
+                throw new AssertionError("v1.4.3 LED must keep animating on the keys: " + mode);
+            }
+            if (BramsCanvasView.classifyFrameSchedule(25_000L, 1_000L, false, false, onPanel)
+                    != BramsCanvasView.FRAME_SLEEP) {
+                throw new AssertionError("v1.4.3 LED must sleep on the emoji panel: " + mode);
+            }
+        }
+        if (BramsCanvasView.isAmbientRgbActive("ripple", true, true)
+                || !BramsCanvasView.isAmbientRgbActive("ripple", true, false)) {
+            throw new AssertionError("v1.4.3 ripple on panel");
+        }
+        // Must stay Gboard's own preference name (string 0x7f140942), otherwise the switch does nothing.
+        if (!"enable_emoji_to_expression".equals(GBramsEnginePrefs.KEY_EMOJI_KITCHEN)) {
+            throw new AssertionError("v1.4.3 emoji kitchen key");
+        }
     }
 
     /** One-handed mode: Gboard draws the key area at 80% from its top-left corner, keys keep their layout size. */

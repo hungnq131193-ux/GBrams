@@ -3039,6 +3039,18 @@ public final class GBramsToolsUi {
                     }
                 });
 
+        AppleHigUi.addSwitchRow(
+                p, card, AppleHigUi.IOS_INDIGO, AppleHigUi.ICON_SPARKLE,
+                "Ghép biểu tượng cảm xúc",
+                "Hiện hàng nhãn dán ghép từ 2 Emoji ở đầu bảng Emoji, trong các ứng dụng nhận ảnh từ bàn phím",
+                GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_EMOJI_KITCHEN, false),
+                new AppleHigUi.ToggleListener() {
+                    @Override
+                    public void onToggle(boolean checked) {
+                        GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_EMOJI_KITCHEN, checked);
+                    }
+                });
+
         AppleHigUi.mountInsetCard(p, host, card);
     }
 

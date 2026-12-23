@@ -1080,7 +1080,7 @@ public final class GBramsSearch {
                 "emoji_gif", AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SMILE,
                 "Emoji, Nhãn dán & GIF",
                 "Bàn phím › Ngôn ngữ & Nhập liệu",
-                "emoji sticker gif bieu tuong cam xuc nhan dan",
+                "emoji sticker gif bieu tuong cam xuc nhan dan ghep emoji kitchen",
                 null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_EXPRESSION)));
 
         list.add(new SearchItem(

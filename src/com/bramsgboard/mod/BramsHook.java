@@ -650,6 +650,7 @@ public final class BramsHook {
             GBramsPowerController.onImeContextCreated(ctx);
             GBramsEnginePrefs.putBool(ctx, GBramsEnginePrefs.KEY_SCRUB_MOVE, false);
             GBramsEnginePrefs.ensureGboardKeyBorderSeeded(ctx);
+            GBramsEnginePrefs.ensureEmojiKitchenHiddenOnce(ctx);
             GBramsToolsUi.ensureClipboardDefaultsMigrated(ctx);
             GBramsSuggestionBar.ensureClipboardListener(ctx);
             GBramsSmartEngine.ensureInitializedAsync(ctx);

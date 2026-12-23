@@ -87,6 +87,7 @@ public final class GBramsNumRowEmoji {
     private static final Paint PRESS_PAINT = new Paint(Paint.ANTI_ALIAS_FLAG);
     private static final Rect TMP = new Rect();
     private static final RectF TMPF = new RectF();
+    private static final Paint.FontMetrics TMP_FM = new Paint.FontMetrics();
 
     private GBramsNumRowEmoji() {}
 
@@ -889,7 +890,8 @@ public final class GBramsNumRowEmoji {
                     TMPF.set(cx - r, cy - r, cx + r, cy + r);
                     canvas.drawRoundRect(TMPF, r * 0.45f, r * 0.45f, PRESS_PAINT);
                 }
-                Paint.FontMetrics fm = EMOJI_PAINT.getFontMetrics();
+                Paint.FontMetrics fm = TMP_FM;
+                EMOJI_PAINT.getFontMetrics(fm);
                 float baseline = cy - (fm.ascent + fm.descent) * 0.5f;
                 canvas.drawText(emojis.get(i), cx, baseline, EMOJI_PAINT);
             }

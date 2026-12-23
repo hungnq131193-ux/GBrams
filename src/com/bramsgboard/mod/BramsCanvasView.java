@@ -87,6 +87,11 @@ public final class BramsCanvasView extends a1 {
         return elapsed >= 0L && elapsed < SPACE_RULER_FADE_MS;
     }
 
+    /** The emoji, clipboard and other panels have no keycaps to light, so LED frames must not keep running there. */
+    public static boolean isAmbientRgbActive(String rgbMode, boolean hasActiveRipples, boolean utilityPanelShowing) {
+        return !utilityPanelShowing && isAmbientRgbActive(rgbMode, hasActiveRipples);
+    }
+
     public static boolean isAmbientRgbActive(String rgbMode, boolean hasActiveRipples) {
         if (rgbMode == null || "off".equals(rgbMode) || "static".equals(rgbMode) || "reactive".equals(rgbMode)) {
             return false;
@@ -339,7 +344,7 @@ public final class BramsCanvasView extends a1 {
                 || isSpaceRulerAnimating(this.d5, this.e5, this.h2, now)
                 || !this.p.isEmpty()
                 || !this.F5.isEmpty();
-        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty());
+        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty(), BramsThemes.isUtilityPanelShowing());
         int sched = classifyFrameSchedule(now, mLastActiveUptimeMs, urgent, ps, ambientRgb);
         if (sched == FRAME_SLEEP) {
             return;
@@ -368,7 +373,7 @@ public final class BramsCanvasView extends a1 {
         if (!isVisibleForAnimation()) return;
         long now = SystemClock.uptimeMillis();
         boolean ps = isPowerSaveActive(now);
-        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty());
+        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty(), BramsThemes.isUtilityPanelShowing());
         if (!shouldAllowContinuousFrame(now, mLastActiveUptimeMs, ps, ambientRgb)) {
             return;
         }
@@ -396,7 +401,7 @@ public final class BramsCanvasView extends a1 {
         if (action == null || !isVisibleForAnimation()) return false;
         long now = SystemClock.uptimeMillis();
         boolean ps = isPowerSaveActive(now);
-        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty());
+        boolean ambientRgb = isAmbientRgbActive(this.x2, !this.B2.isEmpty(), BramsThemes.isUtilityPanelShowing());
         // Block eternal 300ms R3/C3 RGB polling loops when keyboard is idle and no ambient RGB is active!
         if (delayMillis >= 40L && delayMillis <= 400L && !shouldAllowContinuousFrame(now, mLastActiveUptimeMs, ps, ambientRgb)) {
             return false;
