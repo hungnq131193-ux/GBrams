@@ -141,6 +141,10 @@
     return-object p1
 
     :cond_8
+    invoke-static {p0, p1}, Lcom/bramsgboard/mod/GBramsRambler;->overrideFlag(Ljava/lang/String;Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object p1
+
     sget-object v0, Ldev/jason/gboardpatches/extension/rambler/GboardRamblerStockPolicy;->BOOLEAN_FLAGS:Ljava/util/Set;
 
     invoke-interface {v0, p0}, Ljava/util/Set;->contains(Ljava/lang/Object;)Z

@@ -4,7 +4,7 @@ GBrams — License Scope & Third-Party Intellectual Property Notice
 1. Scope of the MIT License (Original Source Code & Tooling)
 ------------------------------------------------------------
 The MIT License in the root `LICENSE` file applies strictly to the original
-integration source code, Apple HIG settings interface, deterministic binary XML
+integration source code, settings interface, deterministic binary XML
 patching scripts, automated build scripts, and JVM/APK verification suites
 authored specifically for GBrams (including `src/com/bramsgboard/mod/`,
 `src_root/`, `TestCleanBrams.java`, `build_*.py`, `patch_clean_axml.py`,

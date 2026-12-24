@@ -1,23 +1,31 @@
 package com.bramsgboard.mod;
 
+import android.animation.TimeInterpolator;
 import android.animation.ValueAnimator;
 import android.content.Context;
 import android.content.res.ColorStateList;
 import android.content.res.Resources;
 import android.graphics.Canvas;
+import android.graphics.ColorFilter;
 import android.graphics.Matrix;
 import android.graphics.Paint;
 import android.graphics.Path;
+import android.graphics.Outline;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
 import android.graphics.RectF;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
-import android.view.animation.DecelerateInterpolator;
+import android.view.ViewConfiguration;
+import android.view.ViewOutlineProvider;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
@@ -27,10 +35,9 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Apple Human Interface Guidelines (iOS 17/18 Settings) Design System for GBrams 1.0.2.
  * Provides authentic iOS semantic colors, borderless 12dp Inset Grouped cards, 54dp icon-aligned
- * hairline separators, 29dp squircle icon badges, animated UISwitch, UISegmentedControl, and UITabBar.
  */
 public final class AppleHigUi {
-    public static final String GBRAMS_VERSION = "1.4.3";
+    public static final String GBRAMS_VERSION = "1.4.4";
     public static final int MATCH = -1;
     public static final int WRAP = -2;
 
@@ -128,11 +135,6 @@ public final class AppleHigUi {
         return 0;
     }
 
-    /** Exact Apple HIG left separator inset: 54dp when rows carry a 29dp squircle icon badge, 16dp otherwise. */
-    public static int separatorInsetDp(boolean hasLeadingIcon) {
-        return hasLeadingIcon ? 54 : 16;
-    }
-
     /**
      * Computes top safe-area inset for Android 15/16 edge-to-edge windows (status bar + camera punch-hole).
      * Never collapses to 0 on fullscreen phones even before the first WindowInsets dispatch.
@@ -163,11 +165,6 @@ public final class AppleHigUi {
         return imeOpen && liquidBackdropVisible;
     }
 
-    /** High-contrast SeekBar thumb tint: pure white on dark cards, iOS accent blue on white light-mode cards. */
-    public static int resolveSliderThumbTintPure(boolean dark, int accentBlue) {
-        return dark ? 0xFFFFFFFF : accentBlue;
-    }
-
     public static int resolveResourceStatusBarHeightPx(Context ctx) {
         if (ctx == null) return 0;
         try {
@@ -184,8 +181,10 @@ public final class AppleHigUi {
         public final float dp;
         public final int bg;
         public final int card;
+        /** Translucent card fill and its lit edge, for cards lying directly on the backdrop. */
+        public final int cardGlass;
+        public final int cardEdge;
         public final int tertiary;
-        public final int segmentActive;
         public final int tabBarBg;
         public final int label;
         public final int secondaryLabel;
@@ -193,6 +192,10 @@ public final class AppleHigUi {
         public final int chevron;
         public final int separator;
         public final int blue;
+        /** Same accent, dark enough for white text in both modes. */
+        public final int fill;
+        /** Warm highlight: current tab, slider handle. */
+        public final int coral;
         public final int green;
         public final int switchOff;
 
@@ -200,19 +203,22 @@ public final class AppleHigUi {
             this.ctx = ctx;
             this.dark = dark;
             this.dp = dp;
-            this.bg = dark ? 0xFF000000 : 0xFFF2F2F7;
-            this.card = dark ? 0xFF1C1C1E : 0xFFFFFFFF;
-            this.tertiary = dark ? 0xFF2C2C2E : 0xFFE5E5EA;
-            this.segmentActive = dark ? 0xFF636366 : 0xFFFFFFFF;
-            this.tabBarBg = dark ? 0xF5121214 : 0xF5F9F9FB;
-            this.label = dark ? 0xFFFFFFFF : 0xFF000000;
-            this.secondaryLabel = dark ? 0xFF8E8E93 : 0xFF6E6E73;
-            this.tertiaryLabel = dark ? 0xFF636366 : 0xFFAEAEB2;
-            this.chevron = dark ? 0xFF545458 : 0xFFC7C7CC;
-            this.separator = dark ? 0x66545458 : 0x263C3C43;
-            this.blue = dark ? 0xFF0A84FF : 0xFF007AFF;
+            this.bg = dark ? 0xFF040A18 : 0xFFD9E8F8;
+            this.card = dark ? 0xFF1A212C : 0xFFFFFFFF;
+            this.cardGlass = dark ? 0x66060A12 : 0x73FFFFFF;
+            this.cardEdge = dark ? 0x24FFFFFF : 0x8CFFFFFF;
+            this.tertiary = dark ? 0xFF2B3442 : 0xFFDCE2E9;
+            this.tabBarBg = dark ? 0x40060A12 : 0x40FFFFFF;
+            this.label = dark ? 0xFFF4F6F9 : 0xFF11151A;
+            this.secondaryLabel = dark ? 0xFFD2D9E2 : 0xFF333C47;
+            this.tertiaryLabel = dark ? 0xFF8390A0 : 0xFF7C8794;
+            this.chevron = dark ? 0xFF8390A0 : 0xFF7C8794;
+            this.separator = dark ? 0x1FFFFFFF : 0x1F11151A;
+            this.blue = dark ? 0xFFFFA06B : 0xFF983306;
+            this.fill = 0xFFC2460F;
+            this.coral = 0xFFF0641E;
             this.green = dark ? 0xFF30D158 : 0xFF34C759;
-            this.switchOff = dark ? 0xFF39393D : 0xFFE9E9EB;
+            this.switchOff = dark ? 0xFF8390A0 : 0xFF7C8794;
         }
 
         public static HigPalette forColors(boolean dark, float dp) {
@@ -251,6 +257,7 @@ public final class AppleHigUi {
     private static Typeface sTfMedium;
     private static Typeface sTfBold;
 
+    /** The phone's own font: 0 = text, 1 = strong text, 2 = titles. */
     public static Typeface cachedTypeface(int weight) {
         if (weight >= 2) {
             if (sTfBold == null) sTfBold = Typeface.create("sans-serif", Typeface.BOLD);
@@ -270,74 +277,103 @@ public final class AppleHigUi {
         tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, spSize);
         tv.setTextColor(color);
         tv.setTypeface(cachedTypeface(weight));
-        if (weight >= 2) {
-            tv.setLetterSpacing(-0.015f);
-        }
         return tv;
     }
 
     public static void addSectionHeader(HigPalette p, LinearLayout host, String title) {
-        TextView tv = label(p.ctx, title.toUpperCase(), 12f, p.secondaryLabel, 1);
-        tv.setLetterSpacing(0.04f);
-        tv.setPadding(p.px(16), p.px(18), p.px(16), p.px(6));
+        TextView tv = label(p.ctx, title, 17f, p.label, 2);
+        tv.setPadding(p.px(6), p.px(22), p.px(6), p.px(10));
         host.addView(tv, new LinearLayout.LayoutParams(MATCH, WRAP));
     }
 
     public static void addSectionFooter(HigPalette p, LinearLayout host, String footerText) {
         TextView tv = label(p.ctx, footerText, 12.5f, p.secondaryLabel, 0);
         tv.setLineSpacing(p.px(2f), 1.0f);
-        tv.setPadding(p.px(16), p.px(2), p.px(16), p.px(6));
+        tv.setPadding(p.px(6), p.px(5), p.px(6), p.px(6));
         host.addView(tv, new LinearLayout.LayoutParams(MATCH, WRAP));
     }
 
-    /** Creates a borderless 12dp Apple HIG Inset Grouped card surface. */
-    public static LinearLayout createInsetCard(HigPalette p) {
-        LinearLayout card = new LinearLayout(p.ctx);
-        card.setOrientation(LinearLayout.VERTICAL);
+    /** Rounded surface with a lit edge; {@code fill} may be translucent. */
+    public static GradientDrawable surface(HigPalette p, int fill, float radiusDp) {
         GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(p.dp * 12f);
-        gd.setColor(p.card);
-        card.setBackground(gd);
-        card.setClipToOutline(true);
-        return card;
+        gd.setCornerRadius(p.dp * radiusDp);
+        gd.setColor(fill);
+        gd.setStroke(Math.max(1, p.px(1f)), p.cardEdge);
+        return gd;
+    }
+
+    /** Fill shared by every selected or primary element. */
+    public static GradientDrawable accentFill(HigPalette p, float radiusDp) {
+        GradientDrawable gd = new GradientDrawable();
+        gd.setCornerRadius(p.dp * radiusDp);
+        gd.setColor(p.fill);
+        return gd;
+    }
+
+    /** Choice chip in a horizontally scrolling row. */
+    public static void paintChip(HigPalette p, TextView chip, boolean selected) {
+        chip.setBackground(selected ? accentFill(p, 18f) : surface(p, p.tertiary, 18f));
+        chip.setTextColor(selected ? 0xFFFFFFFF : p.label);
+        chip.setTypeface(cachedTypeface(selected ? 1 : 0));
+    }
+
+    /** Card surface lying on the backdrop. */
+    public static LinearLayout createInsetCard(HigPalette p) {
+        return new TileCard(p);
+    }
+
+    /** A group of rows on one pane of glass. */
+    private static final class TileCard extends LinearLayout {
+        private static final float CORNER_DP = 26f;
+
+        TileCard(final HigPalette p) {
+            super(p.ctx);
+            setOrientation(VERTICAL);
+            setPadding(0, p.px(5f), 0, p.px(5f));
+            setBackground(new GBramsGlass.Pane(p, CORNER_DP, p.cardGlass));
+            setOutlineProvider(new ViewOutlineProvider() {
+                @Override
+                public void getOutline(View v, Outline o) {
+                    o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), p.dp * CORNER_DP);
+                }
+            });
+            setClipToOutline(true);
+        }
     }
 
     public static void mountInsetCard(HigPalette p, LinearLayout host, LinearLayout card) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        lp.bottomMargin = p.px(4);
+        lp.bottomMargin = p.px(6);
         host.addView(card, lp);
     }
 
     public static void addInsetSeparator(HigPalette p, LinearLayout card, boolean hasLeadingIcon) {
         if (card.getChildCount() == 0) return;
-        View sep = new View(p.ctx);
-        sep.setBackgroundColor(p.separator);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(p.dp * 0.55f)));
-        lp.leftMargin = p.px(separatorInsetDp(hasLeadingIcon));
-        card.addView(sep, lp);
+        card.addView(newGap(p), new LinearLayout.LayoutParams(MATCH, p.px(1f)));
+    }
+
+    public static View newGap(HigPalette p) {
+        View gap = new View(p.ctx);
+        return gap;
     }
 
     public static void applyRowRipple(Context ctx, View row, HigPalette p) {
         GradientDrawable mask = new GradientDrawable();
         mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(p.dp * 8f);
         int highlight = p.dark ? 0x24FFFFFF : 0x14000000;
         row.setBackground(new RippleDrawable(ColorStateList.valueOf(highlight), null, mask));
     }
 
-    /** Creates an authentic 29x29dp iOS rounded-squircle colored icon badge. */
+    /** Leading icon of a row; the badge colour only marks which rows may carry one. */
     public static FrameLayout createSquircleBadge(HigPalette p, int badgeColor, String svgPath) {
         FrameLayout box = new FrameLayout(p.ctx);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setCornerRadius(p.dp * 7f);
-        bg.setColor(badgeColor | 0xFF000000);
-        box.setBackground(bg);
-
-        VectorGlyphView glyph = new VectorGlyphView(p.ctx, svgPath, 0xFFFFFFFF);
-        int gs = p.px(17f);
-        FrameLayout.LayoutParams glp = new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER);
-        box.addView(glyph, glp);
+        int gs = p.px(23f);
+        box.addView(new VectorGlyphView(p.ctx, svgPath, p.label), new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
         return box;
     }
+
+    public static final float BADGE_DP = 28f;
 
     // =========================================================================
     // APPLE HIG INSET GROUPED ROWS (SWITCH, DISCLOSURE NAVIGATION, SLIDER)
@@ -352,20 +388,20 @@ public final class AppleHigUi {
         LinearLayout row = new LinearLayout(p.ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(p.px(48f));
-        row.setPadding(p.px(16f), p.px(subtitle != null ? 10f : 8f), p.px(14f), p.px(subtitle != null ? 10f : 8f));
+        row.setMinimumHeight(p.px(64f));
+        row.setPadding(p.px(16f), p.px(subtitle != null ? 12f : 8f), p.px(14f), p.px(subtitle != null ? 12f : 8f));
         applyRowRipple(p.ctx, row, p);
 
         if (hasIcon) {
             FrameLayout badge = createSquircleBadge(p, badgeColor, svgPath);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(BADGE_DP), p.px(BADGE_DP));
             blp.rightMargin = p.px(12f);
             row.addView(badge, blp);
         }
 
         LinearLayout textCol = new LinearLayout(p.ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.addView(label(p.ctx, title, 16f, p.label, 0));
+        textCol.addView(label(p.ctx, title, 15f, p.label, 1));
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = label(p.ctx, subtitle, 12.5f, p.secondaryLabel, 0);
             sub.setPadding(0, p.px(2f), p.px(8f), 0);
@@ -375,7 +411,7 @@ public final class AppleHigUi {
 
         final HigSwitchView sw = new HigSwitchView(p, initialChecked);
         sw.setListener(listener);
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(p.px(51f), p.px(31f));
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(p.px(54f), p.px(32f));
         slp.leftMargin = p.px(8f);
         row.addView(sw, slp);
 
@@ -396,7 +432,7 @@ public final class AppleHigUi {
         if (screenWidthPx <= 0) {
             return Math.round(124f * effDp);
         }
-        int byRatio = Math.round(screenWidthPx * 0.36f);
+        int byRatio = Math.round(screenWidthPx * 0.28f);
         return Math.max(minPx, Math.min(maxPx, byRatio));
     }
 
@@ -409,14 +445,14 @@ public final class AppleHigUi {
         LinearLayout row = new LinearLayout(p.ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setMinimumHeight(p.px(48f));
+        row.setMinimumHeight(p.px(64f));
         row.setPadding(p.px(16f), p.px(subtitle != null ? 10f : 11f), p.px(14f), p.px(subtitle != null ? 10f : 11f));
         row.setClickable(true);
         applyRowRipple(p.ctx, row, p);
 
         if (hasIcon) {
             FrameLayout badge = createSquircleBadge(p, badgeColor, svgPath);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(BADGE_DP), p.px(BADGE_DP));
             blp.rightMargin = p.px(12f);
             row.addView(badge, blp);
         }
@@ -424,7 +460,7 @@ public final class AppleHigUi {
         LinearLayout textCol = new LinearLayout(p.ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setMinimumWidth(p.px(116f));
-        textCol.addView(label(p.ctx, title, 16f, p.label, 0));
+        textCol.addView(label(p.ctx, title, 15f, p.label, 1));
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = label(p.ctx, subtitle, 12.5f, p.secondaryLabel, 0);
             sub.setPadding(0, p.px(2f), p.px(6f), 0);
@@ -480,25 +516,23 @@ public final class AppleHigUi {
 
         if (hasIcon) {
             FrameLayout badge = createSquircleBadge(p, badgeColor, svgPath);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(BADGE_DP), p.px(BADGE_DP));
             blp.rightMargin = p.px(12f);
             head.addView(badge, blp);
         }
 
-        head.addView(label(p.ctx, title, 16f, p.label, 0), new LinearLayout.LayoutParams(0, WRAP, 1f));
+        head.addView(label(p.ctx, title, 15f, p.label, 1), new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         String initTxt = (zeroLabel != null && initialVal <= minVal) ? zeroLabel : (initialVal + unit);
-        final TextView valView = label(p.ctx, initTxt, 15f, p.secondaryLabel, 0);
+        final TextView valView = label(p.ctx, initTxt, 14.5f, p.blue, 1);
         head.addView(valView, new LinearLayout.LayoutParams(WRAP, WRAP));
         box.addView(head, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         SeekBar sb = new SeekBar(p.ctx);
         sb.setMax(Math.max(1, maxVal - minVal));
         sb.setProgress(Math.max(0, Math.min(maxVal - minVal, initialVal - minVal)));
-        sb.setProgressTintList(ColorStateList.valueOf(p.blue));
-        sb.setProgressBackgroundTintList(ColorStateList.valueOf(p.tertiary));
-        sb.setThumbTintList(ColorStateList.valueOf(resolveSliderThumbTintPure(p.dark, p.blue)));
-        sb.setPadding(p.px(hasIcon ? 41f : 4f), p.px(8f), p.px(4f), p.px(2f));
+        styleSlider(p, sb);
+        sb.setPadding(p.px(13f), p.px(8f), p.px(13f), p.px(4f));
         sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
             public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -559,8 +593,8 @@ public final class AppleHigUi {
                 return;
             }
             anim = ValueAnimator.ofFloat(progress, next ? 1f : 0f);
-            anim.setDuration(180L);
-            anim.setInterpolator(new DecelerateInterpolator());
+            anim.setDuration(360L);
+            anim.setInterpolator(SPRING);
             anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
                 @Override
                 public void onAnimationUpdate(ValueAnimator va) {
@@ -592,25 +626,22 @@ public final class AppleHigUi {
             float h = getHeight();
             if (w <= 0 || h <= 0) return;
 
-            int trackCol = BramsSoundUi.blendColor(progress, pal.switchOff, pal.green);
-            rect.set(0f, 0f, w, h);
-            paint.setStyle(Paint.Style.FILL);
-            paint.setColor(trackCol);
-            canvas.drawRoundRect(rect, h * 0.5f, h * 0.5f, paint);
-
-            float pad = 2f * pal.dp;
-            float thumbR = (h - pad * 2f) * 0.5f;
-            float cxMin = pad + thumbR;
-            float cxMax = w - pad - thumbR;
-            float cx = cxMin + (cxMax - cxMin) * progress;
+            float d = pal.dp;
+            float on = Math.max(0f, Math.min(1f, progress));
             float cy = h * 0.5f;
-
-            // Subtle Apple iOS thumb elevation shadow
-            paint.setColor(0x26000000);
-            canvas.drawCircle(cx, cy + pal.dp * 1.1f, thumbR, paint);
-
+            float r = 13f * d;
+            rect.set(d, cy - r, w - d, cy + r);
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(BramsSoundUi.blendColor(on, pal.dark ? 0xFF3A4554 : 0xFFB6C0CB, pal.coral));
+            canvas.drawRoundRect(rect, r, r, paint);
+            // The knob is a drop: long while it travels, round at rest. Its overshoot stays inside the track.
+            float pull = 1f + 0.35f * (float) Math.sin(Math.PI * on);
+            float knob = 10.5f * d;
+            float half = knob * pull;
+            float cx = Math.max(half + 3.5f * d, Math.min(w - half - 3.5f * d, r + d + (w - 2f * (r + d)) * progress));
+            rect.set(cx - half, cy - knob, cx + half, cy + knob);
             paint.setColor(0xFFFFFFFF);
-            canvas.drawCircle(cx, cy, thumbR, paint);
+            canvas.drawRoundRect(rect, knob, knob, paint);
         }
     }
 
@@ -626,7 +657,7 @@ public final class AppleHigUi {
         LinearLayout box = new LinearLayout(p.ctx);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        box.addView(label(p.ctx, title, 15f, p.label, 0));
+        box.addView(label(p.ctx, title, 15f, p.label, 1));
         if (note != null) {
             TextView sub = label(p.ctx, note, 12.5f, p.secondaryLabel, 0);
             sub.setPadding(0, p.px(2f), 0, 0);
@@ -640,40 +671,20 @@ public final class AppleHigUi {
 
     public static LinearLayout createSegmentedControl(
             final HigPalette p, final String[] labels, int initialIdx, final SegmentListener listener) {
-        final LinearLayout track = new LinearLayout(p.ctx);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setGravity(Gravity.CENTER_VERTICAL);
-        int pad = p.px(2.5f);
-        track.setPadding(pad, pad, pad, pad);
-
-        GradientDrawable trackBg = new GradientDrawable();
-        trackBg.setCornerRadius(p.dp * 9f);
-        trackBg.setColor(p.tertiary);
-        track.setBackground(trackBg);
-
         final int count = labels.length;
         final TextView[] items = new TextView[count];
         final int[] cur = {Math.max(0, Math.min(count - 1, initialIdx))};
+        final SegmentTrack track = new SegmentTrack(p, count, cur[0]);
 
         final Runnable paintSegs = new Runnable() {
             @Override
             public void run() {
                 for (int i = 0; i < count; i++) {
                     boolean sel = (i == cur[0]);
-                    if (sel) {
-                        GradientDrawable pill = new GradientDrawable();
-                        pill.setCornerRadius(p.dp * 7f);
-                        pill.setColor(p.segmentActive);
-                        pill.setStroke(Math.max(1, p.px(0.6f)), p.dark ? 0x28FFFFFF : 0x16000000);
-                        items[i].setBackground(pill);
-                        items[i].setTypeface(cachedTypeface(1));
-                        items[i].setTextColor(p.label);
-                    } else {
-                        items[i].setBackground(null);
-                        items[i].setTypeface(cachedTypeface(0));
-                        items[i].setTextColor(p.secondaryLabel);
-                    }
+                    items[i].setTypeface(cachedTypeface(sel ? 1 : 0));
+                    items[i].setTextColor(sel ? p.label : p.secondaryLabel);
                 }
+                track.slideTo(cur[0]);
             }
         };
 
@@ -682,7 +693,7 @@ public final class AppleHigUi {
             TextView tv = label(p.ctx, labels[i], 13f, p.label, 0);
             tv.setGravity(Gravity.CENTER);
             tv.setSingleLine(true);
-            tv.setPadding(p.px(6f), p.px(7f), p.px(6f), p.px(7f));
+            tv.setPadding(p.px(3f), p.px(11f), p.px(3f), p.px(11f));
             tv.setOnClickListener(new View.OnClickListener() {
                 @Override
                 public void onClick(View v) {
@@ -699,6 +710,312 @@ public final class AppleHigUi {
         }
         paintSegs.run();
         return track;
+    }
+
+    /** One glass channel; the filled drop slides to the chosen label. */
+    private static final class SegmentTrack extends LinearLayout {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final HigPalette p;
+        private final GBramsGlass.Pane drop;
+        private final int count;
+        private float pos;
+        private ValueAnimator anim;
+
+        SegmentTrack(HigPalette p, int count, int initial) {
+            super(p.ctx);
+            this.p = p;
+            this.drop = newDrop(p);
+            this.drop.setCallback(this);
+            this.count = Math.max(1, count);
+            this.pos = initial;
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setWillNotDraw(false);
+        }
+
+        void slideTo(int index) {
+            if (anim != null) anim.cancel();
+            if (pos == index) return;
+            if (!isAttachedToWindow()) {
+                pos = index;
+                invalidate();
+                return;
+            }
+            anim = ValueAnimator.ofFloat(pos, index);
+            anim.setDuration(380L);
+            anim.setInterpolator(SPRING);
+            anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator va) {
+                    pos = ((Float) va.getAnimatedValue()).floatValue();
+                    invalidate();
+                }
+            });
+            anim.start();
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (anim != null) anim.end();
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cell = getWidth() / (float) count;
+            float gap = p.dp * 3f;
+            float r = getHeight() * 0.5f;
+            rect.set(0f, 0f, getWidth(), getHeight());
+            paint.setColor(p.dark ? 0x40000000 : 0x1F2A3A4C);
+            canvas.drawRoundRect(rect, r, r, paint);
+            float at = Math.max(0f, Math.min(count - 1f, pos));
+            float pull = cell * 0.10f * (float) Math.sin(Math.PI * Math.abs(at - Math.round(at)));
+            rect.set(Math.max(gap, cell * at + gap - pull), gap, Math.min(getWidth() - gap, cell * (at + 1f) - gap + pull), getHeight() - gap);
+            drop.draw(canvas, rect, this);
+        }
+    }
+
+    // =========================================================================
+    // BACKDROP, SLIDER & DOCK
+    // =========================================================================
+
+    /** The clear drop that marks the current choice. */
+    private static GBramsGlass.Pane newDrop(HigPalette p) {
+        return new GBramsGlass.Pane(p, 99f, p.dark ? 0x1FFFFFFF : 0x99FFFFFF).bend(38f);
+    }
+
+    /** Fast start, small overshoot, soft landing. */
+    static final TimeInterpolator SPRING = new TimeInterpolator() {
+        @Override
+        public float getInterpolation(float t) {
+            float u = t - 1f;
+            return 1f + 2.4f * u * u * u + 1.4f * u * u;
+        }
+    };
+
+    private static void styleSlider(final HigPalette p, SeekBar sb) {
+        sb.setProgressDrawable(new SliderTrack(p, sb));
+        GradientDrawable thumb = new GradientDrawable();
+        thumb.setShape(GradientDrawable.OVAL);
+        thumb.setColor(0xFFFFFFFF);
+                thumb.setSize(p.px(22f), p.px(22f));
+        sb.setThumb(thumb);
+        sb.setThumbOffset(p.px(11f));
+        sb.setSplitTrack(false);
+        sb.setBackground(null);
+    }
+
+    /** Slider channel, filled up to the handle. */
+    private static final class SliderTrack extends Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF rect = new RectF();
+        private final HigPalette p;
+        private final SeekBar bar;
+
+        SliderTrack(HigPalette p, SeekBar bar) {
+            this.p = p;
+            this.bar = bar;
+        }
+
+        @Override
+        protected boolean onLevelChange(int level) {
+            invalidateSelf();
+            return true;
+        }
+
+        @Override
+        public void draw(Canvas canvas) {
+            Rect b = getBounds();
+            float half = p.dp * 3f;
+            float at = b.left + b.width() * (bar.getProgress() / (float) Math.max(1, bar.getMax()));
+            rect.set(b.left - half, b.exactCenterY() - half, b.right + half, b.exactCenterY() + half);
+            paint.setColor(p.dark ? 0xFF3A4554 : 0xFFB6C0CB);
+            canvas.drawRoundRect(rect, half, half, paint);
+            rect.right = at + half;
+            paint.setColor(p.coral);
+            canvas.drawRoundRect(rect, half, half, paint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {}
+
+        @Override
+        public void setColorFilter(ColorFilter cf) {}
+
+        @Override
+        public int getOpacity() {
+            return PixelFormat.TRANSLUCENT;
+        }
+    }
+
+    /** Glass tab bar; a lens glides to the current tab, stretches on the way and can be dragged. */
+    public static final class GlassDock extends LinearLayout {
+        /** Room around the bar for the swelling lens above it and the shadow below it. */
+        private static final float RISE_DP = 8f;
+        private static final float SIDE_DP = 10f;
+        private static final float BAR_DP = 62f;
+        private static final float DROP_DP = 10f;
+
+        private final GBramsGlass.Pane bar;
+        private final GBramsGlass.Pane drop;
+        private final RectF rect = new RectF();
+        private final HigPalette p;
+        private final SegmentListener listener;
+        private final VectorGlyphView[] icons;
+        private final TextView[] texts;
+        private final int slop;
+        private float pos;
+        private int lit = -1;
+        private int current;
+        private float downX;
+        private boolean dragging;
+        private ValueAnimator anim;
+
+        public GlassDock(HigPalette p, String[] names, String[] svgIcons, SegmentListener listener) {
+            super(p.ctx);
+            this.p = p;
+            this.listener = listener;
+            this.slop = ViewConfiguration.get(p.ctx).getScaledTouchSlop();
+            icons = new VectorGlyphView[names.length];
+            texts = new TextView[names.length];
+            setOrientation(HORIZONTAL);
+            setWillNotDraw(false);
+            bar = new GBramsGlass.Pane(p, 99f, p.tabBarBg).bend(52f);
+            bar.setCallback(this);
+            drop = newDrop(p);
+            drop.setCallback(this);
+            setPadding(p.px(SIDE_DP + 5f), 0, p.px(SIDE_DP + 5f), p.px(DROP_DP));
+            for (int i = 0; i < names.length; i++) {
+                final int idx = i;
+                LinearLayout item = new LinearLayout(p.ctx);
+                item.setOrientation(VERTICAL);
+                item.setGravity(Gravity.CENTER_HORIZONTAL);
+                item.setClipToPadding(false);
+                item.setClipChildren(false);
+                item.setPadding(0, p.px(RISE_DP + 12f), 0, 0);
+                item.setContentDescription(names[i]);
+                icons[i] = new VectorGlyphView(p.ctx, svgIcons[i], p.secondaryLabel);
+                item.addView(icons[i], new LayoutParams(p.px(22f), p.px(22f)));
+                texts[i] = label(p.ctx, names[i], 11f, p.secondaryLabel, 1);
+                texts[i].setSingleLine(true);
+                texts[i].setIncludeFontPadding(false);
+                texts[i].setPadding(0, p.px(6f), 0, 0);
+                item.addView(texts[i], new LayoutParams(WRAP, WRAP));
+                item.setOnClickListener(new OnClickListener() {
+                    @Override
+                    public void onClick(View v) {
+                        GlassDock.this.listener.onSelect(idx);
+                    }
+                });
+                addView(item, new LayoutParams(0, p.px(RISE_DP + BAR_DP), 1f));
+            }
+            moveLens(0f);
+        }
+
+        /** Moves the lens; the owner calls this for every tab change, whatever caused it. */
+        public void select(int index, boolean animate) {
+            current = index;
+            if (anim != null) anim.cancel();
+            if (!animate || !isAttachedToWindow()) {
+                moveLens(index);
+                return;
+            }
+            anim = ValueAnimator.ofFloat(pos, index);
+            anim.setDuration(440L);
+            anim.setInterpolator(SPRING);
+            anim.addUpdateListener(new ValueAnimator.AnimatorUpdateListener() {
+                @Override
+                public void onAnimationUpdate(ValueAnimator va) {
+                    moveLens(((Float) va.getAnimatedValue()).floatValue());
+                }
+            });
+            anim.start();
+        }
+
+        private void moveLens(float at) {
+            pos = at;
+            int nearest = Math.max(0, Math.min(texts.length - 1, Math.round(at)));
+            if (nearest != lit) {
+                lit = nearest;
+                for (int i = 0; i < texts.length; i++) {
+                    icons[i].setColor(i == lit ? p.label : p.secondaryLabel);
+                    texts[i].setTextColor(i == lit ? p.label : p.secondaryLabel);
+                    ((View) texts[i].getParent()).setSelected(i == lit);
+                }
+            }
+            invalidate();
+        }
+
+        private float cell() {
+            return (getWidth() - getPaddingLeft() - getPaddingRight()) / (float) texts.length;
+        }
+
+        /** True on the bar; the clear strip around them belongs to the list underneath. */
+        boolean owns(float x, float y) {
+            float side = SIDE_DP * p.dp;
+            float top = RISE_DP * p.dp;
+            return x >= side && x <= getWidth() - side && y >= top && y <= top + BAR_DP * p.dp;
+        }
+
+        @Override
+        public boolean dispatchTouchEvent(MotionEvent ev) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN && !owns(ev.getX(), ev.getY())) return false;
+            return super.dispatchTouchEvent(ev);
+        }
+
+        @Override
+        public boolean onInterceptTouchEvent(MotionEvent ev) {
+            if (ev.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                downX = ev.getX();
+                dragging = false;
+            } else if (ev.getActionMasked() == MotionEvent.ACTION_MOVE && Math.abs(ev.getX() - downX) > slop) {
+                dragging = true;
+                if (anim != null) anim.cancel();
+            }
+            return dragging;
+        }
+
+        @Override
+        public boolean onTouchEvent(MotionEvent ev) {
+            int act = ev.getActionMasked();
+            if (dragging && act == MotionEvent.ACTION_MOVE) {
+                float at = (ev.getX() - getPaddingLeft()) / Math.max(1f, cell()) - 0.5f;
+                moveLens(Math.max(0f, Math.min(texts.length - 1f, at)));
+            } else if (dragging && (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL)) {
+                dragging = false;
+                int target = act == MotionEvent.ACTION_UP ? Math.round(pos) : current;
+                if (target != current) listener.onSelect(target);
+                else select(current, true);
+            }
+            return true;
+        }
+
+        @Override
+        protected void onDetachedFromWindow() {
+            if (anim != null) anim.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            float cell = cell();
+            if (cell <= 0f) return;
+            float d = p.dp;
+            float top = RISE_DP * d;
+            rect.set(SIDE_DP * d, top, getWidth() - SIDE_DP * d, top + BAR_DP * d);
+            bar.draw(canvas, rect, this);
+
+            // Between two tabs the lens is longer and flatter, like a drop being pulled.
+            float pull = (float) Math.sin(Math.PI * Math.abs(pos - Math.round(pos)));
+            float swell = dragging ? 3f * d : 0f;
+            float x = getPaddingLeft() + cell * (pos + 0.5f);
+            float half = cell * (0.5f + 0.10f * pull) + swell * 0.5f;
+            float flat = 5f * d + 3f * d * pull - swell * 2f;
+            rect.set(Math.max(SIDE_DP * d + 2f * d, x - half), top + flat,
+                    Math.min(getWidth() - SIDE_DP * d - 2f * d, x + half), top + BAR_DP * d - flat);
+            drop.draw(canvas, rect, this);
+        }
     }
 
     // =========================================================================

@@ -127,6 +127,7 @@ public final class GBramsPowerController {
     public static void onApplicationCreate(Application app) {
         if (app == null) return;
         sAppContext = app;
+        GBramsCrashLog.install(app);
         try {
             GBramsToolsUi.syncVoiceRuntimeOnStartup(app);
         } catch (Throwable ignore) {}

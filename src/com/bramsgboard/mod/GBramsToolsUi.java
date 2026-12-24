@@ -1221,7 +1221,7 @@ public final class GBramsToolsUi {
         LinearLayout modeBox = new LinearLayout(ctx);
         modeBox.setOrientation(LinearLayout.VERTICAL);
         modeBox.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        TextView mTitle = AppleHigUi.label(ctx, "Cách bung từ gõ tắt", 15f, p.label, 0);
+        TextView mTitle = AppleHigUi.label(ctx, "Cách bung từ gõ tắt", 15f, p.label, 1);
         mTitle.setPadding(0, 0, 0, p.px(8f));
         modeBox.addView(mTitle);
         int curMode = getTextShortcutsMode(ctx);
@@ -1422,7 +1422,7 @@ public final class GBramsToolsUi {
         scEdit.requestFocus();
     }
 
-    private static EditText buildHigInput(Context ctx, AppleHigUi.HigPalette p, String hint) {
+    static EditText buildHigInput(Context ctx, AppleHigUi.HigPalette p, String hint) {
         EditText et = new EditText(ctx);
         et.setHint(hint);
         et.setHintTextColor(p.secondaryLabel);
@@ -1437,7 +1437,7 @@ public final class GBramsToolsUi {
         return et;
     }
 
-    private static TextView buildDialogButton(
+    static TextView buildDialogButton(
             Context ctx, AppleHigUi.HigPalette p, String text, int color, boolean filled) {
         TextView tv = AppleHigUi.label(ctx, text, 14.5f, filled ? 0xFFFFFFFF : color, 1);
         tv.setGravity(Gravity.CENTER);
@@ -2118,7 +2118,7 @@ public final class GBramsToolsUi {
         LinearLayout maxBox = new LinearLayout(ctx);
         maxBox.setOrientation(LinearLayout.VERTICAL);
         maxBox.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        TextView maxTitle = AppleHigUi.label(ctx, "Số mục gần nhất lưu lại (không tính mục ghim)", 15f, p.label, 0);
+        TextView maxTitle = AppleHigUi.label(ctx, "Số mục gần nhất lưu lại (không tính mục ghim)", 15f, p.label, 1);
         maxTitle.setPadding(0, 0, 0, p.px(8f));
         maxBox.addView(maxTitle);
         LinearLayout maxSeg = AppleHigUi.createSegmentedControl(
@@ -2190,7 +2190,7 @@ public final class GBramsToolsUi {
         LinearLayout colBox = new LinearLayout(ctx);
         colBox.setOrientation(LinearLayout.VERTICAL);
         colBox.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        TextView colTitle = AppleHigUi.label(ctx, "Bố cục hiển thị trong bàn phím", 15f, p.label, 0);
+        TextView colTitle = AppleHigUi.label(ctx, "Bố cục hiển thị trong bàn phím", 15f, p.label, 1);
         colTitle.setPadding(0, 0, 0, p.px(8f));
         colBox.addView(colTitle);
         LinearLayout colSeg = AppleHigUi.createSegmentedControl(
@@ -2869,7 +2869,7 @@ public final class GBramsToolsUi {
         LinearLayout modeBox = new LinearLayout(ctx);
         modeBox.setOrientation(LinearLayout.VERTICAL);
         modeBox.setPadding(p.px(16f), p.px(12f), p.px(14f), p.px(12f));
-        modeBox.addView(AppleHigUi.label(ctx, "Chế độ nhận diện giọng nói", 15f, p.label, 0));
+        modeBox.addView(AppleHigUi.label(ctx, "Chế độ nhận diện giọng nói", 15f, p.label, 1));
         int initMode = getVoiceDictationMode(ctx);
         final TextView modeDesc = AppleHigUi.label(
                 ctx, describeVoiceDictationMode(initMode), 12.5f, p.secondaryLabel, 0);
@@ -2966,6 +2966,8 @@ public final class GBramsToolsUi {
                 });
 
         AppleHigUi.mountInsetCard(p, host, card);
+
+        GBramsRamblerUi.populate(act, host);
     }
 
     // =========================================================================
@@ -3268,7 +3270,7 @@ public final class GBramsToolsUi {
         LinearLayout ohBox = new LinearLayout(ctx);
         ohBox.setOrientation(LinearLayout.VERTICAL);
         ohBox.setPadding(p.px(16f), p.px(12f), p.px(14f), p.px(12f));
-        ohBox.addView(AppleHigUi.label(ctx, "Thu gọn bàn phím về một bên", 15f, p.label, 0));
+        ohBox.addView(AppleHigUi.label(ctx, "Thu gọn bàn phím về một bên", 15f, p.label, 1));
         TextView ohSub = AppleHigUi.label(
                 ctx, "Giúp ngón cái vươn tới mọi phím dễ dàng trên màn hình lớn", 12.5f, p.secondaryLabel, 0);
         ohSub.setPadding(0, p.px(2f), 0, p.px(8f));

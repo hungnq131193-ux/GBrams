@@ -58,7 +58,7 @@ public final class BramsSoundUi {
         warnBox.setOrientation(LinearLayout.HORIZONTAL);
         warnBox.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable warnBg = new GradientDrawable();
-        warnBg.setCornerRadius(p.dp * 12f);
+        warnBg.setCornerRadius(p.dp * 18f);
         warnBg.setColor(p.dark ? 0x2EFF9F0A : 0x1FFF9500);
         warnBox.setBackground(warnBg);
         int wp = p.px(14f);
@@ -281,12 +281,12 @@ public final class BramsSoundUi {
             @Override
             public void run() {
                 int sel = BramsSound.profileIndex(BramsSound.currentProfile(act));
-                int unselBg = p.dark ? 0xFF2C2C2E : 0xFFF2F2F7;
+                int unselBg = (p.tertiary & 0x00FFFFFF) | 0x99000000;
                 int selBg = (p.blue & 0x00FFFFFF) | (p.dark ? 0x2E000000 : 0x16000000);
                 for (int i = 0; i < count; i++) {
                     boolean chosen = (i == sel);
                     GradientDrawable bg = new GradientDrawable();
-                    bg.setCornerRadius(dp * 10f);
+                    bg.setCornerRadius(dp * 16f);
                     bg.setColor(chosen ? selBg : unselBg);
                     if (chosen) {
                         bg.setStroke(Math.max(1, p.px(1.6f)), p.blue);

@@ -66,7 +66,7 @@ public final class BramsThemesUi {
         final AppleHigUi.HigPalette p = AppleHigUi.HigPalette.fromContext(ctx);
 
         final ScrollView scroll = new ScrollView(ctx);
-        scroll.setBackgroundColor(p.bg);
+        scroll.setBackground(new GBramsGlass.Backdrop(p));
         scroll.setFillViewport(true);
 
         LinearLayout outer = new LinearLayout(ctx);
@@ -729,10 +729,11 @@ public final class BramsThemesUi {
         liveCard.addView(previewClip, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         String caption = pinnedDock
-                ? ("Xem trước trực tiếp  ·  " + BramsThemes.summaryText(ctx))
+                ? ("Xem trước  ·  " + BramsThemes.summaryText(ctx))
                 : BramsThemes.summaryText(ctx);
         TextView liveMeta = AppleHigUi.label(ctx, caption, 11.5f, p.secondaryLabel, 0);
         liveMeta.setSingleLine(true);
+        liveMeta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         liveMeta.setGravity(Gravity.CENTER);
         liveMeta.setPadding(0, p.px(6), 0, p.px(1));
         liveCard.addView(liveMeta, new LinearLayout.LayoutParams(MATCH, WRAP));
@@ -740,9 +741,6 @@ public final class BramsThemesUi {
 
         if (pinnedDock) {
             outerWrap.addView(liveCard, new LinearLayout.LayoutParams(MATCH, WRAP));
-            View sep = new View(ctx);
-            sep.setBackgroundColor(p.separator);
-            host.addView(sep, new LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(p.dp * 0.55f))));
         } else {
             AppleHigUi.mountInsetCard(p, outerWrap, liveCard);
         }
@@ -783,7 +781,7 @@ public final class BramsThemesUi {
                 livePreview.invalidate();
                 if (metaRef[0] != null) {
                     metaRef[0].setText(isPinned
-                            ? ("Xem trước trực tiếp  ·  " + BramsThemes.summaryText(ctx))
+                            ? ("Xem trước  ·  " + BramsThemes.summaryText(ctx))
                             : BramsThemes.summaryText(ctx));
                 }
             }
@@ -806,7 +804,7 @@ public final class BramsThemesUi {
         LinearLayout modeBox = new LinearLayout(ctx);
         modeBox.setOrientation(LinearLayout.VERTICAL);
         modeBox.setPadding(p.px(16f), p.px(11f), p.px(14f), p.px(12f));
-        TextView modeTitle = AppleHigUi.label(ctx, "Chế độ sáng / tối", 15f, p.label, 0);
+        TextView modeTitle = AppleHigUi.label(ctx, "Chế độ sáng / tối", 15f, p.label, 1);
         modeTitle.setPadding(0, 0, 0, p.px(8f));
         modeBox.addView(modeTitle);
 
@@ -837,7 +835,7 @@ public final class BramsThemesUi {
         shapeBox.setOrientation(LinearLayout.VERTICAL);
         shapeBox.setPadding(0, p.px(10f), 0, p.px(11f));
 
-        TextView shapeTitle = AppleHigUi.label(ctx, "Dáng nắp phím (18 kiểu)", 15f, p.label, 0);
+        TextView shapeTitle = AppleHigUi.label(ctx, "Dáng nắp phím (18 kiểu)", 15f, p.label, 1);
         shapeTitle.setPadding(p.px(16f), 0, p.px(16f), p.px(8f));
         shapeBox.addView(shapeTitle);
 
@@ -856,12 +854,7 @@ public final class BramsThemesUi {
             public void run() {
                 for (int i = 0; i < shapeCount; i++) {
                     boolean sel = BramsThemeCatalog.SHAPE_IDS[i].equals(selectedShape[0]);
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setCornerRadius(dp * 16f);
-                    bg.setColor(sel ? p.blue : p.tertiary);
-                    shapeBtns[i].setBackground(bg);
-                    shapeBtns[i].setTextColor(sel ? 0xFFFFFFFF : p.label);
-                    shapeBtns[i].setTypeface(AppleHigUi.cachedTypeface(sel ? 1 : 0));
+                    AppleHigUi.paintChip(p, shapeBtns[i], sel);
                 }
             }
         };
@@ -949,7 +942,7 @@ public final class BramsThemesUi {
         searchPill.setOrientation(LinearLayout.HORIZONTAL);
         searchPill.setGravity(Gravity.CENTER_VERTICAL);
         GradientDrawable spBg = new GradientDrawable();
-        spBg.setCornerRadius(dp * 10f);
+        spBg.setCornerRadius(dp * 16f);
         spBg.setColor(p.tertiary);
         searchPill.setBackground(spBg);
         searchPill.setPadding(p.px(10f), p.px(2f), p.px(8f), p.px(2f));
@@ -1141,12 +1134,7 @@ public final class BramsThemesUi {
             public void run() {
                 for (int i = 0; i < totalColls; i++) {
                     boolean sel = chipIds[i].equals(selectedColl[0]);
-                    GradientDrawable bg = new GradientDrawable();
-                    bg.setCornerRadius(dp * 15f);
-                    bg.setColor(sel ? p.blue : p.tertiary);
-                    chipViews[i].setBackground(bg);
-                    chipViews[i].setTextColor(sel ? 0xFFFFFFFF : p.label);
-                    chipViews[i].setTypeface(AppleHigUi.cachedTypeface(sel ? 1 : 0));
+                    AppleHigUi.paintChip(p, chipViews[i], sel);
                 }
             }
         };
@@ -1217,7 +1205,7 @@ public final class BramsThemesUi {
                 livePreview.wakeUp();
                 if (metaRef[0] != null) {
                     metaRef[0].setText(isPinned
-                            ? ("Xem trước trực tiếp  ·  " + BramsThemes.summaryText(ctx))
+                            ? ("Xem trước  ·  " + BramsThemes.summaryText(ctx))
                             : BramsThemes.summaryText(ctx));
                 }
                 updateBorders.run();
@@ -1247,7 +1235,7 @@ public final class BramsThemesUi {
                 preview.invalidate();
                 if (metaRef[0] != null) {
                     metaRef[0].setText(isPinned
-                            ? ("Xem trước trực tiếp  ·  " + BramsThemes.summaryText(ctx))
+                            ? ("Xem trước  ·  " + BramsThemes.summaryText(ctx))
                             : BramsThemes.summaryText(ctx));
                 }
             }
@@ -1480,9 +1468,7 @@ public final class BramsThemesUi {
 
         void bindSelected(AppleHigUi.HigPalette p, String activeId) {
             boolean sel = themeId.equals(activeId);
-            GradientDrawable gd = new GradientDrawable();
-            gd.setCornerRadius(p.dp * 12f);
-            gd.setColor(p.card);
+            GradientDrawable gd = AppleHigUi.surface(p, p.cardGlass, 20f);
             if (sel) {
                 gd.setStroke(Math.max(2, p.px(2f)), p.blue);
             }
@@ -1528,7 +1514,7 @@ public final class BramsThemesUi {
         FrameLayout checkCircle = new FrameLayout(ctx);
         GradientDrawable cbg = new GradientDrawable();
         cbg.setShape(GradientDrawable.OVAL);
-        cbg.setColor(p.blue);
+        cbg.setColor(p.fill);
         checkCircle.setBackground(cbg);
         AppleHigUi.VectorGlyphView chk = new AppleHigUi.VectorGlyphView(ctx, AppleHigUi.ICON_CHECK, 0xFFFFFFFF);
         checkCircle.addView(chk, new FrameLayout.LayoutParams(p.px(11f), p.px(11f), Gravity.CENTER));

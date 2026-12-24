@@ -933,7 +933,7 @@ public final class GBramsUpdater {
         notesScroll.setScrollbarFadingEnabled(false);
         GradientDrawable notesBg = new GradientDrawable();
         notesBg.setCornerRadius(p.dp * 12f);
-        notesBg.setColor(p.dark ? 0xFF2C2C30 : 0xFFF2F2F7);
+        notesBg.setColor(p.tertiary);
         notesScroll.setBackground(notesBg);
         TextView notesTv = popupLabel(act, notesText, 13.5f, fontScale, p.label, 0, true);
         notesTv.setLineSpacing(p.px(2.5f), 1.0f);
@@ -955,7 +955,7 @@ public final class GBramsUpdater {
         final View barFill = new View(act);
         GradientDrawable fillBg = new GradientDrawable();
         fillBg.setCornerRadius(p.dp * 4f);
-        fillBg.setColor(p.blue);
+        fillBg.setColor(p.fill);
         barFill.setBackground(fillBg);
         barTrack.addView(barFill, new FrameLayout.LayoutParams(0, p.px(6f)));
         progWrap.addView(barTrack, new LinearLayout.LayoutParams(AppleHigUi.MATCH, p.px(6f)));
@@ -990,7 +990,7 @@ public final class GBramsUpdater {
         updateBtn.setPadding(p.px(12f), p.px(11f), p.px(12f), p.px(11f));
         final GradientDrawable updBg = new GradientDrawable();
         updBg.setCornerRadius(p.dp * 12f);
-        updBg.setColor(p.blue);
+        updBg.setColor(p.fill);
         updateBtn.setBackground(updBg);
 
         final boolean[] downloading = {false};
@@ -1187,7 +1187,7 @@ public final class GBramsUpdater {
         ok.setPadding(p.px(12f), p.px(10f), p.px(12f), p.px(10f));
         GradientDrawable okBg = new GradientDrawable();
         okBg.setCornerRadius(p.dp * 12f);
-        okBg.setColor(p.blue);
+        okBg.setColor(p.fill);
         ok.setBackground(okBg);
         ok.setOnClickListener(new View.OnClickListener() {
             @Override

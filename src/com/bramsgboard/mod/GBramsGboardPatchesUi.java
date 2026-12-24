@@ -541,14 +541,14 @@ public final class GBramsGboardPatchesUi {
         row.setPadding(p.px(16f), p.px(subtitle != null ? 10f : 11f), p.px(14f), p.px(subtitle != null ? 10f : 11f));
 
         View badge = AppleHigUi.createSquircleBadge(p, badgeColor, iconPath);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(AppleHigUi.BADGE_DP), p.px(AppleHigUi.BADGE_DP));
         blp.rightMargin = p.px(12f);
         row.addView(badge, blp);
 
         LinearLayout textCol = new LinearLayout(p.ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
         textCol.setMinimumWidth(p.px(116f));
-        textCol.addView(AppleHigUi.label(p.ctx, title, 16f, p.label, 0));
+        textCol.addView(AppleHigUi.label(p.ctx, title, 16f, p.label, 1));
         if (subtitle != null && !subtitle.isEmpty()) {
             TextView sub = AppleHigUi.label(p.ctx, subtitle, 12.5f, p.secondaryLabel, 0);
             sub.setPadding(0, p.px(2f), p.px(6f), 0);
@@ -620,7 +620,7 @@ public final class GBramsGboardPatchesUi {
 
         LinearLayout col = new LinearLayout(p.ctx);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(AppleHigUi.label(p.ctx, labelText, 16f, p.label, 0));
+        col.addView(AppleHigUi.label(p.ctx, labelText, 16f, p.label, 1));
         row.addView(col, new LinearLayout.LayoutParams(0, WRAP, 1f));
 
         if (selected) {
@@ -701,7 +701,7 @@ public final class GBramsGboardPatchesUi {
 
         LinearLayout textCol = new LinearLayout(p.ctx);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.addView(AppleHigUi.label(p.ctx, footerTabLabel(tabId), 16f, p.label, 0));
+        textCol.addView(AppleHigUi.label(p.ctx, footerTabLabel(tabId), 16f, p.label, 1));
         textCol.addView(AppleHigUi.label(p.ctx, tabId, 11.5f, p.tertiaryLabel, 0));
         row.addView(textCol, new LinearLayout.LayoutParams(0, WRAP, 1f));
 

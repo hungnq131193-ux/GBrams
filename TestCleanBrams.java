@@ -181,20 +181,13 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.3".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.3, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.4".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.4, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
-        if (lightHig.bg != 0xFFF2F2F7 || lightHig.card != 0xFFFFFFFF || lightHig.blue != 0xFF007AFF || lightHig.green != 0xFF34C759) {
-            throw new AssertionError("Light palette violates Apple HIG semantic colors!");
-        }
-        if (darkHig.bg != 0xFF000000 || darkHig.card != 0xFF1C1C1E || darkHig.blue != 0xFF0A84FF || darkHig.green != 0xFF30D158) {
-            throw new AssertionError("Dark palette violates Apple HIG OLED semantic colors!");
-        }
-        if (AppleHigUi.separatorInsetDp(true) != 54 || AppleHigUi.separatorInsetDp(false) != 16) {
-            throw new AssertionError("Apple HIG separator inset must be 54dp with icon badge and 16dp without!");
-        }
+        checkSettingsReadable(lightHig);
+        checkSettingsReadable(darkHig);
         if (AppleHigUi.TAB_IDS.length != 4
                 || !"themes".equals(AppleHigUi.TAB_IDS[0])
                 || !"sound".equals(AppleHigUi.TAB_IDS[1])
@@ -760,8 +753,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.3".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.3', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.4".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.4', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -6257,10 +6250,6 @@ public final class TestCleanBrams {
                     || GBramsToolsUi.resolveClipboardMaxCountIndexPure("100", 100) != 3) {
                 throw new AssertionError("Clipboard recent cap must default to 10 with {10, 20, 30, 50} options and zero unlimited!");
             }
-            if (AppleHigUi.resolveSliderThumbTintPure(false, AppleHigUi.IOS_BLUE) != AppleHigUi.IOS_BLUE
-                    || AppleHigUi.resolveSliderThumbTintPure(true, AppleHigUi.IOS_BLUE) != 0xFFFFFFFF) {
-                throw new AssertionError("AppleHigUi.resolveSliderThumbTintPure must use visible accent blue in Light Mode!");
-            }
         }
 
         // 58b. v1.3.3 Email & Personal Identity Recognition (Zero False Positives, Full Keystroke Typing, Prefix/Context Auto-Complete):
@@ -7064,7 +7053,102 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.4.2: One-handed key geometry verified!");
         testV143();
         System.out.println("PASS TestCleanBrams v1.4.3: LED frames stop on the emoji panel verified!");
-        System.out.println("PASS TestCleanBrams v1.4.3: All verification suites passed 100%!");
+        testV144();
+        System.out.println("PASS TestCleanBrams v1.4.4: Rambler flags, style, shortcuts, voice send, translation & wave verified!");
+        System.out.println("PASS TestCleanBrams v1.4.4: All verification suites passed 100%!");
+    }
+
+    private static void check(boolean ok, String what) {
+        if (!ok) throw new AssertionError("v1.4.4 " + what);
+    }
+
+    /** Rambler helpers that decide what is written, sent or shared. */
+    private static void testV144() {
+        // Flags: only switched on, never off, and untouched until preferences are readable.
+        check(GBramsRambler.applyMask(1, 1, Boolean.FALSE) == Boolean.TRUE, "flag on");
+        check(GBramsRambler.applyMask(1, 2, Boolean.TRUE) == Boolean.TRUE, "stock true kept");
+        check(GBramsRambler.applyMask(1, -1, Boolean.FALSE) == Boolean.FALSE, "prefs not ready");
+        Object other = Long.valueOf(3);
+        check(GBramsRambler.overrideFlag("agentic_dictation_enable_auto_parallel_retry", other) == other, "non-boolean flag");
+        check(GBramsRambler.overrideFlag("something_else", Boolean.FALSE) == Boolean.FALSE, "unrelated flag");
+        check(!GBramsRambler.defaultOf(GBramsRambler.KEY_VOICE_SEND) && !GBramsRambler.defaultOf(GBramsRambler.KEY_APP_CONTEXT)
+                && !GBramsRambler.defaultOf(GBramsRamblerTranslate.KEY_ON) && GBramsRambler.defaultOf(GBramsRambler.KEY_RETRY), "defaults");
+
+        // Writing tools: rewrite only when the old text is still there, also when one text contains the other.
+        GBramsWritingTools.Field was = new GBramsWritingTools.Field("a moi toi moi", 13, 13, 0);
+        check(GBramsWritingTools.judge(was, was, "mới") == GBramsWritingTools.WRITE, "edit dropped");
+        check(GBramsWritingTools.judge(was, new GBramsWritingTools.Field("a mới toi moi", 5, 5, 0), "mới") == GBramsWritingTools.DONE, "edit landed");
+        check(GBramsWritingTools.judge(was, was, "a moi toi moi ") == GBramsWritingTools.DONE, "nothing to change");
+        check(GBramsWritingTools.judge(was, null, "mới") == GBramsWritingTools.COPY, "field hidden");
+        check(java.util.Arrays.equals(GBramsWritingTools.rangeOf(was, "moi "), new int[]{10, 13}), "match nearest the cursor");
+        check(java.util.Arrays.equals(GBramsWritingTools.rangeOf(new GBramsWritingTools.Field("a b c", 2, 3, 0), "zz"), new int[]{2, 3}), "falls back to the selection");
+        check(java.util.Arrays.equals(GBramsWritingTools.rangeOf(new GBramsWritingTools.Field("a\nb", 0, 0, 0), "a b"), new int[]{0, 3}), "line breaks differ");
+        check(GBramsWritingTools.rangeOf(was, "zz") == null, "unknown target is left alone");
+        String stack = GBramsCrashLog.stackOf(new IllegalStateException("secret text", new RuntimeException("x")));
+        check(stack.contains("IllegalStateException") && stack.contains("Caused by") && !stack.contains("secret"), "error log keeps no typed text");
+        check(GBramsCrashLog.append(new String(new char[GBramsCrashLog.MAX_CHARS]), "new").startsWith("new\n")
+                && GBramsCrashLog.append(new String(new char[GBramsCrashLog.MAX_CHARS]), "new").length() == GBramsCrashLog.MAX_CHARS, "error log is capped, newest first");
+
+        // Translation: every address is read by the same parser, and each failure says its own reason.
+        check("Please wait!".equals(GBramsSuggestionBar.parseGtxTranslateResponse("[[\"Please wait!\",\"vi\"]]")), "short reply");
+        check(GBramsSuggestionBar.translateFailReason(429).contains("giới hạn")
+                && GBramsSuggestionBar.translateFailReason(GBramsSuggestionBar.TR_OFFLINE).contains("không có mạng")
+                && GBramsSuggestionBar.translateFailReason(500).contains("500"), "failure reason");
+
+        // Send command must stand alone at the end.
+        check("Tôi tới rồi.".equals(GBramsRambler.stripSendCommand("Tôi tới rồi. Gửi đi.")), "send");
+        check("Ok".equals(GBramsRambler.stripSendCommand("Ok, gửi tin nhắn")), "send after comma");
+        check("".equals(GBramsRambler.stripSendCommand("Gửi đi")), "send only");
+        check(GBramsRambler.stripSendCommand("Hàng đã gửi đi.") == null, "normal sentence");
+        check(GBramsRambler.stripSendCommand("Gửi đi rồi nhé") == null, "command in the middle");
+        check(GBramsRambler.canSend(4 | 0x40000000) && !GBramsRambler.canSend(6) && !GBramsRambler.canSend(1), "action");
+
+        // Shortcuts: whole tokens, punctuation kept, existing text untouched.
+        GBramsRambler.Lookup l = new GBramsRambler.Lookup() {
+            @Override public String find(String t) { return "dc".equals(t) ? "được" : null; }
+        };
+        check("Vậy được, nhé dcx".equals(GBramsRambler.expandShortcuts("Vậy dc, nhé dcx", null, l)), "expand");
+        check("dc  rồi\ndc".equals(GBramsRambler.expandShortcuts("dc  rồi\ndc", "dc", l)), "keep existing");
+
+        // Personal words: nothing that looks like a number, address or sentence leaves the phone.
+        check(GBramsRambler.isNameLike("Công ty Hoàng Long"), "name");
+        check(!GBramsRambler.isNameLike("STK 0123456"), "digits");
+        check(!GBramsRambler.isNameLike("a@b.vn") && !GBramsRambler.isNameLike("được") && !GBramsRambler.isNameLike(null), "not a name");
+        check(GBramsRambler.isPrivateField(0x81, 0) && GBramsRambler.isPrivateField(1, 0x01000000)
+                && !GBramsRambler.isPrivateField(1, 0), "private field");
+        java.util.LinkedHashSet<String> words = new java.util.LinkedHashSet<String>();
+        GBramsRambler.parseWords("Hà An, ,Kubernetes\nHà An", words);
+        check(words.size() == 2, "word list");
+        String ins = GBramsRambler.buildInstruction("Gốc", "Ngắn gọn", words);
+        check(ins.startsWith("Gốc\n") && ins.contains("Ngắn gọn") && ins.endsWith("Hà An, Kubernetes"), "instruction");
+        check(GBramsRambler.buildInstruction("", null, null).isEmpty(), "empty instruction");
+        for (int i = 0; i < 900; i++) words.add("Từ" + i);
+        check(GBramsRambler.buildInstruction("", "", words).length() < 1700, "instruction cap");
+
+        // Translation only takes the new speech; an edit of existing text is not translated.
+        check("Mai gặp".equals(GBramsRambler.newSpeech("Mai gặp ", "x", "", true)), "insert only");
+        check("Mai gặp".equals(GBramsRambler.newSpeech("Hello. Mai gặp", "Hello", "", false)), "merged tail");
+        check("Mai gặp".equals(GBramsRambler.newSpeech("Hello. Mai gặp bye", "Hello. ", " bye", false)), "merged middle");
+        check("".equals(GBramsRambler.newSpeech("Hẹn thứ sáu", "Hẹn thứ ba", "", false)), "edit");
+        check(GBramsRamblerTranslate.trailingAfter("a. Mai gặp ", "Mai gặp") == 1
+                && GBramsRamblerTranslate.trailingAfter("Mai gặp", "Mai gặp") == 0
+                && GBramsRamblerTranslate.trailingAfter("Mai gặp x", "Mai gặp") == -1
+                && GBramsRamblerTranslate.trailingAfter("", "Mai") == -1
+                && GBramsRamblerTranslate.trailingAfter(null, "Mai") == -1, "still before cursor");
+        check("See you".equals(GBramsRamblerTranslate.compose("Mai gặp", "See you", false))
+                && "Mai gặp\nSee you".equals(GBramsRamblerTranslate.compose("Mai gặp", "See you", true))
+                && "OK".equals(GBramsRamblerTranslate.compose("OK", "ok", true)), "compose");
+        check(GBramsRamblerTranslate.LANG_CODES.length == GBramsRamblerTranslate.LANG_NAMES.length, "languages");
+
+        for (int i = 0; i < 40; i++) {
+            float quiet = GBramsRamblerWave.columnHeight(i, 40, 1.7f, 0f);
+            float loud = GBramsRamblerWave.columnHeight(i, 40, 1.7f, 1f);
+            check(quiet >= 0f && loud <= 1.0001f && loud > quiet, "wave height " + i);
+        }
+        check(!Float.isNaN(GBramsRamblerWave.columnHeight(0, 1, 0f, 1f)), "single column");
+        // Themes keep the background whose draw() is hooked; the class must be the one we patch.
+        check(GBramsRamblerWave.isWaveClass("fkl") && !GBramsRamblerWave.isWaveClass("fkm")
+                && !GBramsRamblerWave.isWave(null) && new File("smali_patches/c2/fkl.smali").isFile(), "wave background kept");
     }
 
     /** Animated LED modes run while keys are on screen and go to sleep on the emoji / clipboard panels. */
@@ -7446,5 +7530,43 @@ public final class TestCleanBrams {
                 throw new RuntimeException(ioe);
             }
         }
+    }
+
+    /** Glass must stay readable over every colour of the backdrop: 4.5:1 for text, 3:1 for icons and large text. */
+    private static void checkSettingsReadable(AppleHigUi.HigPalette p) {
+        for (int px : GBramsGlassArt.paint(108, 234, p.dark)) {
+            int card = over(p.cardGlass, px);
+            int drop = over(p.dark ? 0x1FFFFFFF : 0x99FFFFFF, px);
+            if (contrast(p.label, card) < 7 || contrast(p.secondaryLabel, card) < 4.5 || contrast(p.blue, card) < 4.5
+                    || contrast(p.label, px) < 4.5 || contrast(p.secondaryLabel, px) < 4.5
+                    || contrast(p.label, drop) < 4.5 || contrast(p.secondaryLabel, over(p.tabBarBg, px)) < 4.5) {
+                throw new AssertionError("Settings text is hard to read, dark=" + p.dark + " over=" + Integer.toHexString(px));
+            }
+        }
+        if (contrast(0xFFFFFFFF, p.fill) < 4.5 || contrast(p.secondaryLabel, p.tertiary) < 4.5) {
+            throw new AssertionError("Settings controls are hard to read, dark=" + p.dark);
+        }
+    }
+
+    private static int over(int top, int base) {
+        int a = top >>> 24;
+        int out = 0xFF;
+        for (int sh = 16; sh >= 0; sh -= 8) out = out << 8 | (((top >> sh & 255) * a + (base >> sh & 255) * (255 - a)) / 255);
+        return out;
+    }
+
+    private static double contrast(int a, int b) {
+        double x = luminance(a) + 0.05;
+        double y = luminance(b) + 0.05;
+        return x > y ? x / y : y / x;
+    }
+
+    private static double luminance(int c) {
+        double[] v = new double[3];
+        for (int i = 0; i < 3; i++) {
+            double u = (c >> (16 - 8 * i) & 255) / 255.0;
+            v[i] = u <= 0.03928 ? u / 12.92 : Math.pow((u + 0.055) / 1.055, 2.4);
+        }
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
     }
 }

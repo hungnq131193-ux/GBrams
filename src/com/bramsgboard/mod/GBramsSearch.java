@@ -1077,6 +1077,34 @@ public final class GBramsSearch {
                 gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
 
         list.add(new SearchItem(
+                "rambler_translate", AppleHigUi.IOS_BLUE, AppleHigUi.ICON_GLOBE,
+                "Dịch câu vừa nói (AI Rambler)",
+                "Bàn phím › Ngôn ngữ & Nhập liệu › Nhập liệu bằng giọng nói",
+                "dich khi noi dich giong noi noi tieng viet ra tieng anh voice translate song ngu rambler",
+                null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
+
+        list.add(new SearchItem(
+                "rambler_style", AppleHigUi.IOS_PURPLE, AppleHigUi.ICON_FONT,
+                "Phong cách viết & Từ riêng (AI Rambler)",
+                "Bàn phím › Ngôn ngữ & Nhập liệu › Nhập liệu bằng giọng nói",
+                "phong cach viet theo ung dung tu dien ca nhan ten rieng rambler tu can viet dung",
+                null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
+
+        list.add(new SearchItem(
+                "rambler_options", AppleHigUi.IOS_GREEN, AppleHigUi.ICON_MIC,
+                "Thử lại, sửa đoạn chọn, nói để gửi (AI Rambler)",
+                "Bàn phím › Ngôn ngữ & Nhập liệu › Nhập liệu bằng giọng nói",
+                "tu thu lai mang yeu dung som sua doan dang chon ngu canh ung dung go tat sau khi noi gui di gui tin bang giong noi rambler",
+                null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
+
+        list.add(new SearchItem(
+                "rambler_wave", AppleHigUi.IOS_TEAL, AppleHigUi.ICON_SPARKLE,
+                "Sóng âm khi nói (AI Rambler)",
+                "Bàn phím › Ngôn ngữ & Nhập liệu › Nhập liệu bằng giọng nói",
+                "song am rambler cot song cham hieu ung giong noi mau song",
+                null, null, gboardHeaderNav(GBramsEnginePrefs.HEADER_VOICE)));
+
+        list.add(new SearchItem(
                 "emoji_gif", AppleHigUi.IOS_YELLOW, AppleHigUi.ICON_SMILE,
                 "Emoji, Nhãn dán & GIF",
                 "Bàn phím › Ngôn ngữ & Nhập liệu",
@@ -1100,6 +1128,18 @@ public final class GBramsSearch {
                     @Override public void open(BramsSettingsActivity act) {
                         act.exitSearchMode();
                         GBramsEnginePrefs.openAdvancedExtensions(act);
+                    }
+                }));
+
+        list.add(new SearchItem(
+                "crash_log", AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_CLIPBOARD,
+                "Nhật ký lỗi",
+                "Bàn phím › Hệ thống & Quyền riêng tư",
+                "nhat ky loi bao loi crash dung dot ngot tat vang app",
+                null, null,
+                new NavAction() {
+                    @Override public void open(BramsSettingsActivity act) {
+                        GBramsCrashLog.share(act);
                     }
                 }));
 
@@ -1270,13 +1310,13 @@ public final class GBramsSearch {
         AppleHigUi.applyRowRipple(act, row, p);
 
         FrameLayout badge = AppleHigUi.createSquircleBadge(p, item.badgeColor, item.iconPath);
-        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(AppleHigUi.BADGE_DP), p.px(AppleHigUi.BADGE_DP));
         blp.rightMargin = p.px(12f);
         row.addView(badge, blp);
 
         LinearLayout textCol = new LinearLayout(act);
         textCol.setOrientation(LinearLayout.VERTICAL);
-        textCol.addView(AppleHigUi.label(act, item.title, 16f, p.label, 0));
+        textCol.addView(AppleHigUi.label(act, item.title, 16f, p.label, 1));
         if (item.breadcrumb != null && !item.breadcrumb.isEmpty()) {
             TextView sub = AppleHigUi.label(act, item.breadcrumb, 12.5f, p.secondaryLabel, 0);
             sub.setPadding(0, p.px(2f), p.px(8f), 0);

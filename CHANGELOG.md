@@ -1,3 +1,18 @@
+## 1.4.4
+- **AI Rambler: dịch câu vừa nói**: nói tiếng Việt, ô nhập nhận tiếng Anh hoặc 14 thứ tiếng khác. Chọn chung cho mọi ứng dụng hoặc riêng từng ứng dụng, có thể giữ cả bản gốc, chạm `Bản gốc` để trả lại. Mặc định tắt.
+- **AI Rambler nghe chắc hơn**: tự thử lại khi mạng yếu, giữ câu khi bấm dừng sớm, sửa đoạn chữ đang bôi đen bằng giọng nói, hiểu ứng dụng đang mở (mặc định tắt). Mỗi mục có công tắc riêng.
+- **Phong cách viết và từ riêng**: đặt phong cách chung hoặc theo ứng dụng; Rambler viết đúng tên riêng lấy từ Gõ tắt và danh sách `Từ cần viết đúng`.
+- **Bung gõ tắt sau khi nói**, và **nói "gửi đi" để gửi tin** (mặc định tắt).
+- **Sóng âm mới khi nói**: `Cột` · `Chấm` · `Sóng` với 4 màu, hoặc giữ dải sáng gốc (cần Android 13 trở lên). Hiện đúng trên cả 4 giao diện; trước đây Brams xoá mất dải sáng này.
+- Tất cả nằm trong Cài đặt GBrams › Bàn phím › Nhập liệu bằng giọng nói, chỉ có tác dụng ở chế độ AI Rambler.
+- **Giao diện cài đặt hoàn toàn mới, kiểu kính lỏng**: thẻ, thanh tab, nút và ô chọn là thấu kính trong suốt trên nền dải lụa gấp nếp sắc cạnh; nền cong gập ở mép, phóng nhẹ trong lòng kính và chảy theo khi cuộn. Sau chữ nền hơi nhoè để dễ đọc. Một màu nhấn cam, biểu tượng nét mảnh, chữ theo phông của máy. Máy dưới Android 13 dùng kính phẳng.
+- **Dịch bền hơn** (AI Rambler và bảng nhớ tạm): có 3 địa chỉ máy chủ, địa chỉ này lỗi hay bị giới hạn thì tự chuyển sang địa chỉ khác. Nếu vẫn không được, thông báo nói rõ lý do.
+- **Công cụ viết: hết tắt ứng dụng khi bấm `Dùng văn bản này`**: giao diện bàn phím đã xoá mất nền của thẻ kết quả mà Gboard cần khi chạm. Nay nền thẻ được giữ nguyên; GBrams tự ghi chữ thẳng vào ô nhập rồi kiểm tra lại, không ghi được thì chép sẵn kết quả kèm thông báo.
+- **Kéo, vuốt trong cài đặt**: phần trong suốt quanh thanh tab không còn chặn chạm và cuộn; trang không còn bị kẹt lệch hoặc mờ khi thao tác vuốt bị ngắt giữa chừng; trang nào gặp lỗi khi mở thì báo lỗi thay vì tắt ứng dụng.
+- **Gõ phím**: khi có lỗi giữa lúc ghi chữ, ô nhập không còn bị đứng và phím không bị ghi hai lần.
+- **Nhật ký lỗi** (Bàn phím › Hệ thống & Quyền riêng tư): giữ nguyên nhân các lần bị tắt đột ngột trên máy để bạn tự gửi khi cần, không chứa chữ đã gõ.
+- **Gọn mã**: dịch bảng nhớ tạm và dịch giọng nói dùng chung một bộ gọi, nên đoạn chép dài cũng dịch được; sóng âm không tạo đối tượng tạm ở mỗi khung hình và không chạy khi không nói; nền của trang cài đặt chỉ tính một lần rồi dùng lại; mã vẽ giao diện cũ đã được bỏ.
+
 ## 1.4.3
 - **Ẩn hàng "Ghép biểu tượng cảm xúc" ở đầu bảng Emoji**:
   - Đây là hàng nhãn dán ghép từ 2 emoji của Gboard, chỉ hiện trong ứng dụng nhận ảnh từ bàn phím (thường là ứng dụng nhắn tin). Nay tắt sẵn, bảng Emoji mở ra là thấy ngay emoji gần đây.

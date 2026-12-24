@@ -66,6 +66,7 @@ public final class GBramsSuggestionBar {
     private static final int MODE_NONE = 0;
     private static final int MODE_CALC = 2;
     private static final int MODE_TRANSLATE = 3;
+    private static final int MODE_VOICE_UNDO = 4;
 
     private static volatile Handler sMainHandler;
 
@@ -117,12 +118,12 @@ public final class GBramsSuggestionBar {
     private static volatile int sTranslateReqSeq;
     private static volatile long sTranslateShownUptimeMs;
     private static volatile int sTranslateInitialSelStart = -1;
-    private static final Map<String, String> TRANSLATE_CACHE = new LinkedHashMap<String, String>(32, 0.75f, true) {
+    private static final Map<String, String> TRANSLATE_CACHE = java.util.Collections.synchronizedMap(new LinkedHashMap<String, String>(32, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, String> eldest) {
             return size() > 32;
         }
-    };
+    });
 
     private static final Set<String> VI_UNACCENTED_STOPWORDS = new HashSet<String>(Arrays.asList(
             "khong", "duoc", "nhung", "minh", "nguoi", "trong", "viec", "dang", "chua",
@@ -819,6 +820,7 @@ public final class GBramsSuggestionBar {
                     sPendingClipSourceText = null;
                     hideBarIfMode(MODE_TRANSLATE);
                 }
+                GBramsRamblerTranslate.onSelectionChanged();
                 if (newSelStart != newSelEnd) {
                     sActiveMathCandidate = null;
                     if (sActiveMode == MODE_CALC) hideBarIfMode(MODE_CALC);
@@ -834,6 +836,7 @@ public final class GBramsSuggestionBar {
             @Override
             public void run() {
                 sActiveMathCandidate = null;
+                GBramsRamblerTranslate.clearUndo();
                 detachOverlayBar();
             }
         });
@@ -1250,6 +1253,10 @@ public final class GBramsSuggestionBar {
         i++;
 
         StringBuilder out = new StringBuilder();
+        if (i < n && json.charAt(i) == '"') { // short form: [["translation","source language"]]
+            readJsonStringLiteral(json, i + 1, out);
+            return out.toString().trim();
+        }
         while (i < n) {
             while (i < n && Character.isWhitespace(json.charAt(i))) i++;
             if (i >= n || json.charAt(i) == ']') break;
@@ -1323,6 +1330,100 @@ public final class GBramsSuggestionBar {
         return pos;
     }
 
+    /** Blocking; call from a worker thread. Returns "" on any failure. Shared by clipboard and voice translation. */
+    static String fetchTranslation(String dstLang, String srcText) {
+        String key = dstLang + "|" + srcText;
+        String cached = TRANSLATE_CACHE.get(key);
+        if (cached != null && !cached.isEmpty()) return cached;
+        // One entry is throttled or unreachable now and then: go through all of them, wait, then once more.
+        for (int round = 0; round < 2; round++) {
+            boolean offline = true;
+            for (int i = 0; i < TRANSLATE_URLS.length; i++) {
+                int host = (sTranslateHost + i) % TRANSLATE_URLS.length;
+                int code = requestTranslation(TRANSLATE_URLS[host], dstLang, srcText, key);
+                if (code == 200) {
+                    sTranslateHost = host;
+                    return TRANSLATE_CACHE.get(key);
+                }
+                sTranslateFail = code;
+                if (code != TR_OFFLINE) offline = false;
+            }
+            if (offline) sTranslateFail = TR_OFFLINE;
+            if (round == 0) {
+                try {
+                    Thread.sleep(1200L);
+                } catch (InterruptedException e) {
+                    return "";
+                }
+            }
+        }
+        return "";
+    }
+
+    /** Same service behind separate addresses; each has its own request limit. */
+    private static final String[] TRANSLATE_URLS = {
+            "https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=auto&tl=",
+            "https://translate.google.com/translate_a/single?client=at&dt=t&sl=auto&tl=",
+            "https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=auto&tl="
+    };
+    static final int TR_OFFLINE = -1;
+    static final int TR_SLOW = -2;
+    /** Address that answered last, tried first next time. */
+    private static volatile int sTranslateHost;
+    private static volatile int sTranslateFail;
+
+    /** Why the last translation failed, in words for a toast. */
+    static String translateFailReason(int code) {
+        if (code == TR_OFFLINE) return "không có mạng";
+        if (code == TR_SLOW) return "mạng quá chậm";
+        if (code == 429 || code == 403 || code == 503) return "Google đang giới hạn lượt dịch, thử lại sau ít phút";
+        return "máy chủ dịch lỗi " + code;
+    }
+
+    static String lastTranslateFailReason() {
+        return translateFailReason(sTranslateFail);
+    }
+
+    /** Stores the translation under {@code key} and returns 200, or returns why it failed. */
+    private static int requestTranslation(String url, String dstLang, String srcText, String key) {
+        HttpURLConnection conn = null;
+        try {
+            conn = (HttpURLConnection) new URL(url + URLEncoder.encode(dstLang, "UTF-8")).openConnection();
+            conn.setConnectTimeout(4500);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("User-Agent", "Mozilla/5.0");
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8");
+            java.io.OutputStream os = conn.getOutputStream();
+            os.write(("q=" + URLEncoder.encode(srcText, "UTF-8")).getBytes("UTF-8"));
+            os.close();
+            int code = conn.getResponseCode();
+            if (code != 200) return code;
+            BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = br.readLine()) != null) {
+                sb.append(line);
+            }
+            br.close();
+            String text = parseGtxTranslateResponse(sb.toString());
+            if (text.isEmpty()) return 204;
+            TRANSLATE_CACHE.put(key, text);
+            return 200;
+        } catch (java.net.UnknownHostException e) {
+            return TR_OFFLINE;
+        } catch (java.net.ConnectException e) {
+            return TR_OFFLINE;
+        } catch (Throwable e) {
+            return TR_SLOW;
+        } finally {
+            if (conn != null) {
+                try { conn.disconnect(); } catch (Throwable ignore) {}
+            }
+        }
+    }
+
     private static void executeAsyncClipboardTranslation(final Context ctx) {
         final String srcText = sPendingClipSourceText;
         final String dstLang = sPendingClipTargetLang != null ? sPendingClipTargetLang : "vi";
@@ -1341,49 +1442,20 @@ public final class GBramsSuggestionBar {
         Thread worker = new Thread(new Runnable() {
             @Override
             public void run() {
-                String result = "";
-                HttpURLConnection conn = null;
-                try {
-                    String urlStr = "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
-                            + URLEncoder.encode(dstLang, "UTF-8")
-                            + "&dt=t&q="
-                            + URLEncoder.encode(srcText, "UTF-8");
-                    conn = (HttpURLConnection) new URL(urlStr).openConnection();
-                    conn.setRequestMethod("GET");
-                    conn.setConnectTimeout(4500);
-                    conn.setReadTimeout(4500);
-                    conn.setRequestProperty("User-Agent", "Mozilla/5.0");
-                    if (conn.getResponseCode() == 200) {
-                        BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream(), "UTF-8"));
-                        StringBuilder sb = new StringBuilder();
-                        String line;
-                        while ((line = br.readLine()) != null) {
-                            sb.append(line);
-                        }
-                        br.close();
-                        result = parseGtxTranslateResponse(sb.toString());
-                    }
-                } catch (Throwable ignore) {
-                } finally {
-                    if (conn != null) {
-                        try { conn.disconnect(); } catch (Throwable ignore) {}
-                    }
-                }
-                final String finalRes = result;
+                final String finalRes = fetchTranslation(dstLang, srcText);
                 runOnMain(new Runnable() {
                     @Override
                     public void run() {
                         if (reqId != sTranslateReqSeq) return;
                         sTranslateLoading = false;
                         if (finalRes != null && !finalRes.isEmpty()) {
-                            TRANSLATE_CACHE.put(dstLang + "|" + srcText, finalRes);
                             sPendingClipTranslatedText = finalRes;
                             if (sActiveMode == MODE_TRANSLATE) {
                                 renderTranslateBar();
                             }
                         } else {
                             if (ctx != null) {
-                                Toast.makeText(ctx, "Không thể dịch lúc này (kiểm tra kết nối mạng)", Toast.LENGTH_SHORT).show();
+                                Toast.makeText(ctx, "Chưa dịch được: " + lastTranslateFailReason(), Toast.LENGTH_SHORT).show();
                             }
                             if (sActiveMode == MODE_TRANSLATE) {
                                 renderTranslateBar();
@@ -1491,6 +1563,8 @@ public final class GBramsSuggestionBar {
                     renderCalculatorBar(sActiveMathCandidate);
                 } else if (mode == MODE_TRANSLATE && sPendingClipSourceText != null) {
                     renderTranslateBar();
+                } else if (mode == MODE_VOICE_UNDO) {
+                    renderVoiceUndoBar();
                 }
             }
         }, 70L);
@@ -1521,8 +1595,11 @@ public final class GBramsSuggestionBar {
                             if (sRootBar != null) sRootBar.bringToFront();
                             return;
                         }
+                        boolean remount = sActiveMode == MODE_VOICE_UNDO;
                         sActiveMathCandidate = null;
                         detachOverlayBar();
+                        // Rambler closing its own header must not take the "Bản gốc" offer with it.
+                        if (remount) scheduleDeferredRenderRetry(resolveLiveInputView(), MODE_VOICE_UNDO);
                     }
                 } else if (id == BramsThemes.ID_BODY_HOLDER) {
                     if (newChild == null || BramsThemes.isUtilityPanelViewTree(newChild)) {
@@ -1845,6 +1922,65 @@ public final class GBramsSuggestionBar {
         });
         bar.addView(closeBtn, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    static void hideVoiceUndoBar() {
+        runOnMain(new Runnable() {
+            @Override
+            public void run() {
+                hideBarIfMode(MODE_VOICE_UNDO);
+            }
+        });
+    }
+
+    /** "Đã dịch sang Tiếng Anh | Bản gốc | x" after a voice translation. */
+    static void renderVoiceUndoBar() {
+        View iv = resolveLiveInputView();
+        String label = GBramsRamblerTranslate.undoLabel();
+        if (iv == null || label == null) return;
+        final Context ctx = iv.getContext();
+        BarPalette pal = resolvePalette(ctx);
+        LinearLayout bar = ensureMountedBar(MODE_VOICE_UNDO, pal);
+        if (bar == null) return;
+
+        TextView body = voiceBarText(ctx, label, pal.pillText, 500, 11f);
+        body.setGravity(Gravity.CENTER_VERTICAL);
+        bar.addView(body, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+
+        TextView swap = voiceBarText(ctx, GBramsRamblerTranslate.undoAction(), pal.accentText, 600, 12f);
+        swap.setBackground(buildPillDrawable(ctx, pal.accentFill, 0, Math.max(12f, pal.cornerRadiusDp - 3f), 0f));
+        swap.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                BramsHaptics.playKeyPress(ctx, v);
+                GBramsRamblerTranslate.toggleOriginal();
+            }
+        });
+        bar.addView(swap, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+        TextView close = voiceBarText(ctx, "\u2715", pal.pillSubText, 600, 9f);
+        close.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                GBramsRamblerTranslate.clearUndo();
+            }
+        });
+        bar.addView(close, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private static TextView voiceBarText(Context ctx, String text, int color, int weight, float padDp) {
+        TextView tv = new TextView(ctx);
+        tv.setText(text);
+        tv.setTextColor(color);
+        tv.setTypeface(resolveBarTypeface(ctx, weight));
+        tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setGravity(Gravity.CENTER);
+        tv.setPadding(dp(ctx, padDp), 0, dp(ctx, padDp), 0);
+        return tv;
     }
 
     private static void insertTranslatedClipToEditor(Context ctx, String translated) {

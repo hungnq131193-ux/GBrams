@@ -4784,6 +4784,8 @@ public final class BramsThemes {
                 }
                 Drawable bg = c.getBackground();
                 if (bg != null
+                        && !GBramsRamblerWave.isWave(bg)
+                        && !GBramsWritingTools.isCard(bg)
                         && !(bg instanceof HeaderPillDrawable)
                         && !(bg instanceof PopupCapDrawable)
                         && !(bg instanceof HeaderBoxDrawable)
@@ -4928,6 +4930,8 @@ public final class BramsThemes {
         } else if (c instanceof ViewGroup) {
             Drawable bg = c.getBackground();
             if (bg != null
+                    && !GBramsRamblerWave.isWave(bg)
+                        && !GBramsWritingTools.isCard(bg)
                     && !(bg instanceof HeaderPillDrawable)
                     && !(bg instanceof HeaderBoxDrawable)
                     && !(bg instanceof HeaderBackdropDrawable)) {
@@ -4982,7 +4986,7 @@ public final class BramsThemes {
                 if (c.getTranslationY() != 0f) c.setTranslationY(0f);
                 setIconTintIfChanged((ImageView) c, iconCol);
             } else if (c instanceof ViewGroup) {
-                if (c.getBackground() != null) c.setBackground(null);
+                if (c.getBackground() != null && !GBramsWritingTools.isCard(c.getBackground())) c.setBackground(null);
                 styleHeaderInnerSoftKey((ViewGroup) c, txtCol, iconCol, insideCandidate, hideDividers);
             }
         }

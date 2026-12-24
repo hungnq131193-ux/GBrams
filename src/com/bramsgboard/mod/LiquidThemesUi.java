@@ -114,10 +114,6 @@ public final class LiquidThemesUi {
         previewOuter.addView(previewCard, new LinearLayout.LayoutParams(MATCH, WRAP));
         sticky.addView(previewOuter, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        View sep = new View(ctx);
-        sep.setBackgroundColor(p.separator);
-        sticky.addView(sep, new LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(dp * 0.55f))));
-
         final Runnable syncPreview = new Runnable() {
             @Override
             public void run() {

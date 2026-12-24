@@ -475,6 +475,18 @@ public final class GBramsTypingUi {
                 });
 
         AppleHigUi.addNavigationRow(
+                p, sysCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_CLIPBOARD,
+                "Nhật ký lỗi",
+                "Chép và gửi khi bàn phím hoặc cài đặt bị tắt đột ngột; không chứa chữ bạn đã gõ",
+                "Gửi",
+                new Runnable() {
+                    @Override
+                    public void run() {
+                        GBramsCrashLog.share(act);
+                    }
+                });
+
+        AppleHigUi.addNavigationRow(
                 p, sysCard, AppleHigUi.IOS_GRAY, AppleHigUi.ICON_LOCK,
                 "Quyền riêng tư",
                 "Chế độ Ẩn danh · dữ liệu chỉ lưu trên máy",
@@ -618,11 +630,8 @@ public final class GBramsTypingUi {
         TextView actionBtn = AppleHigUi.label(
                 ctx, !enabled ? "Mở Cài đặt Bàn phím" : "Đổi bàn phím ngay", 14.5f, 0xFFFFFFFF, 1);
         actionBtn.setGravity(Gravity.CENTER);
-        actionBtn.setPadding(p.px(16f), p.px(10f), p.px(16f), p.px(10f));
-        android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-        btnBg.setCornerRadius(p.dp * 10f);
-        btnBg.setColor(p.blue);
-        actionBtn.setBackground(btnBg);
+        actionBtn.setPadding(p.px(16f), p.px(12f), p.px(16f), p.px(12f));
+        actionBtn.setBackground(AppleHigUi.accentFill(p, 16f));
         actionBtn.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -910,7 +919,7 @@ public final class GBramsTypingUi {
             okBtn.setPadding(p.px(12f), p.px(11f), p.px(12f), p.px(11f));
             GradientDrawable okBg = new GradientDrawable();
             okBg.setCornerRadius(p.dp * 12f);
-            okBg.setColor(p.blue);
+            okBg.setColor(p.fill);
             okBtn.setBackground(okBg);
             okBtn.setOnClickListener(new View.OnClickListener() {
                 @Override
@@ -931,7 +940,7 @@ public final class GBramsTypingUi {
             doneBtn.setPadding(p.px(12f), p.px(11f), p.px(12f), p.px(11f));
             GradientDrawable doneBg = new GradientDrawable();
             doneBg.setCornerRadius(p.dp * 12f);
-            doneBg.setColor(p.blue);
+            doneBg.setColor(p.fill);
             doneBtn.setBackground(doneBg);
             doneBtn.setOnClickListener(new View.OnClickListener() {
                 @Override

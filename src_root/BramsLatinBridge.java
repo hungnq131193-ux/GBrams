@@ -219,12 +219,12 @@ public final class BramsLatinBridge {
             if (isAnyComposing()) {
                 resetAllComposing();
                 if (ime.E != null) {
-                    ime.E.b();
+                    begin(ime);
                     ime.E.j();
                     if (hide) {
                         ime.E.w(false);
                     }
-                    ime.E.i();
+                    end(ime);
                 }
             } else if (hide && ime.E != null) {
                 ime.E.a(Collections.emptyList(), null, false);
@@ -374,7 +374,7 @@ public final class BramsLatinBridge {
             resetAllComposing();
             boolean appendSpace = shouldAppendTrailingSpace(ime.H);
 
-            ime.E.b();
+            begin(ime);
             applySingleShotCommit(ime, item.replaceBeforeChars,
                     appendSpace ? (item.commitText + " ") : item.commitText);
             sCandidateTrailingSpacePending = appendSpace;
@@ -388,7 +388,7 @@ public final class BramsLatinBridge {
             if (ime.y != null) {
                 ime.y.h();
             }
-            ime.E.i();
+            end(ime);
             return true;
         } catch (Throwable ignore) {
             return false;
@@ -439,6 +439,7 @@ public final class BramsLatinBridge {
 
     public static boolean onPreEvent(LatinIme ime, ohe ev) {
         try {
+            closeOpenBatch();
             if (ime == null || ev == null || ev.b == null || ev.b.length == 0 || ime.E == null) {
                 return false;
             }
@@ -608,7 +609,7 @@ public final class BramsLatinBridge {
                 sLastSpaceCommitUptimeMs = 0L;
                 if (isAnyComposing()) {
                     String after = GBramsSmartEngine.processComposingBackspace();
-                    ime.E.b();
+                    begin(ime);
                     ime.E.t(after, 1);
                     if (after.length() == 0) {
                         ime.E.w(false);
@@ -619,7 +620,7 @@ public final class BramsLatinBridge {
                     } else {
                         ime.E.w(!isWordSuggestionsHidden(ime));
                     }
-                    ime.E.i();
+                    end(ime);
                     return true;
                 }
 
@@ -632,7 +633,7 @@ public final class BramsLatinBridge {
                     if (rev != null && rev.separatorOnly) {
                         // Two-step Backspace, step 1: remove only the space/punctuation after the corrected word.
                         int del = Math.min(rev.deleteBeforeChars, before.length());
-                        ime.E.b();
+                        begin(ime);
                         ime.E.j();
                         ime.E.g(del, 0);
                         if (lang == GBramsSmartEngine.LANG_VI) {
@@ -640,11 +641,11 @@ public final class BramsLatinBridge {
                             GBramsSmartEngine.armRecomposeOnSelection(keep, keep.length(), keep.length());
                         }
                         ime.E.w(false);
-                        ime.E.i();
+                        end(ime);
                         return true;
                     }
                     if (rev != null) {
-                        ime.E.b();
+                        begin(ime);
                         ime.E.j();
                         ime.E.g(rev.deleteBeforeChars, 0);
                         ime.E.d(rev.restoreText, 1);
@@ -658,7 +659,7 @@ public final class BramsLatinBridge {
                         if (ime.y != null) {
                             ime.y.h();
                         }
-                        ime.E.i();
+                        end(ime);
                         return true;
                     }
                     // Notify SmartEngine that 1 committed character was deleted so N-gram buffer stays clean
@@ -713,7 +714,7 @@ public final class BramsLatinBridge {
                         return true;
                     }
 
-                    ime.E.b();
+                    begin(ime);
                     if (res.replaceBeforeChars > 0 || res.replaceAfterChars > 0) {
                         ime.E.j();
                         ime.E.g(res.replaceBeforeChars, res.replaceAfterChars);
@@ -724,7 +725,7 @@ public final class BramsLatinBridge {
                         ime.y.h();
                     }
                     ime.E.w(!isWordSuggestionsHidden(ime));
-                    ime.E.i();
+                    end(ime);
                     return true;
                 }
 
@@ -744,7 +745,7 @@ public final class BramsLatinBridge {
                                     GBramsSmartEngine.tryExpandCommittedShortcutOnSeparator(lang, scBefore, " ");
                             if (scDec != null && scDec.replaceBeforeChars > 0) {
                                 GBramsSmartEngine.clearPendingRecompose();
-                                ime.E.b();
+                                begin(ime);
                                 ime.E.j();
                                 ime.E.g(scDec.replaceBeforeChars, 0);
                                 ime.E.d(scDec.committedWord + " ", 1);
@@ -753,7 +754,7 @@ public final class BramsLatinBridge {
                                 if (ime.y != null) {
                                     ime.y.h();
                                 }
-                                ime.E.i();
+                                end(ime);
                                 sLastSpaceCommitUptimeMs = now;
                                 return true;
                             }
@@ -768,7 +769,7 @@ public final class BramsLatinBridge {
                         if (gc != null && shouldConvertDoubleSpaceToPeriod(gc.b, gc.c, gc.d)) {
                             sLastSpaceCommitUptimeMs = 0L;
                             GBramsSmartEngine.clearPendingRevert();
-                            ime.E.b();
+                            begin(ime);
                             ime.E.j();
                             ime.E.g(1, 0);
                             ime.E.d(". ", 1);
@@ -778,7 +779,7 @@ public final class BramsLatinBridge {
                             if (ime.y != null) {
                                 ime.y.h();
                             }
-                            ime.E.i();
+                            end(ime);
                             return true;
                         }
                     }
@@ -835,7 +836,7 @@ public final class BramsLatinBridge {
                                 GBramsSmartEngine.tryExpandCommittedShortcutOnSeparator(lang, scBefore, sep);
                         if (scDec != null && scDec.replaceBeforeChars > 0) {
                             GBramsSmartEngine.clearPendingRecompose();
-                            ime.E.b();
+                            begin(ime);
                             ime.E.j();
                             ime.E.g(scDec.replaceBeforeChars, 0);
                             ime.E.d(scDec.committedWord + sep, 1);
@@ -844,7 +845,7 @@ public final class BramsLatinBridge {
                             if (ime.y != null) {
                                 ime.y.h();
                             }
-                            ime.E.i();
+                            end(ime);
                             if (isPeriod && addPunctSpace) {
                                 sPeriodAutoSpacePending = true;
                             }
@@ -876,9 +877,33 @@ public final class BramsLatinBridge {
                 commitLiteralComposing(ime);
             }
             return false;
-        } catch (Throwable ignore) {
-            return false;
+        } catch (Throwable t) {
+            com.bramsgboard.mod.GBramsCrashLog.note("key", t);
+            // An edit had begun: close it, and do not let Gboard type the same key a second time.
+            return closeOpenBatch();
         }
+    }
+
+    private static LatinIme sBatchIme;
+
+    private static void begin(LatinIme ime) {
+        ime.E.b();
+        sBatchIme = ime;
+    }
+
+    private static void end(LatinIme ime) {
+        sBatchIme = null;
+        ime.E.i();
+    }
+
+    /** An error between begin and end would leave the app's field frozen until the keyboard is reopened. */
+    private static boolean closeOpenBatch() {
+        LatinIme ime = sBatchIme;
+        if (ime == null) return false;
+        try {
+            end(ime);
+        } catch (Throwable ignore) {}
+        return true;
     }
 
     private static char extractSingleChar(qbc kd, int code, KeyEvent keyEv) {
@@ -920,12 +945,12 @@ public final class BramsLatinBridge {
             if (gc == null || gc.c == gc.d) return false;
             GBramsSmartEngine.clearPendingRecompose();
             GBramsSmartEngine.clearPendingRevert();
-            ime.E.b();
+            begin(ime);
             try {
                 ime.E.y(0, 0, "", "", "", "", "");
                 ime.C(false, gae.a, 3);
             } finally {
-                ime.E.i();
+                end(ime);
             }
             return true;
         } catch (Throwable ignore) {
@@ -993,7 +1018,7 @@ public final class BramsLatinBridge {
         GBramsSmartEngine.CommitDecision dec = GBramsSmartEngine.commitActiveComposingOnSeparator(
                 separator, forceLiteral || isUriEditor(ime.H), committedBefore, canLearn(ime));
 
-        ime.E.b();
+        begin(ime);
         applySingleShotCommit(ime, dec.replaceBeforeChars,
                 skipExistingSpace ? dec.committedWord : (dec.committedWord + separator));
         if (skipExistingSpace) {
@@ -1005,7 +1030,7 @@ public final class BramsLatinBridge {
         if (ime.y != null) {
             ime.y.h();
         }
-        ime.E.i();
+        end(ime);
     }
 
     /**
@@ -1049,7 +1074,7 @@ public final class BramsLatinBridge {
         String committedBefore = extractCommittedBefore(ime, composed);
         GBramsSmartEngine.CommitDecision dec = GBramsSmartEngine.commitActiveComposingOnSeparator(
                 "", true /*forceLiteral*/, committedBefore, canLearn(ime));
-        ime.E.b();
+        begin(ime);
         if (!dec.committedWord.isEmpty() && !dec.committedWord.equals(composed)) {
             ime.E.t(dec.committedWord, 1);
         }
@@ -1059,7 +1084,7 @@ public final class BramsLatinBridge {
         if (ime.y != null) {
             ime.y.h();
         }
-        ime.E.i();
+        end(ime);
     }
 
     private static boolean isCommitBoundaryKeycode(int code) {
@@ -1146,9 +1171,9 @@ public final class BramsLatinBridge {
             if (gc == null || !GBramsSmartEngine.shouldStripAutoSpaceBeforeSecondPeriod(gc.b, gc.c, gc.d, true)) {
                 return;
             }
-            ime.E.b();
+            begin(ime);
             ime.E.g(1, 0);
-            ime.E.i();
+            end(ime);
         } catch (Throwable ignore) {}
     }
 
@@ -1161,9 +1186,9 @@ public final class BramsLatinBridge {
             if (gc.b.charAt(gc.c - 1) != ' ' || !Character.isLetter(gc.b.charAt(gc.c - 2))) {
                 return;
             }
-            ime.E.b();
+            begin(ime);
             ime.E.g(1, 0);
-            ime.E.i();
+            end(ime);
         } catch (Throwable ignore) {}
     }
 
@@ -1219,12 +1244,12 @@ public final class BramsLatinBridge {
                     ? GBramsSmartEngine.shouldInsertSpaceAfterCommittedComma(gc.b, gc.c, gc.d)
                     : GBramsSmartEngine.shouldInsertSpaceAfterCommittedPeriod(gc.b, gc.c, gc.d);
             if (insert) {
-                ime.E.b();
+                begin(ime);
                 ime.E.d(" ", 1);
                 if (ime.y != null) {
                     ime.y.h();
                 }
-                ime.E.i();
+                end(ime);
                 if (isPeriod) {
                     sPeriodAutoSpacePending = true;
                 }
@@ -1260,23 +1285,23 @@ public final class BramsLatinBridge {
             if (isComma && GBramsSmartEngine.shouldInsertSpaceBeforeCommaCommit(gc.b, gc.c, gc.d)) {
                 Object raw = ev.b[0].e;
                 String comma = (raw instanceof CharSequence && "\u060C".equals(raw.toString())) ? "\u060C " : ", ";
-                ime.E.b();
+                begin(ime);
                 ime.E.j();
                 ime.E.d(comma, 1);
                 if (ime.y != null) {
                     ime.y.h();
                 }
-                ime.E.i();
+                end(ime);
                 return true;
             }
             if (isPeriod && GBramsSmartEngine.shouldInsertSpaceBeforePeriodCommit(gc.b, gc.c, gc.d)) {
-                ime.E.b();
+                begin(ime);
                 ime.E.j();
                 ime.E.d(". ", 1);
                 if (ime.y != null) {
                     ime.y.h();
                 }
-                ime.E.i();
+                end(ime);
                 sPeriodAutoSpacePending = true;
                 return true;
             }
@@ -1395,5 +1420,43 @@ public final class BramsLatinBridge {
     /** Suppresses BasicMotionEventHandler's 2-finger ChordTrackOverlayView line wave onto Spacebar. */
     public static boolean shouldSuppressChordTrackOverlay() {
         return true;
+    }
+
+    /** AgenticDictationExtension.onVoiceText(): last look at Rambler's text before it is written. */
+    public static String onRamblerText(String text, pdx around, boolean insertOnly) {
+        try {
+            return com.bramsgboard.mod.GBramsRambler.postProcess(text,
+                    around != null ? around.n() : null,
+                    around != null ? around.l() : null,
+                    around != null ? around.m() : null,
+                    insertOnly);
+        } catch (Throwable t) {
+            return text;
+        }
+    }
+
+    /** Writing tools panel: a result was tapped. The handler may be null, in which case Gboard does nothing. */
+    public static void onWritingToolsTap(htv handler, hno item) {
+        try {
+            CharSequence original = handler != null ? handler.B() : null;
+            if (original == null && handler != null) original = handler.A();
+            com.bramsgboard.mod.GBramsWritingTools.onUse(original, item.e != null ? item.e : item.c);
+        } catch (Throwable ignore) {}
+    }
+
+    /** GenAiEditExtension.K(): every write of Writing tools, undo included, goes through here instead of Gboard. */
+    public static boolean onWritingToolsWrite(pdx original, pdx revised) {
+        try {
+            return com.bramsgboard.mod.GBramsWritingTools.replace(
+                    original.b, revised.b, original.n().length(), original.m().length());
+        } catch (Throwable t) {
+            com.bramsgboard.mod.GBramsCrashLog.note("writing tools: write", t);
+            return false;
+        }
+    }
+
+    /** Anything Gboard throws after the tap (undo chips, statistics): the text is already in, keep the keyboard alive. */
+    public static void onWritingToolsError(Throwable t) {
+        com.bramsgboard.mod.GBramsCrashLog.note("writing tools: after tap", t);
     }
 }

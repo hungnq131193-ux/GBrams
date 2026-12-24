@@ -25,7 +25,6 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.view.animation.DecelerateInterpolator;
-import android.view.animation.OvershootInterpolator;
 import android.view.animation.PathInterpolator;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.AbsSeekBar;
@@ -45,13 +44,15 @@ import android.widget.TextView;
 public class BramsSettingsActivity extends Activity {
     private static final int MATCH = -1;
     private static final int WRAP = -2;
+    private static final int DOCK_MARGIN_DP = 6;
+    /** Room under the last card so it can scroll clear of the dock. */
+    private static final int DOCK_SPACE_DP = 82;
     private static final int TAB_COUNT = AppleHigUi.TAB_LABELS.length;
     public static final int REQ_EXPORT_BACKUP = 9401;
     public static final int REQ_IMPORT_BACKUP = 9402;
     public static final int REQ_PICK_MINE_PHOTO = 9403;
 
     private static TimeInterpolator sHigCurve;
-    private static TimeInterpolator sIconPopCurve;
 
     public interface SubPageBuilder {
         void populate(BramsSettingsActivity act, LinearLayout host);
@@ -72,7 +73,6 @@ public class BramsSettingsActivity extends Activity {
     private LinearLayout headerSafeWrap;
     private LinearLayout rootNavHeader;
     private LinearLayout subNavHeader;
-    private TextView subBackLabel;
     private TextView subPageTitle;
 
     private LinearLayout testBarWrap;
@@ -105,6 +105,7 @@ public class BramsSettingsActivity extends Activity {
     private boolean tabSwipeDragging = false;
     private VelocityTracker velocityTracker;
     private final Rect hitRect = new Rect();
+    private final int[] tabBarPos = new int[2];
 
     /** Sticky dock above ScrollView so Live 3D Keyboard Preview stays pinned while scrolling 236 themes. */
     public LinearLayout stickyTopHost;
@@ -127,10 +128,7 @@ public class BramsSettingsActivity extends Activity {
     private LinearLayout subPageHost;
     private LinearLayout searchHost;
 
-    private LinearLayout tabBarWrap;
-    private LinearLayout tabBarRow;
-    private final AppleHigUi.VectorGlyphView[] tabIcons = new AppleHigUi.VectorGlyphView[TAB_COUNT];
-    private final TextView[] tabLabels = new TextView[TAB_COUNT];
+    private AppleHigUi.GlassDock tabBarWrap;
 
     private static final class SubPageSnapshot {
         final String backTitle;
@@ -170,13 +168,6 @@ public class BramsSettingsActivity extends Activity {
         return sHigCurve;
     }
 
-    private static TimeInterpolator iconPopCurve() {
-        if (sIconPopCurve == null) {
-            sIconPopCurve = new OvershootInterpolator(1.75f);
-        }
-        return sIconPopCurve;
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -206,12 +197,13 @@ public class BramsSettingsActivity extends Activity {
 
         screenRoot = new LinearLayout(this);
         screenRoot.setOrientation(LinearLayout.VERTICAL);
-        screenRoot.setBackgroundColor(hig.bg);
+        screenRoot.setPadding(0, 0, 0, px(DOCK_SPACE_DP));
+        // The backdrop belongs to the window, so it also runs behind the system bars.
+        getWindow().setBackgroundDrawable(new GBramsGlass.Backdrop(hig));
 
         // 1. Safe-area Header Wrapper (protects Large Title & Back bar from status bar + camera cutout)
         headerSafeWrap = new LinearLayout(this);
         headerSafeWrap.setOrientation(LinearLayout.VERTICAL);
-        headerSafeWrap.setBackgroundColor(hig.bg);
         int initTopInset = AppleHigUi.computeHeaderTopInsetPx(
                 0, 0, fallbackStatusBarPx, isActivityInMultiWindow(), dp);
         headerSafeWrap.setPadding(0, initTopInset, 0, 0);
@@ -233,7 +225,6 @@ public class BramsSettingsActivity extends Activity {
         // 3. Pinned Top Dock (outside ScrollView — per-tab & subpage slots avoid teardown/re-inflate!)
         stickyTopHost = new LinearLayout(this);
         stickyTopHost.setOrientation(LinearLayout.VERTICAL);
-        stickyTopHost.setBackgroundColor(hig.bg);
         stickyTopHost.setVisibility(View.GONE);
         for (int i = 0; i < TAB_COUNT; i++) {
             LinearLayout slot = new LinearLayout(this);
@@ -250,12 +241,12 @@ public class BramsSettingsActivity extends Activity {
 
         // 4. Main Inset Grouped Scroll Area (LiquidBlobBackdrop is lazily created only when needed)
         scrollBackdropFrame = new FrameLayout(this);
-        scrollBackdropFrame.setBackgroundColor(hig.bg);
 
         mainScroll = new ScrollView(this);
-        mainScroll.setBackgroundColor(hig.bg);
         mainScroll.setFillViewport(true);
         mainScroll.setVerticalScrollBarEnabled(false);
+        mainScroll.setVerticalFadingEdgeEnabled(true);
+        mainScroll.setFadingEdgeLength(px(26));
 
         scrollInner = new LinearLayout(this);
         scrollInner.setOrientation(LinearLayout.VERTICAL);
@@ -293,12 +284,23 @@ public class BramsSettingsActivity extends Activity {
         scrollBackdropFrame.addView(mainScroll, new FrameLayout.LayoutParams(MATCH, MATCH));
         screenRoot.addView(scrollBackdropFrame, new LinearLayout.LayoutParams(MATCH, 0, 1f));
 
-        // 5. Bottom iOS 4-Tab UITabBar (pads for Android gesture pill / 3-button nav bar)
+        // 5. Floating dock above everything, so a tall preview on a short screen cannot push it out (margins follow the gesture pill / 3-button nav bar)
         tabBarWrap = buildBottomTabBar();
-        screenRoot.addView(tabBarWrap, new LinearLayout.LayoutParams(MATCH, WRAP));
+        FrameLayout.LayoutParams dockLp = new FrameLayout.LayoutParams(MATCH, WRAP, Gravity.BOTTOM);
+        dockLp.setMargins(px(DOCK_MARGIN_DP), 0, px(DOCK_MARGIN_DP), px(DOCK_MARGIN_DP));
+        FrameLayout window = new FrameLayout(this);
+        window.addView(screenRoot, new FrameLayout.LayoutParams(MATCH, MATCH));
+        window.addView(tabBarWrap, dockLp);
 
         installWindowInsetsHandling(screenRoot);
-        setContentView(screenRoot);
+        setContentView(window);
+        window.getViewTreeObserver().addOnPreDrawListener(new android.view.ViewTreeObserver.OnPreDrawListener() {
+            @Override
+            public boolean onPreDraw() {
+                GBramsGlass.sync();
+                return true;
+            }
+        });
 
         int startTab = resolveTabFromIntent(getIntent());
         switchToTabInternal(startTab, false, 0);
@@ -350,8 +352,8 @@ public class BramsSettingsActivity extends Activity {
     private void configureSystemBars() {
         Window win = getWindow();
         if (win == null) return;
-        win.setStatusBarColor(hig.bg);
-        win.setNavigationBarColor(hig.tabBarBg);
+        win.setStatusBarColor(0);
+        win.setNavigationBarColor(0);
         if (Build.VERSION.SDK_INT >= 30) {
             try {
                 WindowInsetsController wic = win.getInsetsController();
@@ -470,19 +472,23 @@ public class BramsSettingsActivity extends Activity {
                         px(16) + sideLeft,
                         px(4),
                         px(16) + sideRight,
-                        px(28) + (keepBackdrop ? Math.max(0, imeBottom) : 0));
+                        px(28)
+                                + (keepBackdrop ? Math.max(0, imeBottom) : 0));
 
                 if (nowIme) {
                     tabBarWrap.setVisibility(View.GONE);
                     screenRoot.setPadding(0, 0, 0, keepBackdrop ? 0 : Math.max(0, imeBottom));
                 } else {
                     tabBarWrap.setVisibility(View.VISIBLE);
-                    screenRoot.setPadding(0, 0, 0, 0);
-                    tabBarRow.setPadding(
-                            px(4) + sideLeft,
-                            px(6),
-                            px(4) + sideRight,
-                            AppleHigUi.computeBottomBarPaddingPx(px(8), navBottom));
+                    // The list ends above the dock, which stands on the bare backdrop.
+                    screenRoot.setPadding(0, 0, 0, px(DOCK_SPACE_DP) + navBottom);
+                    FrameLayout.LayoutParams dock = (FrameLayout.LayoutParams) tabBarWrap.getLayoutParams();
+                    int dockBottom = AppleHigUi.computeBottomBarPaddingPx(px(navBottom > 0 ? 0 : DOCK_MARGIN_DP), navBottom);
+                    if (dock.bottomMargin != dockBottom || dock.leftMargin != px(DOCK_MARGIN_DP) + sideLeft
+                            || dock.rightMargin != px(DOCK_MARGIN_DP) + sideRight) {
+                        dock.setMargins(px(DOCK_MARGIN_DP) + sideLeft, 0, px(DOCK_MARGIN_DP) + sideRight, dockBottom);
+                        tabBarWrap.setLayoutParams(dock);
+                    }
                 }
 
                 syncStickyVisibility();
@@ -566,9 +572,6 @@ public class BramsSettingsActivity extends Activity {
         if (liquidBackdrop != null) {
             liquidBackdrop.setVisibility(active ? View.VISIBLE : View.GONE);
             liquidBackdrop.setRunning(active);
-        }
-        if (mainScroll != null) {
-            mainScroll.setBackgroundColor(active ? 0x00000000 : hig.bg);
         }
         if (screenRoot != null) {
             screenRoot.requestApplyInsets();
@@ -667,11 +670,6 @@ public class BramsSettingsActivity extends Activity {
         titleRow.addView(largeTitle, new LinearLayout.LayoutParams(WRAP, WRAP));
 
         TextView verPill = AppleHigUi.label(this, GBramsUpdater.currentVersion(this), 11.5f, hig.secondaryLabel, 1);
-        GradientDrawable vBg = new GradientDrawable();
-        vBg.setCornerRadius(dp * 8f);
-        vBg.setColor(hig.tertiary);
-        verPill.setBackground(vBg);
-        verPill.setPadding(px(7), px(2), px(7), px(2));
         LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(WRAP, WRAP);
         vlp.leftMargin = px(8);
         vlp.bottomMargin = px(5);
@@ -681,12 +679,9 @@ public class BramsSettingsActivity extends Activity {
 
         // Subtle HIG Coffee / Donate quick-action pill (accessible in 1 tap across all 4 tabs)
         FrameLayout coffeePill = new FrameLayout(this);
-        GradientDrawable cfBg = new GradientDrawable();
-        cfBg.setCornerRadius(dp * 16f);
-        cfBg.setColor((AppleHigUi.IOS_ORANGE & 0x00FFFFFF) | (dark ? 0x2E000000 : 0x1A000000));
-        coffeePill.setBackground(cfBg);
+        coffeePill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
         AppleHigUi.VectorGlyphView cfIc = new AppleHigUi.VectorGlyphView(
-                this, AppleHigUi.ICON_COFFEE, dark ? 0xFFFF9F0A : AppleHigUi.IOS_ORANGE);
+                this, AppleHigUi.ICON_COFFEE, hig.label);
         coffeePill.addView(cfIc, new FrameLayout.LayoutParams(px(17), px(17), Gravity.CENTER));
         coffeePill.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -695,7 +690,7 @@ public class BramsSettingsActivity extends Activity {
                 openDonateSubPage();
             }
         });
-        LinearLayout.LayoutParams cflp = new LinearLayout.LayoutParams(px(32), px(32));
+        LinearLayout.LayoutParams cflp = new LinearLayout.LayoutParams(px(38), px(38));
         cflp.rightMargin = px(8);
         box.addView(coffeePill, cflp);
 
@@ -703,18 +698,15 @@ public class BramsSettingsActivity extends Activity {
         LinearLayout testPill = new LinearLayout(this);
         testPill.setOrientation(LinearLayout.HORIZONTAL);
         testPill.setGravity(Gravity.CENTER_VERTICAL);
-        testPill.setPadding(px(12), px(7), px(12), px(7));
-        GradientDrawable pBg = new GradientDrawable();
-        pBg.setCornerRadius(dp * 16f);
-        pBg.setColor((hig.blue & 0x00FFFFFF) | (dark ? 0x2E000000 : 0x18000000));
-        testPill.setBackground(pBg);
+        testPill.setPadding(px(14), px(9), px(15), px(9));
+        testPill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
 
-        AppleHigUi.VectorGlyphView kbIc = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_KEYBOARD, hig.blue);
+        AppleHigUi.VectorGlyphView kbIc = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_KEYBOARD, hig.label);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(16), px(16));
         ilp.rightMargin = px(6);
         testPill.addView(kbIc, ilp);
 
-        testToggleBtn = AppleHigUi.label(this, "Gõ thử", 13.5f, hig.blue, 1);
+        testToggleBtn = AppleHigUi.label(this, "Gõ thử", 13.5f, hig.label, 1);
         testPill.addView(testToggleBtn);
 
         testPill.setOnClickListener(new View.OnClickListener() {
@@ -730,16 +722,13 @@ public class BramsSettingsActivity extends Activity {
         LinearLayout searchWrap = new LinearLayout(this);
         searchWrap.setOrientation(LinearLayout.HORIZONTAL);
         searchWrap.setGravity(Gravity.CENTER_VERTICAL);
-        searchWrap.setPadding(px(16), px(2), px(16), px(8));
+        searchWrap.setPadding(px(16), px(10), px(16), px(12));
 
         LinearLayout searchPill = new LinearLayout(this);
         searchPill.setOrientation(LinearLayout.HORIZONTAL);
         searchPill.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable spBg = new GradientDrawable();
-        spBg.setCornerRadius(dp * 10f);
-        spBg.setColor(hig.tertiary);
-        searchPill.setBackground(spBg);
-        searchPill.setPadding(px(10), px(2), px(8), px(2));
+        searchPill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        searchPill.setPadding(px(15), px(5), px(10), px(5));
 
         AppleHigUi.VectorGlyphView magIcon = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_SEARCH, hig.secondaryLabel);
         LinearLayout.LayoutParams milp = new LinearLayout.LayoutParams(px(16), px(16));
@@ -751,6 +740,7 @@ public class BramsSettingsActivity extends Activity {
         appSearchEdit.setTextColor(hig.label);
         appSearchEdit.setHintTextColor(hig.secondaryLabel);
         appSearchEdit.setTextSize(14.5f);
+        appSearchEdit.setTypeface(AppleHigUi.cachedTypeface(0));
         appSearchEdit.setSingleLine(true);
         appSearchEdit.setBackground(null);
         appSearchEdit.setPadding(0, px(6), 0, px(6));
@@ -808,52 +798,35 @@ public class BramsSettingsActivity extends Activity {
     private LinearLayout buildSubPageHeader() {
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(hig.bg);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setMinimumHeight(px(46));
-        bar.setPadding(px(8), px(4), px(12), px(6));
+        bar.setPadding(px(16), px(8), px(16), px(10));
 
-        LinearLayout backRow = new LinearLayout(this);
-        backRow.setOrientation(LinearLayout.HORIZONTAL);
-        backRow.setGravity(Gravity.CENTER_VERTICAL);
-        backRow.setPadding(px(4), px(6), px(8), px(6));
-        AppleHigUi.VectorGlyphView chev = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_CHEVRON_LEFT, hig.blue);
-        LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(px(18), px(18));
-        clp.rightMargin = px(2);
-        backRow.addView(chev, clp);
-
-        subBackLabel = AppleHigUi.label(this, "Giao diện", 15.5f, hig.blue, 0);
-        subBackLabel.setSingleLine(true);
-        subBackLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        subBackLabel.setMaxWidth(px(102));
-        backRow.addView(subBackLabel);
-        backRow.setOnClickListener(new View.OnClickListener() {
+        FrameLayout back = new FrameLayout(this);
+        back.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        AppleHigUi.VectorGlyphView chev = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_CHEVRON_LEFT, hig.label);
+        back.addView(chev, new FrameLayout.LayoutParams(px(18), px(18), Gravity.CENTER));
+        back.setContentDescription("Quay lại");
+        back.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
                 BramsSound.playFx(BramsSettingsActivity.this, BramsSound.FX_SWITCH);
                 closeSubPage();
             }
         });
-        bar.addView(backRow, new LinearLayout.LayoutParams(WRAP, WRAP));
+        bar.addView(back, new LinearLayout.LayoutParams(px(42), px(42)));
 
-        subPageTitle = AppleHigUi.label(this, "", 16.5f, hig.label, 1);
+        subPageTitle = AppleHigUi.label(this, "", 22f, hig.label, 2);
         subPageTitle.setSingleLine(true);
         subPageTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        subPageTitle.setGravity(Gravity.CENTER);
-        subPageTitle.setPadding(px(6), 0, px(6), 0);
+        subPageTitle.setPadding(px(14), 0, px(4), 0);
         bar.addView(subPageTitle, new LinearLayout.LayoutParams(0, WRAP, 1f));
-
-        View rightBalancer = new View(this);
-        bar.addView(rightBalancer, new LinearLayout.LayoutParams(px(56), px(1)));
 
         outer.addView(bar, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        View sep = new View(this);
-        sep.setBackgroundColor(hig.separator);
-        outer.addView(sep, new LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(dp * 0.55f))));
         return outer;
     }
 
@@ -865,10 +838,7 @@ public class BramsSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        GradientDrawable bgGd = new GradientDrawable();
-        bgGd.setCornerRadius(dp * 12f);
-        bgGd.setColor(hig.card);
-        row.setBackground(bgGd);
+        row.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
         row.setPadding(px(12), px(6), px(8), px(6));
 
         testEdit = new EditText(this);
@@ -1225,52 +1195,16 @@ public class BramsSettingsActivity extends Activity {
         }
     }
 
-    private LinearLayout buildBottomTabBar() {
-        LinearLayout outer = new LinearLayout(this);
-        outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(hig.tabBarBg);
-
-        View sep = new View(this);
-        sep.setBackgroundColor(hig.separator);
-        outer.addView(sep, new LinearLayout.LayoutParams(MATCH, Math.max(1, Math.round(dp * 0.55f))));
-
-        tabBarRow = new LinearLayout(this);
-        tabBarRow.setOrientation(LinearLayout.HORIZONTAL);
-        tabBarRow.setGravity(Gravity.CENTER_VERTICAL);
-        tabBarRow.setPadding(px(4), px(6), px(4), px(8));
-
-        for (int i = 0; i < TAB_COUNT; i++) {
-            final int tabIdx = i;
-            LinearLayout item = new LinearLayout(this);
-            item.setOrientation(LinearLayout.VERTICAL);
-            item.setGravity(Gravity.CENTER);
-            item.setPadding(px(4), px(2), px(4), px(2));
-            item.setClickable(true);
-
-            AppleHigUi.VectorGlyphView ic = new AppleHigUi.VectorGlyphView(
-                    this, AppleHigUi.TAB_ICONS[i], hig.secondaryLabel);
-            tabIcons[i] = ic;
-            item.addView(ic, new LinearLayout.LayoutParams(px(23), px(23)));
-
-            TextView lbl = AppleHigUi.label(this, AppleHigUi.TAB_LABELS[i], 10.5f, hig.secondaryLabel, 0);
-            lbl.setSingleLine(true);
-            lbl.setPadding(0, px(2), 0, 0);
-            tabLabels[i] = lbl;
-            item.addView(lbl, new LinearLayout.LayoutParams(WRAP, WRAP));
-
-            item.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    if (inSubPage || currentTab != tabIdx) {
-                        BramsSound.playFx(BramsSettingsActivity.this, BramsSound.FX_SWITCH);
-                        switchToTab(tabIdx);
-                    }
+    private AppleHigUi.GlassDock buildBottomTabBar() {
+        return new AppleHigUi.GlassDock(hig, AppleHigUi.TAB_LABELS, AppleHigUi.TAB_ICONS, new AppleHigUi.SegmentListener() {
+            @Override
+            public void onSelect(int idx) {
+                if (inSubPage || currentTab != idx) {
+                    BramsSound.playFx(BramsSettingsActivity.this, BramsSound.FX_SWITCH);
+                    switchToTab(idx);
                 }
-            });
-            tabBarRow.addView(item, new LinearLayout.LayoutParams(0, WRAP, 1f));
-        }
-        outer.addView(tabBarRow, new LinearLayout.LayoutParams(MATCH, WRAP));
-        return outer;
+            }
+        });
     }
 
     public static boolean shouldInterceptBackNavigation(boolean inSubPage, boolean searchActive, boolean testBarOpen) {
@@ -1424,7 +1358,6 @@ public class BramsSettingsActivity extends Activity {
 
         rootNavHeader.setVisibility(View.GONE);
         subNavHeader.setVisibility(View.VISIBLE);
-        subBackLabel.setText(backTitle != null ? backTitle : AppleHigUi.TAB_LABELS[currentTab]);
         subPageTitle.setText(title != null ? title : "");
 
         for (int i = 0; i < TAB_COUNT; i++) {
@@ -1443,13 +1376,7 @@ public class BramsSettingsActivity extends Activity {
         subPageHost.removeAllViews();
         subPageHost.setVisibility(View.VISIBLE);
         activeStickyTarget = subPageStickyPanel;
-        try {
-            if (builder != null) {
-                builder.populate(this, subPageHost);
-            }
-        } finally {
-            activeStickyTarget = null;
-        }
+        populateSubPage(builder);
         syncStickyVisibility();
 
         if (scrollInner != null) {
@@ -1462,6 +1389,19 @@ public class BramsSettingsActivity extends Activity {
         animateSurfaceIn(subNavHeader, px(20), 0.35f, 200L);
         if (stickyTopHost != null && stickyTopHost.getVisibility() == View.VISIBLE) {
             animateSurfaceIn(stickyTopHost, px(28), 0.45f, 210L);
+        }
+    }
+
+    /** A page that cannot be built is logged and says so; the app stays open. */
+    private void populateSubPage(SubPageBuilder builder) {
+        try {
+            if (builder != null) builder.populate(this, subPageHost);
+        } catch (RuntimeException e) {
+            GBramsCrashLog.note("settings page", e);
+            AppleHigUi.addSectionFooter(hig, subPageHost,
+                    "Trang này gặp lỗi khi mở. Vào Bàn phím › Nhật ký lỗi để gửi cho người phát triển.");
+        } finally {
+            activeStickyTarget = null;
         }
     }
 
@@ -1484,7 +1424,6 @@ public class BramsSettingsActivity extends Activity {
             currentSubBackTitle = parent.backTitle;
             currentSubTitle = parent.title;
             currentSubBuilder = parent.builder;
-            subBackLabel.setText(parent.backTitle != null ? parent.backTitle : AppleHigUi.TAB_LABELS[currentTab]);
             subPageTitle.setText(parent.title != null ? parent.title : "");
             if (subPageStickyPanel != null) {
                 toggleCanvasInTree(subPageStickyPanel, false);
@@ -1494,13 +1433,7 @@ public class BramsSettingsActivity extends Activity {
             subPageHost.removeAllViews();
             subPageHost.setVisibility(View.VISIBLE);
             activeStickyTarget = subPageStickyPanel;
-            try {
-                if (parent.builder != null) {
-                    parent.builder.populate(this, subPageHost);
-                }
-            } finally {
-                activeStickyTarget = null;
-            }
+            populateSubPage(parent.builder);
             syncStickyVisibility();
             if (mainScroll != null) {
                 mainScroll.scrollTo(0, parent.scrollY);
@@ -1715,6 +1648,7 @@ public class BramsSettingsActivity extends Activity {
                 || view instanceof HorizontalScrollView
                 || view instanceof BramsCanvasView
                 || view instanceof AppleHigUi.HigSwitchView
+                || view instanceof AppleHigUi.GlassDock
                 || view instanceof CompoundButton
                 || view instanceof EditText
                 || "gbrams_no_tab_swipe".equals(view.getTag())) {
@@ -1729,6 +1663,12 @@ public class BramsSettingsActivity extends Activity {
             }
         }
         return false;
+    }
+
+    private boolean isTouchOnTabBar(int rawX, int rawY) {
+        if (tabBarWrap == null || tabBarWrap.getVisibility() != View.VISIBLE) return false;
+        tabBarWrap.getLocationOnScreen(tabBarPos);
+        return tabBarWrap.owns(rawX - tabBarPos[0], rawY - tabBarPos[1]);
     }
 
     private boolean isPointInsideMainScroll(int rawX, int rawY) {
@@ -1746,6 +1686,16 @@ public class BramsSettingsActivity extends Activity {
             return super.dispatchTouchEvent(null);
         }
         int act = ev.getActionMasked();
+        // The page changed under a drag (back key, search, keyboard): put the surface back before going on.
+        if ((tabSwipeDragging && !canSwipeBetweenTabs(inSubPage, searchActive, imeVisible))
+                || (edgeSwipeDragging && !inSubPage)) {
+            tabSwipePtrId = -1;
+            tabSwipeDragging = false;
+            edgeSwipePtrId = -1;
+            edgeSwipeDragging = false;
+            recycleVelocityTracker();
+            resetScrollSurfaceTransform(true);
+        }
 
         // 1. Sub-page interactive left-edge swipe back
         if (inSubPage) {
@@ -1838,6 +1788,7 @@ public class BramsSettingsActivity extends Activity {
                 int ry = Math.round(ev.getRawY());
                 if (ev.getPointerCount() == 1
                         && isPointInsideMainScroll(rx, ry)
+                        && !isTouchOnTabBar(rx, ry)
                         && !isTouchBlockedByInteractiveChild(mainScroll, rx, ry)) {
                     tabSwipePtrId = ev.getPointerId(0);
                     tabSwipeDownX = ev.getX(0);
@@ -2023,27 +1974,7 @@ public class BramsSettingsActivity extends Activity {
         rootNavHeader.setVisibility(View.VISIBLE);
         currentTab = nextTab;
 
-        for (int i = 0; i < TAB_COUNT; i++) {
-            boolean sel = (i == currentTab);
-            int col = sel ? hig.blue : hig.secondaryLabel;
-            tabIcons[i].setColor(col);
-            tabLabels[i].setTextColor(col);
-            tabLabels[i].setTypeface(AppleHigUi.cachedTypeface(sel ? 1 : 0));
-            if (sel && animate) {
-                tabIcons[i].animate().cancel();
-                tabIcons[i].setScaleX(0.84f);
-                tabIcons[i].setScaleY(0.84f);
-                tabIcons[i].animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(210L)
-                        .setInterpolator(iconPopCurve())
-                        .start();
-            } else {
-                tabIcons[i].setScaleX(1f);
-                tabIcons[i].setScaleY(1f);
-            }
-        }
+        tabBarWrap.select(currentTab, animate);
 
         ensureAndShowCurrentTab();
         if (mainScroll != null) {

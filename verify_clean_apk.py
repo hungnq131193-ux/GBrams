@@ -8,6 +8,7 @@ import shutil
 import struct
 import subprocess
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image
 
 import build_clean_apk
@@ -189,6 +190,7 @@ with zipfile.ZipFile(APK, "r") as z:
     names = set(z.namelist())
     assert "assets/gboard-custom-themes/catalog.json" not in names, "Stock Gboard custom theme catalog still present!"
     assert "assets/brams_res.apk" in names, "Missing assets/brams_res.apk!"
+    assert not any(n.startswith("assets/gbrams_fonts/") for n in names), "Settings use the phone font; bundled fonts are dead weight!"
     brams_res_bytes = z.read("assets/brams_res.apk")
     with zipfile.ZipFile(io.BytesIO(brams_res_bytes), "r") as bz:
         bnames = set(bz.namelist())
@@ -384,7 +386,29 @@ for rel_src, syms in [
     for sym in syms:
         assert sym in src_txt, f"Missing {sym} in {rel_src}!"
 
-for dex_f, single_cls, expected_sym, strict_zero in [
+def check_hooked_class(item):
+    dex_f, single_cls, expected_sym, strict_zero = item
+    out_java = f"{CLEAN}/verify_jadx/{single_cls.replace('.', '_')}.java"
+    jadx_cmd = [JADX_BIN]
+    if not strict_zero:
+        jadx_cmd.append("--show-bad-code")
+    jadx_cmd += [
+        "--single-class", single_cls,
+        "--single-class-output", out_java,
+        dex_f,
+    ]
+    res = subprocess.run(jadx_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    if strict_zero:
+        assert res.returncode == 0 and "ERROR" not in res.stdout, f"JADX error on {single_cls}:\n{res.stdout}"
+    code = open(out_java).read()
+    for sym in (expected_sym if isinstance(expected_sym, tuple) else (expected_sym,)):
+        assert sym in code, f"{sym} missing in decompiled {single_cls}!"
+    if single_cls.endswith("LatinIme"):
+        for hook_m in ("onKeyEvent", "onActivate", "onDeactivate", "onFinishComposing", "onSelectionChanged", "onRequestCandidates", "onSelectCandidate"):
+            assert hook_m in code, f"Missing {hook_m} in decompiled LatinIme!"
+
+
+HOOKED_CLASSES = [
     (f"{CLEAN}/verify_dex/classes.dex", "com.google.android.apps.inputmethod.libs.latin5.LatinIme", "BramsLatinBridge", False),
     (f"{CLEAN}/verify_dex/classes.dex", "pun", "BramsHook", True),
     (f"{CLEAN}/verify_dex/classes.dex", "exg", "shouldShowLanguageSwitchKey", True),
@@ -401,6 +425,15 @@ for dex_f, single_cls, expected_sym, strict_zero in [
     (f"{CLEAN}/verify_dex/classes5.dex", "dev.jason.gboardpatches.extension.advancedvoice.GboardAdvancedVoiceRuntimeSettings", "shouldEnableAgenticDictation", True),
     (f"{CLEAN}/verify_dex/classes6.dex", "dev.jason.gboardpatches.extension.rambler.GboardRamblerStockPolicy", "shouldEnableAgenticDictation", True),
     (f"{CLEAN}/verify_dex/classes5.dex", "phr", "onImeWindowShown", False),
+    (f"{CLEAN}/verify_dex/classes5.dex", "fhv", ("BramsLatinBridge.onRamblerText(", "GBramsRambler.afterCommit(", "GBramsRambler.customInstruction(", "GBramsRambler.onSession("), False),
+    (f"{CLEAN}/verify_dex/classes.dex", "hcx", "BramsLatinBridge.onWritingToolsWrite(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "hpe", "GBramsWritingTools.cardBody(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "hnp", "GBramsWritingTools.cardBody(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "hqo", "BramsLatinBridge.onWritingToolsTap(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "hpz", "BramsLatinBridge.onWritingToolsTap(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "fkl", "GBramsRamblerWave.draw(", False),
+    (f"{CLEAN}/verify_dex/classes2.dex", "fkt", "GBramsRamblerWave.onLevel(", False),
+    (f"{CLEAN}/verify_dex/classes6.dex", "dev.jason.gboardpatches.extension.rambler.GboardRamblerStockPolicy", "overrideFlag", True),
     (f"{CLEAN}/verify_dex/classes5.dex", "qin", "62", True),
     (f"{CLEAN}/verify_dex/classes1.dex" if os.path.isfile(f"{CLEAN}/verify_dex/classes1.dex") else f"{CLEAN}/verify_dex/classes.dex", "com.google.android.libraries.inputmethod.motioneventhandler.scrubmove.ScrubMoveMotionEventHandler", "return false", True),
     (f"{CLEAN}/verify_dex/classes2.dex", "com.google.android.libraries.inputmethod.freecursor.TriggerFreeCursorMotionEventHandler", "public final void g(MotionEvent motionEvent) {\n    }", False),
@@ -428,24 +461,10 @@ for dex_f, single_cls, expected_sym, strict_zero in [
     (f"{CLEAN}/verify_dex/classes.dex", "ddg", "public final void run() {\n    }", True),
     (f"{CLEAN}/verify_dex/classes.dex", "uou", "this.i = true;", True),
     (f"{CLEAN}/verify_dex/classes2.dex", "com.google.android.gms.learning.internal.training.InAppJobService", "return false", True),
-]:
-    out_java = f"{CLEAN}/verify_jadx/{single_cls.replace('.', '_')}.java"
-    jadx_cmd = [JADX_BIN]
-    if not strict_zero:
-        jadx_cmd.append("--show-bad-code")
-    jadx_cmd += [
-        "--single-class", single_cls,
-        "--single-class-output", out_java,
-        dex_f,
-    ]
-    res = subprocess.run(jadx_cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
-    if strict_zero:
-        assert res.returncode == 0 and "ERROR" not in res.stdout, f"JADX error on {single_cls}:\n{res.stdout}"
-    code = open(out_java).read()
-    assert expected_sym in code, f"{expected_sym} missing in decompiled {single_cls}!"
-    if single_cls.endswith("LatinIme"):
-        for hook_m in ("onKeyEvent", "onActivate", "onDeactivate", "onFinishComposing", "onSelectionChanged", "onRequestCandidates", "onSelectCandidate"):
-            assert hook_m in code, f"Missing {hook_m} in decompiled LatinIme!"
+]
+# Two at a time: each JADX run is its own JVM and the build machine has little spare RAM.
+with ThreadPoolExecutor(max_workers=2) as pool:
+    list(pool.map(check_hooked_class, HOOKED_CLASSES))
 
 print("   PASS: JADX decompiled GBramsUpdater + Apple HIG UI + GBramsSmartEngine + SettingsActivity + all hooked classes cleanly!")
 

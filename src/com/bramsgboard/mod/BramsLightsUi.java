@@ -157,7 +157,7 @@ public final class BramsLightsUi {
                         act, livePreview, BramsThemes.getThemeId(act), BramsThemes.getThemeMode(act), false);
                 livePreview.wakeUp();
                 if (previewMetaRef[0] != null) {
-                    previewMetaRef[0].setText("Xem trước trực tiếp  ·  " + BramsThemes.summaryText(act) + "  ·  RGB: " + rmLabel);
+                    previewMetaRef[0].setText("Xem trước  ·  " + BramsThemes.summaryText(act) + "  ·  RGB: " + rmLabel);
                 }
             }
         };
@@ -239,7 +239,7 @@ public final class BramsLightsUi {
             public void run() {
                 String curMode = BramsEffects.getRgbMode(act);
                 int sel = BramsEffects.rgbModeIndex(curMode);
-                int unselBg = p.dark ? 0xFF2C2C2E : 0xFFF2F2F7;
+                int unselBg = (p.tertiary & 0x00FFFFFF) | 0x99000000;
                 int selBg = (p.blue & 0x00FFFFFF) | (p.dark ? 0x2E000000 : 0x16000000);
                 for (int i = 0; i < count; i++) {
                     boolean chosen = (i == sel);

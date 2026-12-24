@@ -1596,7 +1596,8 @@ public final class GBramsMineTheme {
     }
 
     private static void saveAndClearContainerBg(View v) {
-        if (v == null) return;
+        if (v == null || GBramsRamblerWave.isWave(v.getBackground())
+                || GBramsWritingTools.isCard(v.getBackground())) return;
         if (v.getTag(TAG_MINE_CONTAINER_BG) == null) {
             Drawable bg = v.getBackground();
             v.setTag(TAG_MINE_CONTAINER_BG,

@@ -210,7 +210,7 @@ public final class GBramsLanguageUi {
             optBg.setCornerRadius(p.dp * 12f);
             optBg.setColor(chosen
                     ? ((p.blue & 0x00FFFFFF) | (p.dark ? 0x2E000000 : 0x16000000))
-                    : (p.dark ? 0xFF28282D : 0xFFF2F2F7));
+                    : (p.tertiary));
             if (chosen) {
                 optBg.setStroke(Math.max(1, p.px(1.5f)), p.blue);
             }
@@ -258,7 +258,7 @@ public final class GBramsLanguageUi {
         enhRow.setPadding(p.px(12f), p.px(10f), p.px(10f), p.px(10f));
         GradientDrawable enhBg = new GradientDrawable();
         enhBg.setCornerRadius(p.dp * 12f);
-        enhBg.setColor(p.dark ? 0xFF28282D : 0xFFF2F2F7);
+        enhBg.setColor(p.tertiary);
         enhRow.setBackground(enhBg);
 
         LinearLayout enhCol = new LinearLayout(act);
@@ -371,7 +371,7 @@ public final class GBramsLanguageUi {
             optBg.setCornerRadius(p.dp * 12f);
             optBg.setColor(chosen
                     ? ((p.blue & 0x00FFFFFF) | (p.dark ? 0x2E000000 : 0x16000000))
-                    : (p.dark ? 0xFF28282D : 0xFFF2F2F7));
+                    : (p.tertiary));
             if (chosen) {
                 optBg.setStroke(Math.max(1, p.px(1.5f)), p.blue);
             }
@@ -482,7 +482,7 @@ public final class GBramsLanguageUi {
             optBg.setCornerRadius(p.dp * 12f);
             optBg.setColor(chosen
                     ? ((p.blue & 0x00FFFFFF) | (p.dark ? 0x2E000000 : 0x16000000))
-                    : (p.dark ? 0xFF28282D : 0xFFF2F2F7));
+                    : (p.tertiary));
             if (chosen) {
                 optBg.setStroke(Math.max(1, p.px(1.5f)), p.blue);
             }
@@ -734,12 +734,8 @@ public final class GBramsLanguageUi {
             final String subVi = GBramsSmartEngine.CATALOG_LANG_SUBTITLES_VI[i];
             catNormSearch[i] = GBramsSearch.normalizeText(nameVi + " " + subVi + " " + tag);
 
-            View sep = new View(ctx);
-            sep.setBackgroundColor(p.separator);
-            LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(
-                    AppleHigUi.MATCH, Math.max(1, Math.round(p.dp * 0.55f)));
-            slp.leftMargin = p.px(54f);
-            catalogCard.addView(sep, slp);
+            View sep = AppleHigUi.newGap(p);
+            catalogCard.addView(sep, new LinearLayout.LayoutParams(AppleHigUi.MATCH, p.px(3f)));
             catSeps[i] = sep;
 
             LinearLayout row = new LinearLayout(ctx);
@@ -753,13 +749,13 @@ public final class GBramsLanguageUi {
                     ? AppleHigUi.IOS_RED
                     : ("en-US".equals(tag) ? AppleHigUi.IOS_BLUE : AppleHigUi.IOS_TEAL);
             FrameLayout badge = AppleHigUi.createSquircleBadge(p, badgeCol, AppleHigUi.ICON_GLOBE);
-            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(AppleHigUi.BADGE_DP), p.px(AppleHigUi.BADGE_DP));
             blp.rightMargin = p.px(12f);
             row.addView(badge, blp);
 
             LinearLayout textCol = new LinearLayout(ctx);
             textCol.setOrientation(LinearLayout.VERTICAL);
-            textCol.addView(AppleHigUi.label(ctx, nameVi, 15.5f, p.label, 0));
+            textCol.addView(AppleHigUi.label(ctx, nameVi, 15.5f, p.label, 1));
             TextView subTv = AppleHigUi.label(ctx, subVi, 12.5f, p.secondaryLabel, 0);
             subTv.setPadding(0, p.px(2f), p.px(8f), 0);
             textCol.addView(subTv);
@@ -900,7 +896,7 @@ public final class GBramsLanguageUi {
                 viRulesWrap.setVisibility(hasVi ? View.VISIBLE : View.GONE);
                 if (hasVi) {
                     methodBox.removeAllViews();
-                    TextView methodTitle = AppleHigUi.label(ctx, "Phương thức bỏ dấu", 15f, p.label, 0);
+                    TextView methodTitle = AppleHigUi.label(ctx, "Phương thức bỏ dấu", 15f, p.label, 1);
                     methodBox.addView(methodTitle);
                     int curMethod = GBramsSmartEngine.getViInputMethod(ctx);
                     final TextView methodDesc = AppleHigUi.label(
@@ -928,7 +924,7 @@ public final class GBramsLanguageUi {
                 jaLayoutWrap.setVisibility(hasJa ? View.VISIBLE : View.GONE);
                 if (hasJa) {
                     jaLayoutBox.removeAllViews();
-                    TextView jaTitle = AppleHigUi.label(ctx, "Kiểu bàn phím Tiếng Nhật (日本語)", 15f, p.label, 0);
+                    TextView jaTitle = AppleHigUi.label(ctx, "Kiểu bàn phím Tiếng Nhật (日本語)", 15f, p.label, 1);
                     jaLayoutBox.addView(jaTitle);
                     String curJaLayout = GBramsSmartEngine.getJaKeyboardLayout(ctx);
                     final TextView jaDesc = AppleHigUi.label(
@@ -956,7 +952,7 @@ public final class GBramsLanguageUi {
                 koLayoutWrap.setVisibility(hasKo ? View.VISIBLE : View.GONE);
                 if (hasKo) {
                     koLayoutBox.removeAllViews();
-                    TextView koTitle = AppleHigUi.label(ctx, "Kiểu bàn phím Tiếng Hàn (한국어)", 15f, p.label, 0);
+                    TextView koTitle = AppleHigUi.label(ctx, "Kiểu bàn phím Tiếng Hàn (한국어)", 15f, p.label, 1);
                     koLayoutBox.addView(koTitle);
                     String curKoLayout = GBramsSmartEngine.getKoKeyboardLayout(ctx);
                     final TextView koDesc = AppleHigUi.label(
@@ -1003,7 +999,7 @@ public final class GBramsLanguageUi {
                             p,
                             isActive ? AppleHigUi.IOS_BLUE : AppleHigUi.IOS_GRAY,
                             isActive ? AppleHigUi.ICON_CHECK : AppleHigUi.ICON_GLOBE);
-                    LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(29f), p.px(29f));
+                    LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(p.px(AppleHigUi.BADGE_DP), p.px(AppleHigUi.BADGE_DP));
                     blp.rightMargin = p.px(12f);
                     row.addView(badge, blp);
 
@@ -1239,7 +1235,7 @@ public final class GBramsLanguageUi {
         addBtn.setPadding(p.px(10f), p.px(10f), p.px(10f), p.px(10f));
         GradientDrawable abg = new GradientDrawable();
         abg.setCornerRadius(p.dp * 10f);
-        abg.setColor(p.blue);
+        abg.setColor(p.fill);
         addBtn.setBackground(abg);
         addBtn.setOnClickListener(new View.OnClickListener() {
             @Override
