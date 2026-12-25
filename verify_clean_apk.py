@@ -452,6 +452,8 @@ HOOKED_CLASSES = [
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.Tint", "shouldIgnoreAdaptiveTintSample", True),
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.GlassPopup", "popupWindow", False),
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.Perf", "releaseNow", True),
+    (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.GlassBody", "drawBody", False),
+    (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.GlassCaps", "drawLens", False),
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.Chips", "removePrimaryClipChangedListener", True),
     (f"{CLEAN}/verify_dex/classes.dex", "eux", "onApplicationCreate", True),
     (f"{CLEAN}/verify_dex/classes.dex", "dac", "interceptWorkManagerJob", True),
@@ -591,7 +593,7 @@ c9_smali_dir = f"{CLEAN}/verify_dex/c9_smali"
 shutil.rmtree(c9_smali_dir, ignore_errors=True)
 run(["java", "-cp", f"{TOOLS_DIR}:{APKTOOL_JAR}", "DisassembleDex", f"{CLEAN}/verify_dex/classes9.dex", c9_smali_dir, "29"])
 
-insn_ref_re = re.compile(r"^(invoke-\w+|[is](?:get|put)(?:-\w+)?)\s+\{[^}]*\},\s*(Lcom/brams/orig/[^->]+|Lcom/liquidglass/kb/(?!LiquidBridge[;$])[^->]+|Lcom/bramsgboard/smart/[^->]+|Ldev/jason/gboardpatches/extension/spacebargesture/[^->]+|Lqvt;|Lfdm;|Lpga;|Lpev;|Lpeu;|Lsfc;|Lpfi;|Lxqp;)->(\S+)")
+insn_ref_re = re.compile(r"^(invoke-\w+|[is](?:get|put)(?:-\w+)?)\s+\{[^}]*\},\s*(Lcom/brams/orig/[^->]+|Lcom/liquidglass/kb/(?!(?:LiquidBridge|WaveGlass|WaveArt)[;$])[^->]+|Lcom/bramsgboard/smart/[^->]+|Ldev/jason/gboardpatches/extension/spacebargesture/[^->]+|Lqvt;|Lfdm;|Lpga;|Lpev;|Lpeu;|Lsfc;|Lpfi;|Lxqp;)->(\S+)")
 
 checked_overrides = 0
 checked_insns = 0

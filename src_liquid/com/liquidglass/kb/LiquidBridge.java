@@ -1691,6 +1691,7 @@ public final class LiquidBridge {
             } else {
                 clearTransientTouchLighting(liveInputView);
                 releaseForceNight(ctx);
+                WaveGlass.release();
                 try {
                     Tint.stop();
                 } catch (Throwable ignore) {}

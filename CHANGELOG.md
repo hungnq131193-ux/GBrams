@@ -1,3 +1,8 @@
+## 1.4.5
+- **Liquid có nền sóng trên máy không có kính hệ thống**: dưới phím là các lớp sóng có đường sáng ở ngọn, mỗi phím bẻ cong sóng ở mép như thấu kính (Android 13 trở lên). Máy cũ hơn vẫn có nền sóng, phím vẽ như trước. Có bản sáng và bản tối.
+- Tắt được ở Cài đặt GBrams › Liquid › `Nền sóng dưới phím` để quay về nền làm mờ. Máy có kính hệ thống giữ nguyên như cũ; muốn xem thử thì bật `Tương thích kính phổ quát`.
+- Trên Android 13 trở lên, sóng trôi thành nhiều lớp với tốc độ khác nhau, ánh sáng lướt dọc ngọn sóng và phím bẻ cong theo. Sóng lắng dần sau 30 giây không gõ, dừng khi ẩn bàn phím, và đứng yên khi bật tiết kiệm pin hoặc tắt hiệu ứng chuyển động.
+
 ## 1.4.4
 - **AI Rambler: dịch câu vừa nói**: nói tiếng Việt, ô nhập nhận tiếng Anh hoặc 14 thứ tiếng khác. Chọn chung cho mọi ứng dụng hoặc riêng từng ứng dụng, có thể giữ cả bản gốc, chạm `Bản gốc` để trả lại. Mặc định tắt.
 - **AI Rambler nghe chắc hơn**: tự thử lại khi mạng yếu, giữ câu khi bấm dừng sớm, sửa đoạn chữ đang bôi đen bằng giọng nói, hiểu ứng dụng đang mở (mặc định tắt). Mỗi mục có công tắc riêng.

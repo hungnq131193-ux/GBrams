@@ -181,8 +181,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.4".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.4, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.5".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.5, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -753,8 +753,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.4".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.4', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.5".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.5', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7055,11 +7055,39 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.4.3: LED frames stop on the emoji panel verified!");
         testV144();
         System.out.println("PASS TestCleanBrams v1.4.4: Rambler flags, style, shortcuts, voice send, translation & wave verified!");
-        System.out.println("PASS TestCleanBrams v1.4.4: All verification suites passed 100%!");
+        testV145();
+        System.out.println("PASS TestCleanBrams v1.4.5: Key labels stay readable over the waves verified!");
+        System.out.println("PASS TestCleanBrams v1.4.5: All verification suites passed 100%!");
     }
 
     private static void check(boolean ok, String what) {
         if (!ok) throw new AssertionError("v1.4.4 " + what);
+    }
+
+    /** Every spot of the waves, at any moment, seen through a key, leaves its label at least 4.5:1. */
+    private static void testV145() {
+        int n = 200;
+        for (int shot = 0; shot < 48; shot++) {
+            boolean dark = shot % 2 == 0;
+            double phase = (shot / 2) * Math.PI / 12;
+            int[] art = com.liquidglass.kb.WaveArt.paint(n, dark, phase, 0.85);
+            double worst = 99;
+            for (int px : art) {
+                double[] c = new double[3];
+                for (int k = 0; k < 3; k++) {
+                    double v = (px >> 16 - 8 * k & 255) / 255.0;
+                    // The lens dims the dark waves; the key itself adds a white veil.
+                    v = dark ? v * 0.84 * 0.85 + 0.15 : v * 0.6 + 0.4;
+                    c[k] = v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+                }
+                double lum = 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+                worst = Math.min(worst, dark ? 1.05 / (lum + 0.05) : (lum + 0.05) / 0.06);
+            }
+            if (worst < 4.5) throw new AssertionError("v1.4.5 label contrast " + worst + " dark=" + dark + " phase=" + phase);
+        }
+        if (!java.util.Arrays.equals(com.liquidglass.kb.WaveArt.paint(60, true, 0, 0), com.liquidglass.kb.WaveArt.paint(60, true, 2 * Math.PI, 0))) {
+            throw new AssertionError("v1.4.5 the waves jump when a round ends");
+        }
     }
 
     /** Rambler helpers that decide what is written, sent or shared. */

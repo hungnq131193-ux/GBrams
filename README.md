@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.4-5856D6" alt="Version 1.4.4"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.5-5856D6" alt="Version 1.4.5"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -56,6 +56,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 
 ### 4. Trung tâm cài đặt thống nhất & Tiết kiệm pin tuyệt đối (`Zero-Background`)
 - **Một giao diện cài đặt duy nhất**: Toàn bộ 4 phân mục chính (**Giao diện** · **Cảm giác gõ** · **Ánh sáng** · **Bàn phím**), thanh **Tìm kiếm nhanh không dấu Tiếng Việt** cho hơn 45 chức năng, trình quản lý **Bảng nhớ tạm thông minh** (tắt tự xoá sau 1 giờ, mặc định giữ gọn 10 mục gần nhất `10/20/30/50`, tạo mẫu ghim cố định `+`, tìm kiếm, lọc & sao lưu) kèm **bảng nhớ tạm dạng thẻ 3 tab `Ghi chú` · `Bảng nhớ tạm` · `Gõ tắt`** ngay trên bàn phím (`v1.3.5`), công tắc **Hiện ký tự phụ trên phím**, **Máy tính thanh gợi ý** & **Tự đề xuất Dịch khi sao chép ngoại ngữ** đồng bộ 100% bảng màu chủ đề, **Thói quen đã học** (chạm xem chi tiết & xoá lẻ từng mục) bảo mật quyền riêng tư và trình **Sao lưu & Khôi phục (`.json`)** trọn vẹn cài đặt + dữ liệu học từ cá nhân.
+- **Nền sóng cho Liquid ngoài MagicOS** (`v1.4.5`): máy không có kính hệ thống có nền sóng trôi dưới phím, mỗi phím bẻ cong sóng ở mép như thấu kính (Android 13 trở lên); tắt được trong trang Liquid.
 - **Giao diện cài đặt hoàn toàn mới** (`v1.4.4`): thẻ, thanh tab và nút là kính lỏng trong suốt, bẻ cong dải lụa gấp nếp phía sau; một màu nhấn cam, chữ theo phông của máy.
 - **0% chạy ngầm khi đóng bàn phím**: Vô hiệu hoá triệt để mọi dịch vụ huấn luyện ngầm (`:train`), thu thập số liệu (`:primes_lifeboat`, `Phenotype`, `DailyPing`) và tác vụ `JobScheduler` / `WorkManager` định kỳ. Ngay khi ẩn bàn phím (`onWindowHidden`), mọi cảm biến màu, bộ đếm khung hình `Choreographer` và luồng âm thanh chờ về mức **0% CPU / 0 FPS**, giữ nguyên phản hồi mở bàn phím tức thì `0ms`.
 
@@ -66,7 +67,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.4.4-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.5-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

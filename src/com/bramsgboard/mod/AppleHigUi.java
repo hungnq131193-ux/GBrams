@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Provides authentic iOS semantic colors, borderless 12dp Inset Grouped cards, 54dp icon-aligned
  */
 public final class AppleHigUi {
-    public static final String GBRAMS_VERSION = "1.4.4";
+    public static final String GBRAMS_VERSION = "1.4.5";
     public static final int MATCH = -1;
     public static final int WRAP = -2;
 

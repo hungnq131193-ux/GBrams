@@ -23,6 +23,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import com.liquidglass.kb.LiquidBridge;
 import com.liquidglass.kb.Prefs;
+import com.liquidglass.kb.WaveGlass;
 import java.util.LinkedHashMap;
 import java.util.Locale;
 import java.util.Map;
@@ -183,11 +184,26 @@ public final class LiquidThemesUi {
                 Prefs.b(ctx, Prefs.POPUP_GLASS),
                 liqToggle(sp, Prefs.POPUP_GLASS, syncPreview));
 
+        if (!honorAvail) {
+            AppleHigUi.addSwitchRow(
+                    p, lookCard, AppleHigUi.IOS_BLUE, AppleHigUi.ICON_PALETTE,
+                    "Nền sóng dưới phím",
+                    "Sóng trôi dưới phím kính (Android 13 trở lên), tự nghỉ sau 30 giây không gõ. Tắt để dùng nền làm mờ",
+                    WaveGlass.isOn(ctx),
+                    liqToggle(sp, WaveGlass.PREF, new Runnable() {
+                        @Override
+                        public void run() {
+                            WaveGlass.refresh();
+                            syncPreview.run();
+                        }
+                    }));
+        }
+
         if (honorAvail || Prefs.b(ctx, Prefs.UNIVERSAL)) {
             AppleHigUi.addSwitchRow(
                     p, lookCard, AppleHigUi.IOS_ORANGE, AppleHigUi.ICON_MAGIC,
                     "Tương thích kính phổ quát",
-                    "Dành cho thiết bị ngoài MagicOS (tự khởi động lại tiến trình bàn phím)",
+                    "Vẽ kính như trên máy ngoài MagicOS, có nền sóng (tự khởi động lại bàn phím)",
                     Prefs.b(ctx, Prefs.UNIVERSAL),
                     new AppleHigUi.ToggleListener() {
                         @Override
