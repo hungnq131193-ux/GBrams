@@ -36,6 +36,9 @@ public final class BramsCanvasView extends a1 {
     public static final long AMBIENT_DIM_DELAY_POWERSAVE_MS = 110L;
     public static final long AMBIENT_DEEP_DELAY_NORMAL_MS = 140L;
     public static final long AMBIENT_DEEP_DELAY_POWERSAVE_MS = 180L;
+    /** Nobody is typing any more: the background lights hold still until the next touch. */
+    public static final long AMBIENT_SLEEP_NORMAL_MS = 60_000L;
+    public static final long AMBIENT_SLEEP_POWERSAVE_MS = 20_000L;
     public static final long SPACE_RULER_FADE_MS = 140L;
 
     public static final int FRAME_SLEEP = 0;
@@ -119,9 +122,13 @@ public final class BramsCanvasView extends a1 {
     public static boolean shouldAllowContinuousFrame(
             long nowUptimeMs, long lastActiveUptimeMs, boolean powerSaveMode, boolean ambientRgbActive) {
         if (ambientRgbActive) {
-            return true;
+            return !isAmbientAsleep(nowUptimeMs - lastActiveUptimeMs, powerSaveMode);
         }
         return shouldAllowContinuousFrame(nowUptimeMs, lastActiveUptimeMs, powerSaveMode);
+    }
+
+    public static boolean isAmbientAsleep(long idleMs, boolean powerSaveMode) {
+        return idleMs > (powerSaveMode ? AMBIENT_SLEEP_POWERSAVE_MS : AMBIENT_SLEEP_NORMAL_MS);
     }
 
     public static long clampContinuousDelayMs(long requestedDelayMs, boolean powerSaveMode) {
@@ -134,6 +141,7 @@ public final class BramsCanvasView extends a1 {
      * - Active typing (<= 8s since touch): 42ms (~24 FPS) / 66ms (~15 FPS saver)
      * - Short reading pause (8s..20s): 84ms (~12 FPS) / 110ms (~9 FPS saver) — 50% fewer GPU wakeups
      * - Extended idle (> 20s): 140ms (~7 FPS) / 180ms (~5.5 FPS saver) — 70% fewer GPU wakeups, wakes at 0ms on touch
+     * - Nobody typing (> 60s, saver 20s): asleep, see isAmbientAsleep
      */
     public static long resolveAmbientDelayMs(long nowUptimeMs, long lastActiveUptimeMs, boolean powerSaveMode) {
         long dt = nowUptimeMs - lastActiveUptimeMs;
@@ -378,6 +386,10 @@ public final class BramsCanvasView extends a1 {
             return;
         }
         long clamped = clampContinuousDelayMs(delayMilliseconds, ps);
+        if (ambientRgb) {
+            // The core asks for its next light frame here, so the slower pace after a pause belongs here too.
+            clamped = Math.max(clamped, resolveAmbientDelayMs(now, mLastActiveUptimeMs, ps));
+        }
         super.postInvalidateDelayed(clamped);
         View h = resolveHost();
         if (h != null && h != this) {

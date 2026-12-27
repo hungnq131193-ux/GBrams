@@ -13,12 +13,12 @@ import android.graphics.RuntimeShader;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
-import android.os.PowerManager;
 import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.View;
 import android.view.ViewTreeObserver;
 
+import com.bramsgboard.mod.BramsThemes;
 import java.lang.ref.WeakReference;
 import java.util.Map;
 import java.util.WeakHashMap;
@@ -38,7 +38,7 @@ public final class WaveGlass {
     /** About 60 pictures a second on 60 and 120 Hz screens, 45 to 48 on 90 and 144 Hz. */
     private static final long FRAME_NS = 14000000L;
     /** The waves settle this long after the last key, to save battery. */
-    private static final long AWAKE_MS = 30000L;
+    private static final long AWAKE_MS = 15000L;
 
     private static Bitmap sArt;
     private static boolean sDark;
@@ -69,9 +69,23 @@ public final class WaveGlass {
     private static final int[] AT = new int[2];
     private static final float[] NOW = new float[3];
 
-    public static boolean isOn(Context ctx) {
+    /** Asked for every key in every frame, and reading the settings makes a new context each time. */
+    private static boolean sOn;
+    private static boolean sGlassOn;
+    private static long sOnReadAt = -1L;
+
+    private static void readSwitches(Context ctx) {
+        long now = SystemClock.uptimeMillis();
+        if (sOnReadAt >= 0L && now - sOnReadAt < 1000L) return;
+        sOnReadAt = now;
         SharedPreferences sp = Prefs.get(ctx);
-        return sp == null || sp.getBoolean(PREF, true);
+        sOn = sp == null || sp.getBoolean(PREF, true);
+        sGlassOn = sp == null || sp.getBoolean(Prefs.GLASS_ON, true);
+    }
+
+    public static boolean isOn(Context ctx) {
+        readSwitches(ctx);
+        return sOn;
     }
 
     private static boolean active(View v) {
@@ -141,11 +155,13 @@ public final class WaveGlass {
         View key = d.key;
         View body = body();
         if (body == null || !active(key) || key.getRootView() != body.getRootView()) return;
-        PANES.put(key, new float[3]);
+        float[] pane = PANES.get(key);
+        if (pane == null) PANES.put(key, pane = new float[3]);
+        pane[2] = 0f;
         if (d.press > 0f || key.isPressed()) wake(body);
         if (SLAB.isEmpty() || !locate(key, body)) return;
         try {
-            PANES.put(key, NOW.clone());
+            System.arraycopy(NOW, 0, pane, 0, 3);
             if (sLens == null) sLens = new RuntimeShader(SEA + LENS);
             RuntimeShader s = (RuntimeShader) sLens;
             RectF cap = d.cap;
@@ -182,6 +198,7 @@ public final class WaveGlass {
 
     /** After the switch changes: everything that shows or could show the waves draws again. */
     public static void refresh() {
+        sOnReadAt = -1L;
         for (WeakReference<View> ref : Glass.roots) {
             View root = ref.get();
             if (root != null) root.invalidate();
@@ -193,6 +210,12 @@ public final class WaveGlass {
     static void release() {
         dropArt();
         PANES.clear();
+        if (sFollow != null) sFollow.stop();
+        sFollow = null;
+        sBody = null;
+        sAway = false;
+        sOnReadAt = -1L;
+        sPanelReadAt = -1L;
     }
 
     private static void dropArt() {
@@ -308,7 +331,20 @@ public final class WaveGlass {
     }
 
     private static boolean visible(View body) {
-        return body.isShown() && body.getWindowVisibility() == View.VISIBLE && active(body);
+        return body.isShown() && body.getWindowVisibility() == View.VISIBLE && active(body) && sGlassOn && !panelOpen();
+    }
+
+    private static boolean sPanelOpen;
+    private static long sPanelReadAt = -1L;
+
+    /** The emoji, clipboard and tool panels cover the keys; asked every frame, looked up four times a second. */
+    private static boolean panelOpen() {
+        long now = SystemClock.uptimeMillis();
+        if (sPanelReadAt < 0L || now - sPanelReadAt > 250L) {
+            sPanelReadAt = now;
+            sPanelOpen = BramsThemes.isActiveBodyUtilityPanel(BramsThemes.getLiveInputView());
+        }
+        return sPanelOpen;
     }
 
     /** Keeps the waves drifting for a while. They stay still when animations are off or the phone is saving power. */
@@ -317,8 +353,7 @@ public final class WaveGlass {
         if (sTicking) return;
         sAway = false;
         if (Build.VERSION.SDK_INT < 33 || sLensBroken || !ValueAnimator.areAnimatorsEnabled()) return;
-        PowerManager pm = (PowerManager) body.getContext().getSystemService(Context.POWER_SERVICE);
-        if (pm != null && pm.isPowerSaveMode()) return;
+        if (LiquidBridge.isPowerSaveCached(body.getContext(), SystemClock.uptimeMillis())) return;
         sTicking = true;
         Choreographer.getInstance().postFrameCallback(new Tide());
     }
@@ -341,7 +376,8 @@ public final class WaveGlass {
             if (dt >= FRAME_NS) {
                 last = now;
                 dt = Math.min(dt, 100000000L);
-                boolean awake = SystemClock.uptimeMillis() < sAwakeUntil;
+                long up = SystemClock.uptimeMillis();
+                boolean awake = up < sAwakeUntil && !LiquidBridge.isPowerSaveCached(body.getContext(), up);
                 sSpeed += ((awake ? 1.0 : 0.0) - sSpeed) * (1.0 - Math.exp(-dt / 0.6e9));
                 if (!awake && sSpeed < 0.01) {
                     sTicking = false;

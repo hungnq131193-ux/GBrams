@@ -371,6 +371,7 @@ public final class BramsThemes {
                 prefListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
                     @Override
                     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+                        if (GBramsSmartEngine.isTypingDataKey(key)) return;
                         if (key == null || key.startsWith("brams_") || key.startsWith("gbrams_")) {
                             reloadPrefs(app);
                             onAppearancePrefsChanged();
@@ -2403,7 +2404,8 @@ public final class BramsThemes {
         boolean effectiveDark = resolveEffectiveDark(modeStr, sysDark);
         synchronized (BRAMS_RENDER_LOCK) {
             try {
-                q0 base = q0.o0.G(tid, effectiveDark);
+                q0 base = BramsVietThemes.has(tid)
+                        ? BramsVietThemes.palette(tid, effectiveDark) : q0.o0.G(tid, effectiveDark);
                 return (base != null && modeInt == 3) ? base.p() : base;
             } catch (Throwable t) {
                 q0 fb = q0.o0.G("braun", effectiveDark);

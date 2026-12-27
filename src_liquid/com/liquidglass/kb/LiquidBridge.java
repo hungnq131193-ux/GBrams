@@ -394,7 +394,7 @@ public final class LiquidBridge {
     private static volatile long sPowerSaveCheckedAt = -1L;
     private static volatile boolean sPowerSaveCached = false;
 
-    private static boolean isPowerSaveCached(Context ctx, long nowUptimeMs) {
+    static boolean isPowerSaveCached(Context ctx, long nowUptimeMs) {
         if (sPowerSaveCheckedAt >= 0L && (nowUptimeMs - sPowerSaveCheckedAt) < 2_000L) {
             return sPowerSaveCached;
         }
@@ -411,7 +411,8 @@ public final class LiquidBridge {
     }
 
     public static boolean shouldScheduleNextLiquidRgbFrame(
-            boolean windowVisible, String rgbMode, boolean hasActiveTouchDecay, boolean hasActiveRipples) {
+            boolean windowVisible, String rgbMode, boolean hasActiveTouchDecay, boolean hasActiveRipples,
+            long idleMs, boolean powerSave) {
         if (!windowVisible) {
             return false;
         }
@@ -425,7 +426,7 @@ public final class LiquidBridge {
                 || "ripple".equals(rgbMode)) {
             return false;
         }
-        return true;
+        return !com.bramsgboard.mod.BramsCanvasView.isAmbientAsleep(idleMs, powerSave);
     }
 
     private static final float[] sTmpHsv = new float[3]; // UI thread only
@@ -1635,8 +1636,11 @@ public final class LiquidBridge {
             }
         }
 
+        if (sLastTouchMs == 0L) sLastTouchMs = now;
+        long idleMs = Math.max(0L, now - sLastTouchMs);
+        boolean powerSave = isPowerSaveCached(inputView.getContext(), now);
         if (shouldScheduleNextLiquidRgbFrame(
-                inputView.getWindowVisibility() == View.VISIBLE, rgbMode, activeDecay, activeRipples)) {
+                inputView.getWindowVisibility() == View.VISIBLE, rgbMode, activeDecay, activeRipples, idleMs, powerSave)) {
             Object tickObj = inputView.getTag(TAG_LIQUID_RGB_TICK);
             Runnable tick;
             if (tickObj instanceof Runnable) {
@@ -1653,9 +1657,7 @@ public final class LiquidBridge {
                 inputView.setTag(TAG_LIQUID_RGB_TICK, tick);
             }
             inputView.removeCallbacks(tick);
-            long idleMs = sLastTouchMs > 0L ? Math.max(0L, now - sLastTouchMs) : 10_000L;
-            long delayMs = resolveLiquidRgbTickDelayMs(
-                    activeDecay || activeRipples, idleMs, isPowerSaveCached(inputView.getContext(), now));
+            long delayMs = resolveLiquidRgbTickDelayMs(activeDecay || activeRipples, idleMs, powerSave);
             inputView.postDelayed(tick, delayMs);
         }
     }
@@ -1692,6 +1694,7 @@ public final class LiquidBridge {
                 clearTransientTouchLighting(liveInputView);
                 releaseForceNight(ctx);
                 WaveGlass.release();
+                if (ctx != null) Universal.light(ctx, false);
                 try {
                     Tint.stop();
                 } catch (Throwable ignore) {}
@@ -1818,6 +1821,7 @@ public final class LiquidBridge {
             Perf.releaseNow();
         } catch (Throwable ignore) {}
         if (liveInputView != null) {
+            Universal.light(liveInputView.getContext(), false);
             try {
                 Goo.cancel(liveInputView);
             } catch (Throwable ignore) {}

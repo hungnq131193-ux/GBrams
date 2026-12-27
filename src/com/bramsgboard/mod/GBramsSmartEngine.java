@@ -614,7 +614,7 @@ public final class GBramsSmartEngine {
     private static String sViHistPath;
     private static String sEnHistPath;
     private static String sUserBlacklistPath;
-    private static boolean sHistoryDirty;
+    private static volatile boolean sHistoryDirty;
 
     // Proximity cache (guarded by ENGINE_LOCK) — sDefaultProxPtr is a full 27-key QWERTY+Space map
     private static long sDefaultProxPtr;
@@ -757,6 +757,12 @@ public final class GBramsSmartEngine {
     // =========================================================================
     // PREFERENCES & THRESHOLD MAPPING
     // =========================================================================
+
+    /**
+     * The native engine offers next to nothing at its own careful level, so it always answers at the flexible one and
+     * GBramsTypoRepair decides which answers the chosen mode may use.
+     */
+    private static final int NATIVE_CORRECTION_MODE = MODE_AGGRESSIVE;
 
     public static float thresholdForMode(int mode) {
         switch (mode) {
@@ -4204,7 +4210,7 @@ public final class GBramsSmartEngine {
                 sActiveAutoCorrPtr = sBackend.createAutoCorr(
                         acSessPtr, xPtrs, yPtrs, tPtrs, sPointerIds,
                         rawMinusOne48, rawCpLen, compZero48,
-                        mode,
+                        NATIVE_CORRECTION_MODE,
                         isVi ? getViInputMethod(ctx) : METHOD_VNI,
                         (isVi && isViEnhancedTelex(ctx)) ? 1 : 0,
                         (isVi && isViModernStyle(ctx)) ? 1 : 0,
@@ -4535,7 +4541,7 @@ public final class GBramsSmartEngine {
         long ac = sBackend.createAutoCorr(
                 sessPtr, x1, y1, t1, sPointerIds,
                 raw1, 1, comp1,
-                mode,
+                NATIVE_CORRECTION_MODE,
                 isVi ? getViInputMethod(ctx) : METHOD_VNI,
                 (isVi && isViEnhancedTelex(ctx)) ? 1 : 0,
                 (isVi && isViModernStyle(ctx)) ? 1 : 0,
@@ -4977,7 +4983,8 @@ public final class GBramsSmartEngine {
 
                     // Short consonant-prefix "abbreviations" ("bnaj" -> "bnạ") are far more often a slipped
                     // finger than a real shorthand: let the dictionary correct them, keep the abbreviation otherwise.
-                    boolean exists = preserveAbbrev && !isLikelyTypoAbbreviationPure(raw, suggestAbbreviationExpansionLocked(comp) != null);
+                    boolean exists = GBramsTypoRepair.isCasual(lowerComp)
+                            || (preserveAbbrev && !isLikelyTypoAbbreviationPure(raw, suggestAbbreviationExpansionLocked(comp) != null));
                     if (!exists && mode == MODE_AGGRESSIVE) {
                         String splitPhrase = trySplitSpaceMissViLocked(defaultFallback, raw);
                         if (splitPhrase != null && !splitPhrase.equalsIgnoreCase(defaultFallback)) {
@@ -5052,22 +5059,20 @@ public final class GBramsSmartEngine {
                                 outCount, outSpecial, sWrongSpecialCount >= 10);
                         int cnt = Math.min(MAX_RESULTS, Math.max(0, outCount[0]));
                         int bestSlot = pickHighestScoreSlot(outCodes, outScores, cnt, defaultFallback);
-                        int bestMainScore = bestSlot >= 0 ? outScores[bestSlot] : Integer.MIN_VALUE;
-                        if (bestSlot >= 0) sLastCommitCorrectable = true;
+                        String repair = pickRepairLocked(LANG_VI, lowerComp, raw, nativeAnswers(outCodes, cnt), mode);
+                        int bestMainScore = bestSlot >= 0 && repair != null ? outScores[bestSlot] : Integer.MIN_VALUE;
                         if (histViBest != null && histViBest.score > bestMainScore) {
                             finalWord = histViBest.replaceBeforeChars > 0
                                     ? histViBest.commitText
                                     : applyInputCase(histViBest.commitText, comp);
                             replaceBefore = histViBest.replaceBeforeChars;
                             autoCorrected = !finalWord.equals(defaultFallback) || replaceBefore > 0;
-                        } else if (bestSlot >= 0) {
-                            String cand = extractSuggestionSlot(outCodes, bestSlot).trim();
-                            if (!cand.isEmpty() && !cand.equalsIgnoreCase(defaultFallback)) {
-                                finalWord = applyInputCase(cand, comp);
-                                autoCorrected = !finalWord.equals(defaultFallback);
-                                wasSpecial = (outSpecial[bestSlot] == 1);
-                            }
-                        } else if (!keepComposedWhenEmpty && autoRecoverOn && restoredWord != null && !restoredWord.isEmpty()) {
+                        } else if (repair != null && !repair.equalsIgnoreCase(defaultFallback)) {
+                            finalWord = applyInputCase(repair, comp);
+                            autoCorrected = !finalWord.equals(defaultFallback);
+                            wasSpecial = bestSlot >= 0 && outSpecial[bestSlot] == 1
+                                    && repair.equals(extractSuggestionSlot(outCodes, bestSlot).trim());
+                        } else if (repair == null && !keepComposedWhenEmpty && autoRecoverOn && restoredWord != null && !restoredWord.isEmpty()) {
                             finalWord = restoredWord;
                         }
                     } else if (!exists && histViBest != null) {
@@ -5102,8 +5107,9 @@ public final class GBramsSmartEngine {
                         if (best != null && !best.commitText.equalsIgnoreCase(defaultFallback)) {
                             int[] candCps = stringToCodePoints(best.commitText.toLowerCase(Locale.ROOT));
                             float norm = sBackend.calcNormalizedScore(lowerCompCps, candCps, best.score);
-                            if (norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
-                            if (norm >= thresholdForMode(mode)) {
+                            boolean close = best.replaceBeforeChars > 0 || isRepairLocked(LANG_VI, lowerComp, raw, best.commitText, mode);
+                            if (close && norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
+                            if (close && norm >= thresholdForMode(mode)) {
                                 finalWord = best.replaceBeforeChars > 0
                                         ? best.commitText
                                         : applyInputCase(best.commitText, comp);
@@ -5141,20 +5147,17 @@ public final class GBramsSmartEngine {
                                 outCount, outSpecial, false);
                         int cnt = Math.min(MAX_RESULTS, Math.max(0, outCount[0]));
                         int bestSlot = pickHighestScoreSlot(outCodes, outScores, cnt, comp);
-                        int bestEnScore = bestSlot >= 0 ? outScores[bestSlot] : Integer.MIN_VALUE;
-                        if (bestSlot >= 0) sLastCommitCorrectable = true;
+                        String repair = pickRepairLocked(LANG_EN, lowerComp, raw, nativeAnswers(outCodes, cnt), mode);
+                        int bestEnScore = bestSlot >= 0 && repair != null ? outScores[bestSlot] : Integer.MIN_VALUE;
                         if (histEnBest != null && histEnBest.score > bestEnScore) {
                             finalWord = histEnBest.replaceBeforeChars > 0
                                     ? histEnBest.commitText
                                     : applyInputCase(histEnBest.commitText, comp);
                             replaceBefore = histEnBest.replaceBeforeChars;
                             autoCorrected = !finalWord.equals(comp) || replaceBefore > 0;
-                        } else if (bestSlot >= 0) {
-                            String cand = extractSuggestionSlot(outCodes, bestSlot).trim();
-                            if (!cand.isEmpty() && !cand.equalsIgnoreCase(comp)) {
-                                finalWord = applyInputCase(cand, comp);
-                                autoCorrected = !finalWord.equals(comp);
-                            }
+                        } else if (repair != null) {
+                            finalWord = applyInputCase(repair, comp);
+                            autoCorrected = !finalWord.equals(comp);
                         }
                     } else if (histEnBest != null) {
                         finalWord = histEnBest.replaceBeforeChars > 0
@@ -5178,8 +5181,9 @@ public final class GBramsSmartEngine {
                     if (best != null && !best.commitText.equalsIgnoreCase(comp)) {
                         int[] candCps = stringToCodePoints(best.commitText.toLowerCase(Locale.ROOT));
                         float norm = sBackend.calcNormalizedScore(lowerCompCps, candCps, best.score);
-                        if (norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
-                        if (norm >= thresholdForMode(mode)) {
+                        boolean close = best.replaceBeforeChars > 0 || isRepairLocked(LANG_EN, lowerComp, raw, best.commitText, mode);
+                        if (close && norm >= thresholdForMode(MODE_AGGRESSIVE)) sLastCommitCorrectable = true;
+                        if (close && norm >= thresholdForMode(mode)) {
                             finalWord = best.replaceBeforeChars > 0
                                     ? best.commitText
                                     : applyInputCase(best.commitText, comp);
@@ -5366,6 +5370,44 @@ public final class GBramsSmartEngine {
         return best;
     }
 
+    private static List<String> nativeAnswers(int[] outCodes, int count) {
+        ArrayList<String> out = new ArrayList<String>(count);
+        for (int i = 0; i < count; i++) {
+            out.add(extractSuggestionSlot(outCodes, i).trim().toLowerCase(Locale.ROOT));
+        }
+        return out;
+    }
+
+    /**
+     * What an unknown word becomes in this mode, or null to keep it. A word this mode would repair is not learned; any
+     * other new word is, so names and slang stick.
+     */
+    private static String pickRepairLocked(int lang, String lowerComp, String raw, List<String> natives, int mode) {
+        final long dict = lang == LANG_VI ? sViMainPtr : sEnMainPtr;
+        GBramsTypoRepair.Words words = new GBramsTypoRepair.Words() {
+            @Override
+            public int commonness(String word) {
+                return sBackend.getProbability(dict, stringToCodePoints(word));
+            }
+        };
+        boolean vi = lang == LANG_VI;
+        boolean telex = vi && getViInputMethod(sAppCtx) != METHOD_VNI;
+        String keys = raw != null ? raw.toLowerCase(Locale.ROOT) : "";
+        // "anh" typed on the English keyboard is Vietnamese, not a slip of "any".
+        if (!vi && sViMainPtr != 0L && isSmartSpellCheckEnabled(sAppCtx)
+                && sBackend.getProbability(sViMainPtr, stringToCodePoints(lowerComp)) >= GBramsTypoRepair.COMMON_FLEXIBLE) {
+            return null;
+        }
+        String repair = GBramsTypoRepair.pick(lowerComp, keys, natives, vi, telex, mode != MODE_AGGRESSIVE, words);
+        if (repair != null) sLastCommitCorrectable = true;
+        return repair;
+    }
+
+    private static boolean isRepairLocked(int lang, String lowerComp, String raw, String candidate, int mode) {
+        String low = candidate.toLowerCase(Locale.ROOT);
+        return low.equals(pickRepairLocked(lang, lowerComp, raw, Collections.singletonList(low), mode));
+    }
+
     private static int pickHighestScoreSlot(int[] outCodes, int[] outScores, int count, String ignoreWord) {
         int bestSlot = -1;
         int bestScore = Integer.MIN_VALUE;
@@ -5397,6 +5439,8 @@ public final class GBramsSmartEngine {
         if (n < 2 || n > 32) return false;
         for (int i = 0; i < n; i++) {
             char c = word.charAt(i);
+            // API, VND, useState, eBay: capitals inside a word are typed on purpose.
+            if (i > 0 && Character.isUpperCase(c)) return false;
             if ((c >= '0' && c <= '9') || c == '@' || c == '/' || c == ':' || c == '_' || c == '.') {
                 return false;
             }
@@ -5956,8 +6000,11 @@ public final class GBramsSmartEngine {
             @Override
             public void run() {
                 try {
-                    flushDirtyHistoryToDisk();
-                    syncPendingHistoryFiles();
+                    // A word learned while the file was being written is written too.
+                    do {
+                        flushDirtyHistoryToDisk();
+                        syncPendingHistoryFiles();
+                    } while (sHistoryDirty && sReady);
                 } finally {
                     sFlushInFlight.set(false);
                 }
@@ -6258,7 +6305,10 @@ public final class GBramsSmartEngine {
         if (sViMainPtr == 0L || sBackend.getProbability(sViMainPtr, stringToCodePoints(tailLower)) <= 0) {
             return null;
         }
-        return raw.substring(0, split) + postSpaceTail;
+        String out = raw.substring(0, split) + postSpaceTail;
+        // "bnaj" is a slip, not shorthand. With correction off nobody would mend "bnạ" later, so do not make it.
+        return getAutoCorrectMode(sAppCtx) == MODE_OFF
+                && isLikelyTypoAbbreviationPure(raw, suggestAbbreviationExpansionLocked(out) != null) ? null : out;
     }
 
     private static String suggestAbbreviationExpansionLocked(String comp) {
@@ -8245,6 +8295,15 @@ public final class GBramsSmartEngine {
             }
         }
         return hasLetter;
+    }
+
+    /** Written while typing, sentence by sentence. Nothing on screen depends on them. */
+    static boolean isTypingDataKey(String key) {
+        return PREF_NORMAL_SENTENCE_COUNT.equals(key)
+                || PREF_NON_ACCENT_SENTENCE_COUNT.equals(key)
+                || PREF_WRONG_SPECIAL_COUNT.equals(key)
+                || PREF_LEARNED_IDENTITIES.equals(key)
+                || GBramsNumRowEmoji.PREF_USAGE.equals(key);
     }
 
     private static void persistIntPref(String key, int val) {

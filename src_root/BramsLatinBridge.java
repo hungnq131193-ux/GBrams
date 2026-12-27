@@ -105,7 +105,7 @@ public final class BramsLatinBridge {
 
     private static boolean canLearn(LatinIme ime) {
         if (ime == null || ime.f) return false;
-        return GBramsSmartEngine.canLearnForEditor(false, ime.H);
+        return GBramsSmartEngine.canLearnForEditor(ime.I /* incognito */, ime.H);
     }
 
     private static boolean isUriEditor(EditorInfo ei) {

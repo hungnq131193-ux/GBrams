@@ -53,6 +53,7 @@ print(f"   PASS: aapt2 badging confirms application-label:'GBrams' and versionNa
 print("4. Checking patched binary XMLs (Apple HIG Hub, REQUEST_INSTALL_PACKAGES, deduplicated XMLs & Vietnamese TELEX)...")
 manifest_tree = run([f"{BT}/aapt2", "dump", "xmltree", APK, "--file", "AndroidManifest.xml"])
 assert 'android:name(0x01010003)="android.permission.REQUEST_INSTALL_PACKAGES"' in manifest_tree
+assert 'android:name(0x01010003)="android.permission.POST_NOTIFICATIONS"' in manifest_tree
 assert 'android:name(0x01010003)="com.bramsgboard.mod.BramsSettingsActivity"' in manifest_tree
 assert 'android:name(0x01010003)="com.liquidglass.kb.SettingsActivity"' in manifest_tree
 brams_act_pos = manifest_tree.index('android:name(0x01010003)="com.bramsgboard.mod.BramsSettingsActivity"')

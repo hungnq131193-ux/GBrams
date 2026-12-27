@@ -82,6 +82,7 @@ def generate(out_dir: str):
             (0x0001, "E", "Loxk;"),
             (0x0001, "F", "Lcom/google/android/libraries/inputmethod/metadata/ImeDef;"),
             (0x0001, "H", "Landroid/view/inputmethod/EditorInfo;"),
+            (0x0001, "I", "Z"),
         ],
         [(0x0001, "<init>", "()V", 0xB1, 1)],
     )

@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.5-5856D6" alt="Version 1.4.5"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.6-5856D6" alt="Version 1.4.6"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -26,7 +26,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 ## Điểm nổi bật về kỹ thuật
 
 ### 1. Kiến trúc 4 chế độ giao diện độc lập (`Brams` · `Liquid` · `Gboard` · `Của tôi`) & `Phím trống`
-- **Bàn phím cơ 3D (`Brams Engine`)**: Mô phỏng vật lý phím cơ 3D với **236 chủ đề** (22 bộ sưu tập), **18 dáng nắp phím**, **83 mẫu nắp phím 3D tuỳ chỉnh** (gắn cho `Shift`, `?123`, `Enter`, `Xoá`), lò xo đàn hồi, hiệu ứng sập nắp phím khi mở và khung bàn phím xem trước trực tiếp 4–5 hàng ngay trong Cài đặt.
+- **Bàn phím cơ 3D (`Brams Engine`)**: Mô phỏng vật lý phím cơ 3D với **248 chủ đề** (23 bộ sưu tập, có bộ **Việt Nam** 12 chủ đề riêng từ `v1.4.6`), **18 dáng nắp phím**, **83 mẫu nắp phím 3D tuỳ chỉnh** (gắn cho `Shift`, `?123`, `Enter`, `Xoá`), lò xo đàn hồi, hiệu ứng sập nắp phím khi mở và khung bàn phím xem trước trực tiếp 4–5 hàng ngay trong Cài đặt.
 - **Kính lỏng quang học (`LiquidGlass Engine`)**: Tích hợp lớp khúc xạ thấu kính lồi và làm mờ nền thời gian thực với 8 thanh trượt thông số quang học (hỗ trợ cả phần cứng **Honor MagicOS** lẫn **Universal Blur / `RenderEffect`** trên các thiết bị Android phổ thông) kèm ánh sáng LED RGB xuyên mặt kính.
 - **Giao diện nguyên bản (`Gboard Stock` + `GboardPatches` + LED RGB 3 lớp)**: Giữ trọn phong cách Material 3 / Silk tinh gọn (**Theo hệ thống**, **Sáng**, **Tối**, **Viền phím** chuẩn không vệt sáng giả, **Cỡ chữ trên phím `75%–130%`**, màu linh hoạt Android 12+), tích hợp trọn bộ **GboardPatches** (9 kiểu hiệu ứng nhấn phím, 6 chế độ màu phím, 5 kiểu chuyển động phím + chuyển động trên thanh gợi ý, bảng màu tùy chỉnh 4 ô, sắp xếp thứ tự tab `Emoji · GIF · Nhãn dán · Emoticon · Ký hiệu mở rộng`) đồng thời tương thích song song 100% với **13 chế độ đèn LED RGB** căn khít toạ độ mặt phím thực tế và bán kính viên thuốc `50%` cho phím `?123` / `Enter (✓)`.
 - **Ảnh nền cá nhân hoá (`Của tôi / GBramsMineTheme`)**: Chọn ảnh bất kỳ từ thư viện máy kèm trình **kéo di chuyển, kéo 4 góc hoặc dùng 2 ngón tay mở rộng · thu gọn khung bàn phím trực tiếp trên ảnh (`33%–100%`)**, chuyển đổi linh hoạt **`Phím nổi 3D`** / **`Phím phẳng`**, hệ thống **Chống chìm ký tự trên nền ảnh** (tự đo độ sáng vùng ảnh đã cắt để chọn chữ sáng/tối, viền bóng nổi rõ ký tự kể cả khi phím trong suốt `0%`, làm dịu nền `0%–75%`, làm mờ nền `0%–100%`), căn chính giữa tuyệt đối ký tự & biểu tượng trên mặt phím và loại bỏ hoàn toàn đèn LED RGB để giữ trọn màu sắc ảnh cá nhân.
@@ -43,6 +43,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
   - Tự động tách biệt mốc đầu câu (`BOS`) khi nhấn **Gửi** trong ứng dụng trò chuyện (Telegram, Messenger, SMS) để không ghép nhầm cặp từ giữa hai tin nhắn khác nhau.
   - Kết hợp trực tiếp điểm từ điển thói quen cá nhân kèm đối sánh phím lân cận (`ProximityInfo`) vào quyết định tự động sửa khi bấm `Space`, tự học luật **xoá-gõ-lại** (`đag → xoá → đang`) áp dụng cho **mọi câu sau đó**, kể cả từ lạ không dấu và khi sửa sau dấu chấm (`v1.3.7`, xem trong **Đã học › Tự sửa**), tự nâng dấu trọn cụm từ ghép Tiếng Việt theo ngữ cảnh (`cam on` → `cảm ơn`), bảo vệ cụm từ tiếng Anh song ngữ (`go on`, `market`, `wifi`).
   - **Xoá 2 bước sau tự sửa** (`v1.3.6`): lần 1 chỉ xoá dấu cách/dấu câu sau từ đã sửa, lần 2 trả lại từ gõ gốc và giữ nó; nếu sau đó xoá luôn từ gốc thì bàn phím quên nó (tuỳ chọn **Xoá 1 lần là hoàn tác tự sửa** để dùng kiểu cũ).
+- **Tự động sửa chắc tay hơn** (`v1.4.6`): chỉ sửa khi từ cách từ đúng một lỗi gõ; `Vừa phải` chỉ sửa lỗi chắc chắn, `Linh hoạt` sửa rộng hơn, `Tắt` không sửa gì; giữ nguyên từ lóng, tên riêng và chữ viết hoa bên trong.
 - **Chạm sửa dấu từ cũ, Tự tách từ dính, Tắt tự sửa độc lập & Gõ tắt nâng cao**: Hỗ trợ chạm hoặc xoá dấu cách để sửa tiếp thanh điệu âm tiết vừa gõ (`VietIme.pass` Re-Composing không gạch chân), khử lặp 3 phím (`deeepseek` → `deepseek`, `cofffee` → `coffee`), giữ từ viết tắt phụ âm đầu (`Qtrọng`, `bthường`), tự tách từ dính dấu cách (`Viterbi`: `xinchao` → `xin chào`), khoá tuyệt đối không tự nhảy sang từ gợi ý khi tắt **Tự động sửa từ**, nhận diện thông minh **Email & Định danh cá nhân** (`Email`, `SĐT`, `CCCD`, `CMND`, `MST`, `Hộ chiếu`, `STK`) và bộ **Gõ tắt** 3 chế độ hỗ trợ cả từ tắt 1–2 ký tự lẫn số kết hợp chữ (`Oh`, `00h`, `s1`, `k`, `@gm`...), tự viết hoa theo từ tắt (`nc` → `nói chuyện`, `Nc` → `Nói chuyện`, `NC` → `NÓI CHUYỆN`, `v1.3.8`). Gõ đè lên đoạn bôi đen rồi bấm `Shift` không còn làm hiện lại chữ cũ (`v1.3.9`). Dấu cách được nối thẳng vào từ đang soạn thay vì xoá rồi ghi lại từ, nên các ứng dụng nhắn tin xử lý vùng soạn kém không còn hiện vệt trắng nhấp nháy sau mỗi lần bấm Cách (`v1.4.0`), và mặc định không còn **gạch chân đỏ** dưới từ tiếng Việt trong các ứng dụng (bật lại trong **Gõ thông minh & Sửa lỗi**, `v1.3.8`).
 
 ### 3. Nhập liệu giọng nói `AI Rambler`, Âm thanh cơ học `0ms` & Cử chỉ phím cách
@@ -56,6 +57,8 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 
 ### 4. Trung tâm cài đặt thống nhất & Tiết kiệm pin tuyệt đối (`Zero-Background`)
 - **Một giao diện cài đặt duy nhất**: Toàn bộ 4 phân mục chính (**Giao diện** · **Cảm giác gõ** · **Ánh sáng** · **Bàn phím**), thanh **Tìm kiếm nhanh không dấu Tiếng Việt** cho hơn 45 chức năng, trình quản lý **Bảng nhớ tạm thông minh** (tắt tự xoá sau 1 giờ, mặc định giữ gọn 10 mục gần nhất `10/20/30/50`, tạo mẫu ghim cố định `+`, tìm kiếm, lọc & sao lưu) kèm **bảng nhớ tạm dạng thẻ 3 tab `Ghi chú` · `Bảng nhớ tạm` · `Gõ tắt`** ngay trên bàn phím (`v1.3.5`), công tắc **Hiện ký tự phụ trên phím**, **Máy tính thanh gợi ý** & **Tự đề xuất Dịch khi sao chép ngoại ngữ** đồng bộ 100% bảng màu chủ đề, **Thói quen đã học** (chạm xem chi tiết & xoá lẻ từng mục) bảo mật quyền riêng tư và trình **Sao lưu & Khôi phục (`.json`)** trọn vẹn cài đặt + dữ liệu học từ cá nhân.
+- **Tự kiểm tra bản mới mỗi 24 giờ** (`v1.4.6`): chỉ khi bàn phím đang mở, báo một lần trên thanh trạng thái.
+- **Đèn nền và sóng tự nghỉ** (`v1.4.6`): đèn đứng yên sau 60 giây không gõ, sóng Liquid sau 15 giây, chạm là chạy lại.
 - **Nền sóng cho Liquid ngoài MagicOS** (`v1.4.5`): máy không có kính hệ thống có nền sóng trôi dưới phím, mỗi phím bẻ cong sóng ở mép như thấu kính (Android 13 trở lên); tắt được trong trang Liquid.
 - **Giao diện cài đặt hoàn toàn mới** (`v1.4.4`): thẻ, thanh tab và nút là kính lỏng trong suốt, bẻ cong dải lụa gấp nếp phía sau; một màu nhấn cam, chữ theo phông của máy.
 - **0% chạy ngầm khi đóng bàn phím**: Vô hiệu hoá triệt để mọi dịch vụ huấn luyện ngầm (`:train`), thu thập số liệu (`:primes_lifeboat`, `Phenotype`, `DailyPing`) và tác vụ `JobScheduler` / `WorkManager` định kỳ. Ngay khi ẩn bàn phím (`onWindowHidden`), mọi cảm biến màu, bộ đếm khung hình `Choreographer` và luồng âm thanh chờ về mức **0% CPU / 0 FPS**, giữ nguyên phản hồi mở bàn phím tức thì `0ms`.
@@ -67,7 +70,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.4.5-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.6-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

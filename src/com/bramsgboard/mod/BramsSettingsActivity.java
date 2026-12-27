@@ -315,7 +315,9 @@ public class BramsSettingsActivity extends Activity {
                     if (!isFinishing()) {
                         GBramsSmartEngine.ensureInitializedAsync(BramsSettingsActivity.this);
                         BramsSound.warmUp(BramsSettingsActivity.this);
+                        GBramsUpdater.prepareFromIntent(launchIntent);
                         GBramsUpdater.checkOnAppOpen(BramsSettingsActivity.this);
+                        GBramsUpdater.askNotificationsOnce(BramsSettingsActivity.this);
                     }
                 }
             }, 220L);
@@ -1570,6 +1572,7 @@ public class BramsSettingsActivity extends Activity {
         setIntent(intent);
         switchToTab(resolveTabFromIntent(intent));
         applyOpenRouteFromIntent(intent);
+        GBramsUpdater.prepareFromIntent(intent);
         GBramsUpdater.checkOnAppOpen(this);
     }
 

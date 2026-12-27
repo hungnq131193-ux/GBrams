@@ -309,13 +309,13 @@ public final class GBramsSearch {
 
         list.add(new SearchItem(
                 "themes_catalog", AppleHigUi.IOS_PINK, AppleHigUi.ICON_PALETTE,
-                "Bộ sưu tập 236 Chủ đề Brams",
+                "Bộ sưu tập 248 chủ đề Brams",
                 "Giao diện › Bộ sưu tập chủ đề",
-                "theme chu de mau sac braun morph supimpa unibody onyx pocket eanasir",
+                "theme chu de mau sac braun morph supimpa unibody onyx pocket eanasir viet nam sen gom lua son mai hoi an ha long ruong ca phe mui ne tet hue dong ho",
                 null,
                 new ValueProvider() {
                     @Override public String currentValue(Context c) {
-                        return c != null ? BramsThemes.summaryText(c) : "236 chủ đề";
+                        return c != null ? BramsThemes.summaryText(c) : "248 chủ đề";
                     }
                 },
                 toTab0));

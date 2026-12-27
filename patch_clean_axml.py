@@ -287,8 +287,10 @@ def patch_manifest(data: bytes, target_version: str = "1.0.3") -> bytes:
     strings[strings.index(old_ver)] = target_version
 
     # 0. Inject android.permission.REQUEST_INSTALL_PACKAGES for seamless in-app OTA update installation
-    req_inst_perm = "android.permission.REQUEST_INSTALL_PACKAGES"
-    if req_inst_perm not in strings:
+    # ... and POST_NOTIFICATIONS for the new-version notice on Android 13+.
+    for req_inst_perm in ("android.permission.REQUEST_INSTALL_PACKAGES", "android.permission.POST_NOTIFICATIONS"):
+        if req_inst_perm in strings:
+            continue
         perm_idx_str = add_str(req_inst_perm)
         perm_tpl_pos = None
         for idx, (ct, buf) in enumerate(chunks):

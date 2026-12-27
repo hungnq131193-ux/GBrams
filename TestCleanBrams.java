@@ -12,11 +12,12 @@ import java.util.Set;
 public final class TestCleanBrams {
     public static void main(String[] args) {
         // 1. Verify all 236 Brams themes, 22 collections, and 18 keycap profiles (zero stock Gboard 'off' themes!)
-        if (BramsThemeCatalog.COUNT != 236 || BramsThemeCatalog.IDS.length != 236 || BramsThemeCatalog.NAMES.length != 236) {
-            throw new AssertionError("Expected 236 themes, got " + BramsThemeCatalog.COUNT);
+        if (BramsThemeCatalog.COUNT != 248 || BramsThemeCatalog.IDS.length != 248 || BramsThemeCatalog.NAMES.length != 248
+                || BramsThemeCatalog.THEME_COLLS.length != 248) {
+            throw new AssertionError("Expected 248 themes, got " + BramsThemeCatalog.COUNT);
         }
-        if (BramsThemeCatalog.COLL_IDS.length != 22 || BramsThemeCatalog.COLL_NAMES.length != 22) {
-            throw new AssertionError("Expected 22 collections, got " + BramsThemeCatalog.COLL_IDS.length);
+        if (BramsThemeCatalog.COLL_IDS.length != 23 || BramsThemeCatalog.COLL_NAMES.length != 23) {
+            throw new AssertionError("Expected 23 collections, got " + BramsThemeCatalog.COLL_IDS.length);
         }
         if (BramsThemeCatalog.SHAPE_IDS.length != 18 || BramsThemeCatalog.SHAPE_NAMES.length != 18) {
             throw new AssertionError("Expected 18 Brams keycap shapes, got " + BramsThemeCatalog.SHAPE_IDS.length);
@@ -181,8 +182,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.5".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.5, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.6".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.6, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -753,8 +754,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.5".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.5', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.6".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.6', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -1687,7 +1688,7 @@ public final class TestCleanBrams {
                         || "quan".equals(w) || "vấn".equals(w) || "đề".equals(w)
                         || "tiếng".equals(w) || "tiềng".equals(w) || "bán".equals(w) || "trường".equals(w)
                         || "xin".equals(w) || "chào".equals(w) || "không".equals(w) || "biết".equals(w)
-                        || "cảm".equals(w) || "ơn".equals(w) || "cam".equals(w))) return 180;
+                        || "cảm".equals(w) || "ơn".equals(w) || "cam".equals(w) || "gì".equals(w))) return 180;
                 if (dictPtr == 102L && ("tieng".equals(w) || "ban".equals(w) || "truong".equals(w) || "nghieng".equals(w)
                         || "viet".equals(w) || "khong".equals(w) || "biet".equals(w)
                         || "xin".equals(w) || "chao".equals(w) || "cam".equals(w) || "on".equals(w)
@@ -2222,16 +2223,19 @@ public final class TestCleanBrams {
                 throw new AssertionError("Expected next-word N-gram prediction 'chào' after 'Xin '!");
             }
 
-            // English threshold modes: score 0.12f passes AGGRESSIVE (0.067f) and fails MODEST (0.185f)
+            // v1.4.6: "teh" is two keys swapped, sure enough for the careful mode; "yhe" is one of many near words.
             GBramsSmartEngine.setAutoCorrectMode(null, GBramsSmartEngine.MODE_MODEST);
-            GBramsSmartEngine.resetComposingState();
-            for (char c : "teh".toCharArray()) {
-                GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_EN, c, 0, 0, "");
-            }
-            GBramsSmartEngine.CommitDecision enModestKeep =
-                    GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
-            if (!"teh".equals(enModestKeep.committedWord) || enModestKeep.wasAutoCorrected) {
-                throw new AssertionError("Expected MODEST (0.185f) to keep 'teh' at score 0.12f!");
+            for (String typed : new String[]{"teh", "yhe"}) {
+                GBramsSmartEngine.resetComposingState();
+                for (char c : typed.toCharArray()) {
+                    GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_EN, c, 0, 0, "");
+                }
+                GBramsSmartEngine.CommitDecision careful =
+                        GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", false);
+                String want = "teh".equals(typed) ? "the" : typed;
+                if (!want.equals(careful.committedWord)) {
+                    throw new AssertionError("careful English mode: " + typed + " -> " + careful.committedWord);
+                }
             }
 
             GBramsSmartEngine.setAutoCorrectMode(null, GBramsSmartEngine.MODE_AGGRESSIVE);
@@ -2325,16 +2329,18 @@ public final class TestCleanBrams {
                 throw new AssertionError("Expected HabitLearner to boost email 2x with \\u0010 + unigram, got count=" + emailBoostCount);
             }
 
-            // 10 distinct special-correction reverts -> disableSpecial == true on subsequent special corrections
+            // 10 special-correction reverts -> disableSpecial == true on subsequent special corrections
             for (int r = 0; r < 10; r++) {
-                String typoRaw = "vieetk" + (char) ('a' + r);
-                for (char c : typoRaw.toCharArray()) {
+                // The undo protects the typed word, so forget it again: every round must correct it anew.
+                learnedUnigrams.clear();
+                for (char c : "vieetk".toCharArray()) {
                     GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 0, 0, "");
                 }
                 GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
                 GBramsSmartEngine.tryRevertOnBackspace("việt ", true, true);
             }
-            for (char c : "vieetkz".toCharArray()) {
+            learnedUnigrams.clear();
+            for (char c : "vieetk".toCharArray()) {
                 GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 0, 0, "");
             }
             GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
@@ -2662,13 +2668,13 @@ public final class TestCleanBrams {
                 || !com.liquidglass.kb.LiquidBridge.shouldRenderLiquidLighting("off", 50, 90, true, true)) {
             throw new AssertionError("LiquidBridge.shouldRenderLiquidLighting gating failed!");
         }
-        if (com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(false, "wave", true, true)
-                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "off", false, false)
-                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "static", false, false)
-                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "reactive", false, false)
-                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "reactive", true, false)
-                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "ripple", false, true)
-                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "cycle", false, false)) {
+        if (com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(false, "wave", true, true, 0L, false)
+                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "off", false, false, 0L, false)
+                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "static", false, false, 0L, false)
+                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "reactive", false, false, 0L, false)
+                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "reactive", true, false, 0L, false)
+                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "ripple", false, true, 0L, false)
+                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "cycle", false, false, 0L, false)) {
             throw new AssertionError("LiquidBridge.shouldScheduleNextLiquidRgbFrame battery gate failed!");
         }
         int liqWaveCol = com.liquidglass.kb.LiquidBridge.computeLiquidKeyRgbColor(
@@ -6026,14 +6032,14 @@ public final class TestCleanBrams {
                 GBramsSmartEngine.setAutoCorrectMode(null, GBramsSmartEngine.MODE_MODEST);
                 GBramsSmartEngine.onEditorContextReset(null, GBramsSmartEngine.LANG_VI, true);
 
-                // User types "anh ", then typo "đag ", then presses Backspace 4 times to delete "đag ", then types "đang "!
+                // User types "anh ", then typo "đnag ", then presses Backspace 5 times to delete "đnag ", then types "đang "!
                 for (char c : "anh".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "");
                 GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "", true);
-                for (char c : "đag".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
+                for (char c : "đnag".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
                 GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "anh ", true);
 
-                String curBuf = "anh đag ";
-                for (int bs = 0; bs < 4; bs++) {
+                String curBuf = "anh đnag ";
+                for (int bs = 0; bs < 5; bs++) {
                     GBramsSmartEngine.onCommittedBackspace(GBramsSmartEngine.LANG_VI, curBuf, true);
                     curBuf = curBuf.substring(0, curBuf.length() - 1);
                 }
@@ -6045,21 +6051,21 @@ public final class TestCleanBrams {
                     throw new AssertionError("v1.3.7 history writes must wait for the learn delay");
                 }
                 GBramsSmartEngine.drainPendingHistoryForTest();
-                // 1) Bogus bigram "đag -> đang" MUST NOT exist, while clean "anh -> đang" MUST exist!
-                if (mockViBigrams.get("đag") != null && mockViBigrams.get("đag").containsKey("đang")) {
-                    throw new AssertionError("Manual backspace+retype polluted N-gram history with bogus 'đag -> đang'!");
+                // 1) Bogus bigram "đnag -> đang" MUST NOT exist, while clean "anh -> đang" MUST exist!
+                if (mockViBigrams.get("đnag") != null && mockViBigrams.get("đnag").containsKey("đang")) {
+                    throw new AssertionError("Manual backspace+retype polluted N-gram history with bogus 'đnag -> đang'!");
                 }
                 if (mockViBigrams.get("anh") == null || !mockViBigrams.get("anh").containsKey("đang")) {
                     throw new AssertionError("Manual backspace+retype failed to preserve clean 'anh -> đang' bigram!");
                 }
-                // 2) Typo "đag" must have been removed from history unigrams and learned as self-correction "đag -> đang"!
-                if (mockViWords.containsKey("đag")) {
-                    throw new AssertionError("Deleted typo 'đag' should have been evicted from UserHistoryDictionary!");
+                // 2) Typo "đnag" must have been removed from history unigrams and learned as self-correction "đnag -> đang"!
+                if (mockViWords.containsKey("đnag")) {
+                    throw new AssertionError("Deleted typo 'đnag' should have been evicted from UserHistoryDictionary!");
                 }
-                for (char c : "đag".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
+                for (char c : "đnag".toCharArray()) GBramsSmartEngine.processComposingKey(GBramsSmartEngine.LANG_VI, c, 100, 100, "anh ");
                 GBramsSmartEngine.CommitDecision autoFixed = GBramsSmartEngine.commitActiveComposingOnSeparator(" ", false, "anh ", true);
                 if (!"đang".equals(autoFixed.committedWord) || !autoFixed.wasAutoCorrected) {
-                    throw new AssertionError("Learned user self-correction 'đag -> đang' should auto-correct next time, got: " + autoFixed.committedWord);
+                    throw new AssertionError("Learned user self-correction 'đnag -> đang' should auto-correct next time, got: " + autoFixed.committedWord);
                 }
 
                 // 3) Feed email & English sentence and verify detail queries across categories + single-item deletion:
@@ -6080,7 +6086,7 @@ public final class TestCleanBrams {
                             + viDetails.size() + " phrases=" + phraseDetails.size()
                             + " starters=" + starterDetails.size() + " corr=" + corrDetails.size());
                 }
-                if (!GBramsSmartEngine.removeLearnedHabitItem(null, GBramsSmartEngine.HABIT_CAT_USER_CORRECTIONS, GBramsSmartEngine.LANG_VI, "đag")
+                if (!GBramsSmartEngine.removeLearnedHabitItem(null, GBramsSmartEngine.HABIT_CAT_USER_CORRECTIONS, GBramsSmartEngine.LANG_VI, "đnag")
                         || !GBramsSmartEngine.queryLearnedHabitDetails(null, GBramsSmartEngine.HABIT_CAT_USER_CORRECTIONS).isEmpty()) {
                     throw new AssertionError("removeLearnedHabitItem failed to delete user self-correction rule!");
                 }
@@ -7057,7 +7063,12 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.4.4: Rambler flags, style, shortcuts, voice send, translation & wave verified!");
         testV145();
         System.out.println("PASS TestCleanBrams v1.4.5: Key labels stay readable over the waves verified!");
-        System.out.println("PASS TestCleanBrams v1.4.5: All verification suites passed 100%!");
+        testVietThemes();
+        testDailyUpdateCheck();
+        testBatteryRest();
+        testTypoRepair();
+        System.out.println("PASS TestCleanBrams v1.4.6: Typo repair, daily update check, battery rest & Vietnam themes verified!");
+        System.out.println("PASS TestCleanBrams v1.4.6: All verification suites passed 100%!");
     }
 
     private static void check(boolean ok, String what) {
@@ -7561,6 +7572,105 @@ public final class TestCleanBrams {
     }
 
     /** Glass must stay readable over every colour of the backdrop: 4.5:1 for text, 3:1 for icons and large text. */
+    /** v1.4.6: every key of the Vietnam collection is easy to read, by day and by night. */
+    private static void testVietThemes() {
+        int seen = 0;
+        for (int i = 0; i < BramsThemeCatalog.COUNT; i++) {
+            String id = BramsThemeCatalog.IDS[i];
+            boolean ours = BramsVietThemes.COLLECTION.equals(BramsThemeCatalog.THEME_COLLS[i]);
+            if (ours != BramsVietThemes.has(id)) throw new AssertionError("collection and colours disagree: " + id);
+            if (!ours) continue;
+            seen++;
+            for (int dark = 0; dark < 2; dark++) {
+                int[] c = BramsVietThemes.colours(id, dark == 1);
+                int[] keys = BramsVietThemes.patternKeys(id, dark == 1);
+                double worst = Math.min(contrast(c[1], c[4]), Math.min(contrast(c[2], c[5]), contrast(c[3], c[6])));
+                if (keys != null) for (int k : keys) worst = Math.min(worst, contrast(k, c[4]));
+                if (worst < 4.5) throw new AssertionError("hard to read: " + id + " dark=" + dark + " " + worst);
+                if (BramsVietThemes.palette(id, dark == 1) == null) throw new AssertionError(id);
+            }
+        }
+        if (seen != 12) throw new AssertionError("Vietnam collection has " + seen + " themes");
+    }
+
+    /** v1.4.6: one check a day, a new version told once. */
+    private static void testDailyUpdateCheck() {
+        long h = 3_600_000L;
+        long t = 1_000_000 * h;
+        if (GBramsUpdater.untilCheck(t, 0L) != 0L
+                || GBramsUpdater.untilCheck(t + h, t) != 23 * h
+                || GBramsUpdater.untilCheck(t + 24 * h, t) != 0L
+                || GBramsUpdater.untilCheck(t - h, t) != 0L) {
+            throw new AssertionError("daily check time");
+        }
+        if (!GBramsUpdater.shouldNotify("1.4.6", "1.4.7", null, true)
+                || !GBramsUpdater.shouldNotify("1.4.6", "1.4.8", "1.4.7", true)
+                || GBramsUpdater.shouldNotify("1.4.6", "1.4.7", "1.4.7", true)
+                || GBramsUpdater.shouldNotify("1.4.6", "1.4.7", null, false)
+                || GBramsUpdater.shouldNotify("1.4.6", "1.4.6", null, true)
+                || GBramsUpdater.shouldNotify("1.4.6", null, null, true)) {
+            throw new AssertionError("update notice");
+        }
+    }
+
+    /** v1.4.6: lights hold still when nobody types; counters written while typing do not restyle the keyboard. */
+    private static void testBatteryRest() {
+        if (!BramsCanvasView.shouldAllowContinuousFrame(60_000L, 1_000L, false, true)
+                || BramsCanvasView.shouldAllowContinuousFrame(61_001L, 1_000L, false, true)
+                || BramsCanvasView.shouldAllowContinuousFrame(21_001L, 1_000L, true, true)
+                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "wave", false, false, 59_000L, false)
+                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "wave", false, false, 61_000L, false)
+                || com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "wave", false, false, 21_000L, true)
+                || !com.liquidglass.kb.LiquidBridge.shouldScheduleNextLiquidRgbFrame(true, "wave", true, false, 61_000L, false)) {
+            throw new AssertionError("background lights must sleep when nobody types");
+        }
+        if (!GBramsSmartEngine.isTypingDataKey("brams_normal_sentence_count")
+                || !GBramsSmartEngine.isTypingDataKey("brams_numrow_emoji_usage")
+                || GBramsSmartEngine.isTypingDataKey("brams_theme")
+                || GBramsSmartEngine.isTypingDataKey(null)) {
+            throw new AssertionError("typing data keys");
+        }
+    }
+
+    private static String repair(String comp, String raw, String natives, boolean vi, boolean careful) {
+        final java.util.Map<String, Integer> dict = new java.util.HashMap<String, Integer>();
+        String[] known = ("không 170 người 170 được 168 việc 166 mới 166 miệng 160 chuối 150 trường 165 the 190 their 170 hello 150"
+                + " đang 168 đẹp 160 đeo 140").split(" ");
+        for (int i = 0; i < known.length; i += 2) dict.put(known[i], Integer.valueOf(known[i + 1]));
+        java.util.List<String> list = new java.util.ArrayList<String>();
+        for (String s : natives.split(",")) list.add(s);
+        return GBramsTypoRepair.pick(comp, raw, list, vi, vi, careful, new GBramsTypoRepair.Words() {
+            @Override
+            public int commonness(String word) {
+                Integer v = dict.get(word);
+                return v != null ? v.intValue() : -1;
+            }
+        });
+    }
+
+    /** v1.4.6: a slip is repaired, an answer that is merely a common word is refused. */
+    private static void testTypoRepair() {
+        String[][] fixed = {
+            {"khôgn", "khoogn", "", "không"}, {"đươc", "dduowc", "", "được"}, {"viêc", "vieec", "", "việc"},
+            {"đnag", "ddnag", "", null}, {"nma", "nma", "", null}, {"hok", "hok", "", null},
+            {"đep", "ddep", "đeo", "đẹp"}, {"ngta", "ngta", "", null}, {"tina", "tina", "", null}, {"ómwi", "omwis", "mới", "mới"}, {"danang", "danang", "đang", null},
+        };
+        for (String[] f : fixed) {
+            for (int careful = 0; careful < 2; careful++) {
+                String got = repair(f[0], f[1], f[2], true, careful == 1);
+                if (careful == 1 && f[3] != null && got == null) continue;
+                if (f[3] == null ? got != null : !f[3].equals(got)) {
+                    throw new AssertionError(f[0] + " careful=" + careful + " -> " + got + ", want " + f[3]);
+                }
+            }
+        }
+        if (!"the".equals(repair("teh", "teh", "the", false, false)) || !"hello".equals(repair("helllo", "helllo", "", false, true))
+                || !"hello".equals(repair("helo", "helo", "", false, true)) || !"hello".equals(repair("hwllo", "hwllo", "", false, true))) {
+            throw new AssertionError("English slips");
+        }
+        if (repair("xyzzy", "xyzzy", "the,hello", false, false) != null) throw new AssertionError("a far word must be refused");
+    }
+
     private static void checkSettingsReadable(AppleHigUi.HigPalette p) {
         for (int px : GBramsGlassArt.paint(108, 234, p.dark)) {
             int card = over(p.cardGlass, px);

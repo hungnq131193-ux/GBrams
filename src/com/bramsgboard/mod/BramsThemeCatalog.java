@@ -1,10 +1,10 @@
 package com.bramsgboard.mod;
 
-/** Localized Vietnamese catalog for all 236 Brams themes, 22 collections, and 18 keycap profiles. */
+/** Localized Vietnamese catalog for 248 themes, 23 collections, and 18 keycap profiles. */
 public final class BramsThemeCatalog {
     private BramsThemeCatalog() {}
 
-    public static final int COUNT = 236;
+    public static final int COUNT = 248;
 
     public static final String[] SHAPE_IDS = {
         "braun", "sculpted", "round", "low", "chiclet", "spherical", "flat", "retro", "cherry", "sa", "dsa", "mt3", "pill", "gloss", "xda", "oem", "kat", "studio"
@@ -15,11 +15,11 @@ public final class BramsThemeCatalog {
     };
 
     public static final String[] COLL_IDS = {
-        "base", "supimpa", "gamer", "minimal", "cute", "multicolor", "retro", "nature", "gradient", "monocolor", "rupture", "classic", "fruits", "arcana", "halloween", "redstar", "pocket", "charm", "christmas", "morph", "pride", "special"
+        "vietnam", "base", "supimpa", "gamer", "minimal", "cute", "multicolor", "retro", "nature", "gradient", "monocolor", "rupture", "classic", "fruits", "arcana", "halloween", "redstar", "pocket", "charm", "christmas", "morph", "pride", "special"
     };
 
     public static final String[] COLL_NAMES = {
-        "Cơ bản (Brams)", "Supimpa", "Gamer", "Tối giản", "Dễ thương", "Nhiều màu", "Retro", "Thiên nhiên", "Chuyển sắc (Gradient)", "Một màu", "Phá cách", "Cổ điển", "Trái cây", "Arcana", "Halloween", "Red Star", "Pocket Classics", "Charm", "Giáng sinh", "Morph (Neumorphic)", "Cầu vồng & Tự hào", "Đặc biệt (Wear)"
+        "Việt Nam", "Cơ bản (Brams)", "Supimpa", "Gamer", "Tối giản", "Dễ thương", "Nhiều màu", "Retro", "Thiên nhiên", "Chuyển sắc (Gradient)", "Một màu", "Phá cách", "Cổ điển", "Trái cây", "Arcana", "Halloween", "Red Star", "Pocket Classics", "Charm", "Giáng sinh", "Morph (Neumorphic)", "Cầu vồng & Tự hào", "Đặc biệt (Wear)"
     };
 
     public static final String[] IDS = {
@@ -62,7 +62,9 @@ public final class BramsThemeCatalog {
         "morph_eggplant", "morph_garnet", "morph_eclipse", "morph_pitch", "morph_ink", "morph_obsidian",
         "morph_asphalt", "morph_lead", "morph_slate", "lg_fitinha", "lg_sombrinha", "lg_arco",
         "lg_trans", "lg_bi", "lg_lesb", "lg_nb", "lg_pan", "keybill",
-        "eanasir", "garden"
+        "eanasir", "garden",
+        "vn_sen", "vn_gom", "vn_lua", "vn_sonmai", "vn_hoian", "vn_halong",
+        "vn_ruong", "vn_caphe", "vn_muine", "vn_tet", "vn_hue", "vn_dongho"
     };
 
     public static final String[] NAMES = {
@@ -124,7 +126,10 @@ public final class BramsThemeCatalog {
         "Morph Mực đen", "Morph Đá vỏ chai", "Morph Nhựa đường", "Morph Chì xám",
         "Morph Đá phiến", "Ruy băng", "Ô dù sắc màu", "Cầu vồng",
         "Trans", "Bisexual", "Lesbian", "Non-binary",
-        "Pan", "Key Bill", "Ea-nasir Fine Copper", "Khu vườn hoang"
+        "Pan", "Key Bill", "Ea-nasir Fine Copper", "Khu vườn hoang",
+        "Sen hồng", "Gốm Bát Tràng", "Lụa Hà Đông", "Sơn mài",
+        "Phố cổ Hội An", "Vịnh Hạ Long", "Ruộng bậc thang", "Cà phê sữa đá",
+        "Hoàng hôn Mũi Né", "Mai vàng ngày Tết", "Áo dài tím Huế", "Tranh Đông Hồ"
     };
 
     public static final String[] THEME_COLLS = {
@@ -167,6 +172,8 @@ public final class BramsThemeCatalog {
         "morph", "morph", "morph", "morph", "morph", "morph",
         "morph", "morph", "morph", "pride", "pride", "pride",
         "pride", "pride", "pride", "pride", "pride", "special",
-        "special", "special"
+        "special", "special",
+        "vietnam", "vietnam", "vietnam", "vietnam", "vietnam", "vietnam",
+        "vietnam", "vietnam", "vietnam", "vietnam", "vietnam", "vietnam"
     };
 }

@@ -76,6 +76,7 @@ public final class BramsEffects {
                 prefListener = new SharedPreferences.OnSharedPreferenceChangeListener() {
                     @Override
                     public void onSharedPreferenceChanged(SharedPreferences prefs, String key) {
+                        if (GBramsSmartEngine.isTypingDataKey(key)) return;
                         if (key == null || key.startsWith("brams_")) {
                             reloadPrefs(app);
                             BramsThemes.onAppearancePrefsChanged();

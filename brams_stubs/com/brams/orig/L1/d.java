@@ -21,6 +21,20 @@ public class d {
         return c;
     }
 
+    public static q0 C(boolean dark, long body, long letter, long fn, long accent, long letterLegend,
+                       long fnLegend, long accentLegend, g0 pattern, java.util.List colours) {
+        q0 p = new q0();
+        p.a = dark;
+        p.b = (int) body;
+        p.e = (int) letter;
+        p.k = (int) accent;
+        p.n = (int) letterLegend;
+        p.p = (int) fnLegend;
+        p.r = (int) accentLegend;
+        p.v = F(0.35f, p.b, p.e);
+        return p;
+    }
+
     public q0 G(String theme, boolean dark) {
         int h = theme != null ? theme.hashCode() : 0;
         q0 p = new q0();

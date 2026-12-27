@@ -1,3 +1,13 @@
+## 1.4.6
+- **Tự động sửa từ làm lại**: chỉ sửa khi từ gõ ra cách từ đúng một lỗi tay (bấm nhầm phím bên cạnh, đảo hai phím, thừa hoặc thiếu một chữ, thiếu dấu mũ). Không còn đổi sang một từ khác chỉ vì từ đó hay gặp.
+- **Vừa phải** nay thật sự sửa: chỉ những lỗi chắc chắn. **Linh hoạt** sửa rộng hơn, cả khi gõ thiếu dấu. **Tắt** không sửa chữ nào, kể cả cụm viết tắt gõ nhầm.
+- **Tiếng Anh sửa được nhiều lỗi hơn hẳn** ở cả hai mức: `wtih`, `becase`, `tomorow`, `helo`.
+- **Giữ nguyên** từ viết hoa bên trong (`API`, `VND`, `useState`), từ lóng quen dùng (`nma`, `hok`, `oke`, `ngta`) và từ tiếng Việt gõ trên bàn phím tiếng Anh. Tên riêng, từ lạ được nhớ sau vài lần gõ.
+- **Chế độ Ẩn danh ngừng học từ thật sự**: trước đây bàn phím vẫn ghi nhớ khi bật Ẩn danh bằng tay.
+- **Tự kiểm tra bản mới mỗi 24 giờ** khi bàn phím mở lên, không chạy ngầm. Có bản mới thì báo một lần trên thanh trạng thái, chạm để xem và cập nhật. Android 13 trở lên sẽ hỏi quyền thông báo một lần.
+- **Bộ chủ đề Việt Nam**: 12 chủ đề mới cho Brams, đủ sáng và tối: Sen hồng, Gốm Bát Tràng, Lụa Hà Đông, Sơn mài, Phố cổ Hội An, Vịnh Hạ Long, Ruộng bậc thang, Cà phê sữa đá, Hoàng hôn Mũi Né, Mai vàng ngày Tết, Áo dài tím Huế, Tranh Đông Hồ.
+- **Tiết kiệm pin**: đèn nền chậm dần khi ngừng gõ và đứng yên sau 60 giây (20 giây khi tiết kiệm pin), chạm phím là chạy lại ngay. Sóng Liquid nghỉ sau 15 giây, dừng ngay khi bật tiết kiệm pin, mở bảng Emoji hoặc đổi sang giao diện khác. Gõ xong mỗi câu không còn làm bàn phím dựng lại màu.
+
 ## 1.4.5
 - **Liquid có nền sóng trên máy không có kính hệ thống**: dưới phím là các lớp sóng có đường sáng ở ngọn, mỗi phím bẻ cong sóng ở mép như thấu kính (Android 13 trở lên). Máy cũ hơn vẫn có nền sóng, phím vẽ như trước. Có bản sáng và bản tối.
 - Tắt được ở Cài đặt GBrams › Liquid › `Nền sóng dưới phím` để quay về nền làm mờ. Máy có kính hệ thống giữ nguyên như cũ; muốn xem thử thì bật `Tương thích kính phổ quát`.

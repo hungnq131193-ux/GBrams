@@ -693,6 +693,9 @@ public final class BramsHook {
         try {
             GBramsNumRowEmoji.onKeyboardShown(ctx);
         } catch (Throwable ignore) {}
+        try {
+            GBramsUpdater.onKeyboardShown(ctx);
+        } catch (Throwable ignore) {}
     }
 
     /** GoogleInputMethodService.onWindowHidden() hook for stopping animations, entrance audio & trackpad state. */

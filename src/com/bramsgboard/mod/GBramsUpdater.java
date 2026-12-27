@@ -3,12 +3,17 @@ package com.bramsgboard.mod;
 import android.app.Activity;
 import android.app.ActivityOptions;
 import android.app.Dialog;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ClipData;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.content.pm.PackageInstaller;
+import android.content.pm.PackageManager;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
@@ -18,6 +23,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.os.UserManager;
 import android.provider.Settings;
 import android.text.TextUtils;
 import android.util.DisplayMetrics;
@@ -53,7 +59,8 @@ import javax.net.ssl.HttpsURLConnection;
 
 /**
  * In-app OTA Update Checker & Installer for GBrams backed by GitHub Releases.
- * - Zero background network usage during typing: ONLY checks when BramsSettingsActivity opens or on manual tap.
+ * - Checks when BramsSettingsActivity opens, on manual tap, and at most once a day when the keyboard comes up.
+ *   No job, alarm or service: a phone nobody types on never asks. A new version is told once, in the status bar.
  * - Strict URL, host, path, size & SHA-256 verification before launching Android's native PackageInstaller.
  */
 public final class GBramsUpdater {
@@ -314,6 +321,8 @@ public final class GBramsUpdater {
     /** Automatic non-blocking update check when user opens BramsSettingsActivity. */
     public static void checkOnAppOpen(final BramsSettingsActivity act) {
         if (act == null || act.isFinishing()) return;
+        NotificationManager nm = (NotificationManager) act.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm != null) nm.cancel(NOTICE_ID);
         long now = SystemClock.uptimeMillis();
         if (sCheckInFlight) return;
         if (sLastAutoCheckAt > 0L && (now - sLastAutoCheckAt) < AUTO_CHECK_COOLDOWN_MS) {
@@ -325,6 +334,117 @@ public final class GBramsUpdater {
         }
         sLastAutoCheckAt = now;
         runCheckAsync(act, false, null);
+    }
+
+    static final long DAILY_CHECK_MS = 24L * 60L * 60L * 1000L;
+    static final long RETRY_CHECK_MS = 30L * 60L * 1000L;
+    public static final String EXTRA_SHOW_UPDATE = "gbrams_show_update";
+    public static final int REQUEST_NOTIFICATIONS = 7102;
+    private static final String POST_NOTIFICATIONS = "android.permission.POST_NOTIFICATIONS";
+    private static final String STORE = "gbrams_update";
+    private static final String KEY_CHECKED_AT = "checked_at";
+    private static final String KEY_TOLD = "told_version";
+    private static final String KEY_ASKED = "asked_notifications";
+    private static final String CHANNEL = "gbrams_update";
+    private static final int NOTICE_ID = 7146;
+    /** Wall clock; 0 until the stored time has been read. */
+    private static volatile long sNextDailyAt = 0L;
+
+    /** How long until the next daily check; 0 = now. A clock set back counts as due. */
+    static long untilCheck(long now, long checkedAt) {
+        if (checkedAt <= 0L || now < checkedAt) return 0L;
+        return Math.max(0L, checkedAt + DAILY_CHECK_MS - now);
+    }
+
+    static boolean shouldNotify(String current, String latest, String told, boolean allowed) {
+        return allowed && latest != null && !latest.equals(told) && isUpdateAvailable(current, latest);
+    }
+
+    private static SharedPreferences store(Context ctx) {
+        return ctx.getSharedPreferences(STORE, Context.MODE_PRIVATE);
+    }
+
+    private static void noteChecked(Context ctx) {
+        long now = System.currentTimeMillis();
+        sNextDailyAt = now + DAILY_CHECK_MS;
+        store(ctx).edit().putLong(KEY_CHECKED_AT, now).apply();
+    }
+
+    /** Called each time the keyboard comes up; nearly always returns after one comparison. */
+    public static void onKeyboardShown(Context context) {
+        final long now = System.currentTimeMillis();
+        long wait = sNextDailyAt - now;
+        if ((wait > 0L && wait <= DAILY_CHECK_MS) || sCheckInFlight) return;
+        UserManager um = (UserManager) context.getSystemService(Context.USER_SERVICE);
+        if (um != null && !um.isUserUnlocked()) return;
+        final Context app = context.getApplicationContext() != null ? context.getApplicationContext() : context;
+        // Failing or not, the next try is no sooner than this.
+        sNextDailyAt = now + RETRY_CHECK_MS;
+        Thread t = new Thread(new Runnable() {
+            @Override
+            public void run() {
+                try {
+                    long left = untilCheck(now, store(app).getLong(KEY_CHECKED_AT, 0L));
+                    if (left > 0L) {
+                        sNextDailyAt = now + left;
+                        return;
+                    }
+                    ReleaseInfo rel = parseRelease(fetchTextHttps(LATEST_URL));
+                    noteChecked(app);
+                    if (rel == null) return;
+                    sCachedLatest = rel;
+                    tellOnce(app, rel);
+                } catch (Throwable ignore) {
+                }
+            }
+        }, "gbrams-daily-update");
+        t.setDaemon(true);
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    private static void tellOnce(Context ctx, ReleaseInfo rel) {
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        SharedPreferences sp = store(ctx);
+        String current = currentVersion(ctx);
+        if (nm == null || !shouldNotify(current, rel.version, sp.getString(KEY_TOLD, null), nm.areNotificationsEnabled())) {
+            return;
+        }
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "Bản cập nhật GBrams", NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setSound(null, null);
+        nm.createNotificationChannel(ch);
+        Intent open = new Intent(ctx, BramsSettingsActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                .putExtra(EXTRA_SHOW_UPDATE, true);
+        PendingIntent tap = PendingIntent.getActivity(
+                ctx, NOTICE_ID, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        nm.notify(NOTICE_ID, new Notification.Builder(ctx, CHANNEL)
+                .setSmallIcon(android.R.drawable.stat_sys_download_done)
+                .setContentTitle("Có GBrams " + rel.version)
+                .setContentText("Đang dùng " + current + ". Chạm để xem và cập nhật.")
+                .setContentIntent(tap)
+                .setAutoCancel(true)
+                .build());
+        sp.edit().putString(KEY_TOLD, rel.version).apply();
+    }
+
+    /** The notice was tapped: show the update even if it was put off earlier. */
+    public static void prepareFromIntent(Intent intent) {
+        if (intent == null || !intent.getBooleanExtra(EXTRA_SHOW_UPDATE, false)) return;
+        // Reopened from the recent apps list: the same old tap, not a new one.
+        if ((intent.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0) return;
+        intent.removeExtra(EXTRA_SHOW_UPDATE);
+        sDismissedVersionInSession = null;
+        sLastAutoCheckAt = 0L;
+    }
+
+    /** Android 13+ hides notices until allowed; asks a single time. */
+    public static void askNotificationsOnce(Activity act) {
+        if (Build.VERSION.SDK_INT < 33 || act.checkSelfPermission(POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return;
+        SharedPreferences sp = store(act);
+        if (sp.getBoolean(KEY_ASKED, false)) return;
+        sp.edit().putBoolean(KEY_ASKED, true).apply();
+        act.requestPermissions(new String[]{POST_NOTIFICATIONS}, REQUEST_NOTIFICATIONS);
     }
 
     /** Manual update check triggered from Settings row. */
@@ -351,6 +471,7 @@ public final class GBramsUpdater {
                     parsed = parseRelease(json);
                     if (parsed != null) {
                         sCachedLatest = parsed;
+                        noteChecked(act);
                     } else {
                         errMsg = "Chưa có bản phát hành mới trên GitHub.";
                     }
@@ -843,6 +964,8 @@ public final class GBramsUpdater {
     /** Shows Apple HIG iOS-style Update Popup Dialog with live download progress & 1-tap install. */
     public static void showUpdatePopup(final BramsSettingsActivity act, final ReleaseInfo rel) {
         if (act == null || rel == null || act.isFinishing()) return;
+        // Seen here, so the status bar need not repeat it.
+        store(act).edit().putString(KEY_TOLD, rel.version).apply();
         try {
             if (sActiveDialog != null && sActiveDialog.isShowing()) {
                 sActiveDialog.dismiss();
