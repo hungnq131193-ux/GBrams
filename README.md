@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.6-5856D6" alt="Version 1.4.6"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.7-5856D6" alt="Version 1.4.7"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -37,6 +37,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 
 ### 2. Nhân gõ Tiếng Việt C++, Bàn phím Tiếng Nhật & Tiếng Hàn chuẩn Gboard (`v1.3.3`)
 - **Đầy đủ kiểu gõ Tiếng Việt, 5 bố cục Tiếng Nhật & 3 bố cục Tiếng Hàn chuẩn Gboard**: Hỗ trợ dùng cố định **1 ngôn ngữ** hoặc xoay vòng **nhiều ngôn ngữ** (44+ ngôn ngữ tích hợp & thêm mã quốc tế), chuyển nhanh Tiếng Việt `Telex` · `Telex đơn giản` · `VNI` (tự bật hàng phím số khi chọn `VNI`), bỏ dấu tự do, đặt dấu kiểu mới (`oà, uý`), bật/tắt nhanh **Telex tốc ký phụ âm kép (`cc=ch, kk=kh`)** ngay tại tab **Bàn phím** lẫn đầu trang **Ngôn ngữ & Kiểu gõ**, gõ nhanh phụ âm đầu/cuối; tích hợp trọn vẹn bàn phím **Tiếng Nhật (`ja-JP`)** chuẩn Gboard mặc định gõ **`QWERTY` (Romaji → Hiragana / Kanji)** kèm đủ 5 bố cục (`QWERTY` · `12 phím Kana Flick` · `Godan` · `50 âm` · `Viết tay`) và bàn phím **Tiếng Hàn (`ko-KR`)** đủ 3 bố cục chuẩn Gboard gốc (**`2-Bulsik 두벌식`** · **`Đơn âm 단모음`** · **`10 phím 천지인`**).
+- **Giữ đúng ngôn ngữ đang dùng** (`v1.4.7`): khởi động lại máy hay dọn bộ nhớ, bàn phím vẫn mở ra đúng ngôn ngữ vừa chuyển bằng phím địa cầu hoặc vuốt phím cách.
 - **Học thói quen thời gian thực & Tự sửa theo ngữ cảnh cá nhân**:
   - Ghi nhận từ vựng và cặp từ ngữ cảnh (`N-gram` + đường cong lãng quên `format 402`) vào `UserHistoryDictionary` khi nhấn `Space`, không cần chờ dấu chấm câu hay đóng bàn phím. Từ gõ thường **chờ 25 giây** rồi mới được ghi: từ bị xoá, hoàn tác tự sửa hay bị thay bằng cụm có dấu trong khoảng đó được bỏ qua hoàn toàn, nên từ gõ sai không lọt vào thói quen; từ chọn tay trên thanh gợi ý được học ngay (`v1.3.7`).
   - Thói quen đã học được lưu thật sự xuống máy (từ điển dạng thư mục, bản dự phòng `.bak`), giữ nguyên qua cập nhật, khởi động lại và **Sao lưu & Khôi phục** (`v1.3.5`).
@@ -70,7 +71,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.4.6-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.7-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

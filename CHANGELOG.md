@@ -1,3 +1,8 @@
+## 1.4.7
+- **Hết tự mất tiếng Việt khi dùng nhiều ngôn ngữ**: trước đây, mỗi khi điện thoại khởi động lại hoặc dọn bộ nhớ, bàn phím quay về ngôn ngữ chọn sau cùng trong Cài đặt, dù bạn đã chuyển bằng phím địa cầu hay vuốt phím cách. Nay bàn phím mở lại đúng ngôn ngữ đang dùng.
+- **Không làm rơi ngôn ngữ đã bật** khi máy nạp chậm: ngôn ngữ nào chưa nạp kịp thì giữ nguyên bản đang có.
+- **Nhật ký lỗi** ghi phiên bản GBrams tại lúc xảy ra từng lỗi, để không nhầm lỗi cũ với bản đang cài.
+
 ## 1.4.6
 - **Tự động sửa từ làm lại**: chỉ sửa khi từ gõ ra cách từ đúng một lỗi tay (bấm nhầm phím bên cạnh, đảo hai phím, thừa hoặc thiếu một chữ, thiếu dấu mũ). Không còn đổi sang một từ khác chỉ vì từ đó hay gặp.
 - **Vừa phải** nay thật sự sửa: chỉ những lỗi chắc chắn. **Linh hoạt** sửa rộng hơn, cả khi gõ thiếu dấu. **Tắt** không sửa chữ nào, kể cả cụm viết tắt gõ nhầm.

@@ -32,6 +32,8 @@ public final class GBramsDefaultBridge implements GBramsEnginePrefs.Backend {
     private static volatile Handler sMainHandler;
     private static volatile ExecutorService sLangSyncExec;
     private static volatile int sLangSyncSeq;
+    /** Language picked in the app and not handed to Gboard yet; a later list repair must not lose it. */
+    private static volatile String sPickedLangTag;
 
     private static qvt prefs(Context ctx) {
         qvt p = qvt.I(ctx);
@@ -312,11 +314,18 @@ public final class GBramsDefaultBridge implements GBramsEnginePrefs.Backend {
         return null;
     }
 
+    private static String tagOf(pev entry) {
+        sfc tag = entry != null ? entry.i() : null;
+        return tag != null ? tag.toString() : "";
+    }
+
+    /** @param activeTag the language to switch to, or null to stay on the one in use */
     @Override
     public void syncGboardEnabledLanguages(Context ctx, final List<String> langTags, final String activeTag) {
         if (ctx == null || langTags == null || langTags.isEmpty()) return;
         final Context appCtx = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
         final ArrayList<String> copyTags = new ArrayList<String>(langTags);
+        if (activeTag != null) sPickedLangTag = activeTag;
         final int seq = ++sLangSyncSeq;
 
         langSyncExec().execute(new Runnable() {
@@ -335,12 +344,11 @@ public final class GBramsDefaultBridge implements GBramsEnginePrefs.Backend {
                     if (!mgr.t || seq != sLangSyncSeq) return;
 
                     final ArrayList<pev> resolved = new ArrayList<pev>(copyTags.size());
-                    pev targetActive = null;
-                    String wantCanon = activeTag != null ? GBramsSmartEngine.canonicalizeLangTag(activeTag) : null;
-
+                    final ArrayList<String> resolvedTags = new ArrayList<String>(copyTags.size());
                     for (int i = 0; i < copyTags.size(); i++) {
                         String t = copyTags.get(i);
-                        if ("ja-JP".equals(GBramsSmartEngine.canonicalizeLangTag(t))) {
+                        String canon = GBramsSmartEngine.canonicalizeLangTag(t);
+                        if ("ja-JP".equals(canon)) {
                             try {
                                 qvt qp = prefs(appCtx);
                                 if (qp != null) {
@@ -350,27 +358,27 @@ public final class GBramsDefaultBridge implements GBramsEnginePrefs.Backend {
                             } catch (Throwable ignore) {}
                         }
                         pev e = resolveLanguageEntryBlocking(appCtx, mgr, t);
+                        // Too slow or failed: keep the entry Gboard already has, never drop an enabled language.
+                        if (e == null) e = findExistingEnabledEntry(canon, null);
                         if (e != null && !resolved.contains(e)) {
                             resolved.add(e);
-                            if (wantCanon != null && targetActive == null) {
-                                sfc et = e.i();
-                                if (et != null && wantCanon.equals(GBramsSmartEngine.canonicalizeLangTag(et.toString()))) {
-                                    targetActive = e;
-                                }
-                            }
+                            resolvedTags.add(tagOf(e));
                         }
                     }
                     if (resolved.isEmpty() || seq != sLangSyncSeq) return;
-                    final pev finalActive = targetActive != null ? targetActive : resolved.get(0);
                     mainHandler().post(new Runnable() {
                         @Override
                         public void run() {
                             if (seq != sLangSyncSeq) return;
                             try {
                                 if (mgr.t) {
+                                    pev cur = mgr.C();
+                                    int idx = GBramsSmartEngine.pickActiveEntryIndex(
+                                            sPickedLangTag, tagOf(cur), cur != null && resolved.contains(cur), resolvedTags);
+                                    sPickedLangTag = null;
                                     mgr.m((List) resolved);
-                                    if (finalActive != null) {
-                                        mgr.l(finalActive, pfi.c);
+                                    if (idx >= 0) {
+                                        mgr.l(resolved.get(idx), pfi.c);
                                     }
                                     com.bramsgboard.mod.BramsThemes.onAppearancePrefsChanged();
                                 }
@@ -390,6 +398,7 @@ public final class GBramsDefaultBridge implements GBramsEnginePrefs.Backend {
             if (list == null || list.size() < 2) return false;
             pga mgr = pga.F(ctx);
             if (mgr == null || !mgr.t) return false;
+            sPickedLangTag = null; // the globe key is the newer choice
             return mgr.t(next, pfi.d);
         } catch (Throwable ignore) {
             return false;

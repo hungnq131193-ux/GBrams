@@ -50,7 +50,7 @@ public final class GBramsCrashLog {
             if (ctx == null || e == null) return;
             File f = new File(ctx.getFilesDir(), FILE);
             String all = append(f.exists() ? text(new FileInputStream(f), MAX_CHARS) : "",
-                    stamp(System.currentTimeMillis()) + " " + where + "\n" + stackOf(e));
+                    stamp(System.currentTimeMillis()) + " v" + AppleHigUi.GBRAMS_VERSION + " " + where + "\n" + stackOf(e));
             FileOutputStream out = new FileOutputStream(f);
             try {
                 out.write(all.getBytes("UTF-8"));

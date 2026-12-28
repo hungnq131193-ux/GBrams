@@ -1932,13 +1932,38 @@ public final class GBramsSmartEngine {
         return next;
     }
 
+    /**
+     * Which entry of the new list to activate, or -1 to leave Gboard's choice alone.
+     * A language picked in the app wins; otherwise the language in use stays, even when its layout was replaced.
+     */
+    public static int pickActiveEntryIndex(
+            String pickedTag, String currentTag, boolean currentStillListed, List<String> entryTags) {
+        int picked = indexOfLanguage(entryTags, pickedTag);
+        if (picked >= 0) return picked;
+        return currentStillListed ? -1 : indexOfLanguage(entryTags, currentTag);
+    }
+
+    private static int indexOfLanguage(List<String> entryTags, String tag) {
+        String canon = canonicalizeLangTag(tag);
+        if (canon.isEmpty()) return -1;
+        for (int i = 0; i < entryTags.size(); i++) {
+            if (canon.equals(canonicalizeLangTag(entryTags.get(i)))) return i;
+        }
+        return -1;
+    }
+
     public static void ensureGboardLanguagesSynced(Context ctx) {
         if (ctx == null) return;
         List<String> enabled = getEnabledLanguages(ctx);
         List<String[]> live = GBramsEnginePrefs.getEnabledGboardLanguages(ctx);
         if (needsGboardLanguageSyncForVariants(
                 enabled, live, getJaKeyboardLayout(ctx), getKoKeyboardLayout(ctx))) {
-            GBramsEnginePrefs.syncGboardEnabledLanguages(ctx, enabled, getActiveLanguageTag(ctx));
+            // Runs before Gboard has loaded its list too. Only repairs the list: the language in use is Gboard's own
+            // memory, because the saved tag does not know about switches made with the globe key or the space bar.
+            SharedPreferences sp = BramsPrefs.get(ctx);
+            boolean everChosen = sp != null
+                    && (sp.contains(PREF_ACTIVE_LANG_TAG) || sp.contains(PREF_ACTIVE_TYPING_LANG));
+            GBramsEnginePrefs.syncGboardEnabledLanguages(ctx, enabled, everChosen ? null : getActiveLanguageTag(ctx));
         }
         int swMode = GBramsEnginePrefs.getSwitchKeyMode(ctx);
         boolean[] swFlags = BramsEffects.computeSwitchKeyFlags(swMode);

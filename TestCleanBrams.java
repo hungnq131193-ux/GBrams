@@ -182,8 +182,8 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.6".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.6, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.7".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.7, got " + AppleHigUi.GBRAMS_VERSION);
         }
         AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
         AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
@@ -754,8 +754,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.6".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.6', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.7".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.7', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -7062,13 +7062,14 @@ public final class TestCleanBrams {
         testV144();
         System.out.println("PASS TestCleanBrams v1.4.4: Rambler flags, style, shortcuts, voice send, translation & wave verified!");
         testV145();
+        testV147();
         System.out.println("PASS TestCleanBrams v1.4.5: Key labels stay readable over the waves verified!");
         testVietThemes();
         testDailyUpdateCheck();
         testBatteryRest();
         testTypoRepair();
         System.out.println("PASS TestCleanBrams v1.4.6: Typo repair, daily update check, battery rest & Vietnam themes verified!");
-        System.out.println("PASS TestCleanBrams v1.4.6: All verification suites passed 100%!");
+        System.out.println("PASS TestCleanBrams v1.4.7: All verification suites passed 100%!");
     }
 
     private static void check(boolean ok, String what) {
@@ -7076,6 +7077,87 @@ public final class TestCleanBrams {
     }
 
     /** Every spot of the waves, at any moment, seen through a key, leaves its label at least 4.5:1. */
+    /** v1.4.7: repairing the language list after a restart never changes the language in use. */
+    private static void testV147() {
+        final java.util.Map<String, Object> disk = new java.util.HashMap<String, Object>();
+        disk.put(GBramsSmartEngine.PREF_ENABLED_LANGS, "vi-VN;en-US");
+        disk.put(GBramsSmartEngine.PREF_ACTIVE_LANG_TAG, "en-US"); // picked in the app; the globe key went back to Vietnamese
+        final java.util.List<String> asked = new java.util.ArrayList<String>();
+        final ClassLoader cl = TestCleanBrams.class.getClassLoader();
+        final Object editor = java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[]{android.content.SharedPreferences.Editor.class}, new java.lang.reflect.InvocationHandler() {
+            @Override public Object invoke(Object p, java.lang.reflect.Method m, Object[] a) {
+                if (m.getName().startsWith("put")) disk.put((String) a[0], a[1]);
+                return m.getReturnType() == boolean.class ? (Object) Boolean.TRUE : m.getReturnType() == void.class ? null : p;
+            }
+        });
+        Object prefs = java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[]{android.content.SharedPreferences.class}, new java.lang.reflect.InvocationHandler() {
+            @Override public Object invoke(Object p, java.lang.reflect.Method m, Object[] a) {
+                if ("edit".equals(m.getName())) return editor;
+                if ("contains".equals(m.getName())) return disk.containsKey(a[0]);
+                return a != null && a.length == 2 && disk.containsKey(a[0]) ? disk.get(a[0]) : a != null && a.length == 2 ? a[1] : null;
+            }
+        });
+        Object engine = java.lang.reflect.Proxy.newProxyInstance(cl,
+                new Class<?>[]{GBramsEnginePrefs.Backend.class}, new java.lang.reflect.InvocationHandler() {
+            @Override public Object invoke(Object p, java.lang.reflect.Method m, Object[] a) {
+                String n = m.getName();
+                if ("syncGboardEnabledLanguages".equals(n)) asked.add(a[1] + "/" + a[2]);
+                if ("getEnabledGboardLanguages".equals(n)) return java.util.Collections.emptyList(); // not loaded yet
+                if (n.startsWith("get") && a.length == 3) return a[2];
+                return m.getReturnType() == boolean.class ? (Object) Boolean.FALSE : m.getReturnType() == int.class ? (Object) 0 : null;
+            }
+        });
+        GBramsEnginePrefs.Backend prevBackend = GBramsEnginePrefs.getBackendForTest();
+        String[] caches = {"sCachedEnabledLangs", "sCachedActiveLangTag", "sCachedTypingLang", "sCachedJaLayout", "sCachedKoLayout"};
+        Object[] saved = new Object[caches.length];
+        try {
+            java.lang.reflect.Field sp = BramsPrefs.class.getDeclaredField("sPrefs");
+            sp.setAccessible(true);
+            Object prevSp = sp.get(null);
+            java.lang.reflect.Field uf = Class.forName("sun.misc.Unsafe").getDeclaredField("theUnsafe");
+            uf.setAccessible(true);
+            android.content.Context ctx = (android.content.Context) ((sun.misc.Unsafe) uf.get(null))
+                    .allocateInstance(android.content.ContextWrapper.class);
+            for (int i = 0; i < caches.length; i++) {
+                java.lang.reflect.Field f = GBramsSmartEngine.class.getDeclaredField(caches[i]);
+                f.setAccessible(true);
+                saved[i] = f.get(null);
+                f.set(null, null);
+            }
+            try {
+                sp.set(null, prefs);
+                GBramsEnginePrefs.setBackendForTest((GBramsEnginePrefs.Backend) engine);
+                GBramsSmartEngine.ensureGboardLanguagesSynced(ctx);
+                disk.remove(GBramsSmartEngine.PREF_ACTIVE_LANG_TAG); // first run: Vietnamese comes up
+                GBramsSmartEngine.ensureGboardLanguagesSynced(ctx);
+            } finally {
+                sp.set(null, prevSp);
+                GBramsEnginePrefs.setBackendForTest(prevBackend);
+                for (int i = 0; i < caches.length; i++) {
+                    java.lang.reflect.Field f = GBramsSmartEngine.class.getDeclaredField(caches[i]);
+                    f.setAccessible(true);
+                    f.set(null, saved[i]);
+                }
+            }
+        } catch (Exception e) {
+            throw new AssertionError(e);
+        }
+        if (!java.util.Arrays.asList("[vi-VN, en-US]/null", "[vi-VN, en-US]/vi-VN").equals(asked)) {
+            throw new AssertionError("Language in use must survive a restart: " + asked);
+        }
+        java.util.List<String> list = java.util.Arrays.asList("vi-VN", "en-US", "ja");
+        if (GBramsSmartEngine.pickActiveEntryIndex(null, "vi", true, list) != -1
+                || GBramsSmartEngine.pickActiveEntryIndex("en-US", "vi", true, list) != 1
+                || GBramsSmartEngine.pickActiveEntryIndex(null, "ja-JP", false, list) != 2
+                || GBramsSmartEngine.pickActiveEntryIndex("fr-FR", "vi", true, list) != -1
+                || GBramsSmartEngine.pickActiveEntryIndex(null, "", false, list) != -1) {
+            throw new AssertionError("Wrong language activated after a list repair");
+        }
+        System.out.println("PASS TestCleanBrams v1.4.7: Language in use survives a restart!");
+    }
+
     private static void testV145() {
         int n = 200;
         for (int shot = 0; shot < 48; shot++) {
