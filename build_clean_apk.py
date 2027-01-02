@@ -7,6 +7,7 @@ import re
 import shutil
 import subprocess
 import zipfile
+from concurrent.futures import ThreadPoolExecutor
 
 import build_gboard_stubs
 
@@ -311,9 +312,12 @@ def main():
         raise RuntimeError("patch_clean_axml.py failed")
 
     # 5. Reassemble patched DEXes
-    for idx, dex_name in [(1, "classes.dex"), (2, "classes2.dex"), (5, "classes5.dex"), (6, "classes6.dex")]:
-        run(["java", "-cp", f"{TOOLS_DIR}:{APKTOOL_JAR}", "AssembleDex",
-             os.path.join(CLEAN, f"bsm_c{idx}"), os.path.join(CLEAN, "out_dex", dex_name), "29"])
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        list(pool.map(
+            lambda idx: run(["java", "-cp", f"{TOOLS_DIR}:{APKTOOL_JAR}", "AssembleDex",
+                             os.path.join(CLEAN, f"bsm_c{idx}"),
+                             os.path.join(CLEAN, "out_dex", "classes.dex" if idx == 1 else f"classes{idx}.dex"), "29"]),
+            (1, 2, 5, 6)))
     shutil.copy2(os.path.join(CLEAN, "dx", "classes.dex"), os.path.join(CLEAN, "out_dex", "classes9.dex"))
 
     # 6. Repackage APK

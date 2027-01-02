@@ -57,7 +57,6 @@ public final class BramsLightsUi {
     public static Runnable populateLightsTab(final BramsSettingsActivity act, LinearLayout host) {
         final AppleHigUi.HigPalette p = act.hig;
         if (!BramsThemes.isRgbAllowedForEngine(BramsThemes.getAppearanceEngine(act))) {
-            act.setLiquidBackdropActive(false);
             act.clearStickyTop();
             AppleHigUi.addSectionHeader(p, host, "Đèn nền & Hiệu ứng RGB");
             LinearLayout lockCard = AppleHigUi.createInsetCard(p);
@@ -86,12 +85,11 @@ public final class BramsLightsUi {
         final LiquidThemesUi.LiquidGlassRgbPreviewView liquidPreview;
         final BramsThemesUi.GboardStockPreviewView gboardPreview;
         if (BramsThemes.isLiquidEngine(act)) {
-            act.setLiquidBackdropActive(false);
             LinearLayout sticky = act.prepareStickyTop();
             LinearLayout liqWrap = new LinearLayout(act);
             liqWrap.setOrientation(LinearLayout.VERTICAL);
             liqWrap.setPadding(p.px(16f), p.px(4f), p.px(16f), p.px(8f));
-            liquidPreview = new LiquidThemesUi.LiquidGlassRgbPreviewView(act, p.dark, p.dp);
+            liquidPreview = new LiquidThemesUi.LiquidGlassRgbPreviewView(act, BramsPrefs.isSystemDark(act), p.dp);
             int liqH = p.px(GBramsEnginePrefs.getBool(act, GBramsEnginePrefs.KEY_NUMBER_ROW, false) ? 190f : 168f);
             liqWrap.addView(liquidPreview, new LinearLayout.LayoutParams(MATCH, liqH));
             TextView meta = AppleHigUi.label(act, "", 12f, p.secondaryLabel, 0);
@@ -102,7 +100,6 @@ public final class BramsLightsUi {
             livePreview = null;
             gboardPreview = null;
         } else if (BramsThemes.isGboardEngine(act)) {
-            act.setLiquidBackdropActive(false);
             LinearLayout sticky = act.prepareStickyTop();
             LinearLayout gbWrap = new LinearLayout(act);
             gbWrap.setOrientation(LinearLayout.VERTICAL);
@@ -121,7 +118,6 @@ public final class BramsLightsUi {
             livePreview = null;
             liquidPreview = null;
         } else {
-            act.setLiquidBackdropActive(false);
             LinearLayout sticky = act.prepareStickyTop();
             livePreview = BramsThemesUi.createInteractivePreviewCard(
                     p, sticky, BramsThemes.getThemeId(act), BramsThemes.getThemeMode(act), previewMetaRef, true);

@@ -1,3 +1,10 @@
+## 1.4.8
+- **Giao diện kính nước mới**: nền tổ ong sáng với các dải sóng màu và vệt sáng trôi chậm; thẻ kính trong suốt, mép kính bẻ cong nền kèm ánh cầu vồng. Cài đặt nay luôn dùng giao diện sáng này, kể cả khi máy ở chế độ tối.
+- **Thanh dưới là kính thật**: danh sách cuộn chạy phía sau và được kính bẻ cong, làm mờ (Android 13 trở lên).
+- **Bỏ cảnh báo bút cảm ứng**: không còn hộp giới thiệu viết tay khi chạm ô nhập và 4 thông báo nổi của Gboard gốc (ứng dụng không hỗ trợ, đang tải mẫu, lỗi mẫu, ngôn ngữ không hỗ trợ).
+- **Liquid hết nháy sau khi gửi emoji** (máy có kính hệ thống): trước đây bàn phím đo độ sáng của chính các emoji trên bảng rồi đổi màu kính, khi quay lại bàn phím chữ lại xoá kết quả và đo từ đầu. Nay giữ màu đang có, chỉ đổi khi nền ứng dụng phía sau thật sự sáng hay tối đi.
+- **Gỡ bộ 12 chủ đề Việt Nam**: máy đang dùng một trong các chủ đề này tự chuyển về chủ đề Brams mặc định.
+
 ## 1.4.7
 - **Hết tự mất tiếng Việt khi dùng nhiều ngôn ngữ**: trước đây, mỗi khi điện thoại khởi động lại hoặc dọn bộ nhớ, bàn phím quay về ngôn ngữ chọn sau cùng trong Cài đặt, dù bạn đã chuyển bằng phím địa cầu hay vuốt phím cách. Nay bàn phím mở lại đúng ngôn ngữ đang dùng.
 - **Không làm rơi ngôn ngữ đã bật** khi máy nạp chậm: ngôn ngữ nào chưa nạp kịp thì giữ nguyên bản đang có.

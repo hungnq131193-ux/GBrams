@@ -4,11 +4,8 @@ import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Canvas;
-import android.graphics.Matrix;
 import android.graphics.Paint;
-import android.graphics.RadialGradient;
 import android.graphics.RectF;
-import android.graphics.Shader;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Process;
@@ -78,12 +75,6 @@ public final class LiquidThemesUi {
         return 50;
     }
 
-    /** Creates animated 5-blob backdrop so live glass keys refract real colors. */
-    public static LiquidBlobBackdrop createBlobBackdrop(Context ctx, boolean dark) {
-        int baseBg = dark ? 0xFF0B0D12 : 0xFFF1F3F7;
-        return new LiquidBlobBackdrop(ctx, dark, baseBg);
-    }
-
     public static void populateLiquidTab(final BramsSettingsActivity act, final LinearLayout host) {
         populateLiquidTab(act, host, act.prepareStickyTop());
     }
@@ -92,7 +83,7 @@ public final class LiquidThemesUi {
             final BramsSettingsActivity act, final LinearLayout host, final LinearLayout sticky) {
         final Context ctx = act;
         final AppleHigUi.HigPalette p = act.hig;
-        final boolean dark = p.dark;
+        final boolean dark = BramsPrefs.isSystemDark(ctx);
         final float dp = p.dp;
         final SharedPreferences sp = Prefs.get(ctx);
 
@@ -118,7 +109,6 @@ public final class LiquidThemesUi {
         final Runnable syncPreview = new Runnable() {
             @Override
             public void run() {
-                act.setLiquidBackdropActive(true);
                 int wantH = p.px(GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_NUMBER_ROW, false) ? 190f : 168f);
                 if (preview.getLayoutParams() != null && preview.getLayoutParams().height != wantH) {
                     preview.getLayoutParams().height = wantH;
@@ -350,7 +340,7 @@ public final class LiquidThemesUi {
         previewWrap.setPadding(p.px(16f), p.px(2f), p.px(16f), p.px(8f));
         LinearLayout previewCard = AppleHigUi.createInsetCard(p);
         previewCard.setPadding(p.px(8f), p.px(8f), p.px(8f), p.px(8f));
-        final LiquidGlassRgbPreviewView preview = new LiquidGlassRgbPreviewView(ctx, p.dark, p.dp);
+        final LiquidGlassRgbPreviewView preview = new LiquidGlassRgbPreviewView(ctx, BramsPrefs.isSystemDark(ctx), p.dp);
         int hPx = p.px(GBramsEnginePrefs.getBool(ctx, GBramsEnginePrefs.KEY_NUMBER_ROW, false) ? 190f : 168f);
         previewCard.addView(preview, new LinearLayout.LayoutParams(MATCH, hPx));
         previewWrap.addView(previewCard, new LinearLayout.LayoutParams(MATCH, WRAP));
@@ -928,98 +918,6 @@ public final class LiquidThemesUi {
                     }
                     curX += kw + gapX;
                 }
-            }
-        }
-    }
-
-    /** Verbatim animated 5-blob radial gradient backdrop from LiquidGboard 18.6.3 SettingsActivity.BlobView. */
-    public static final class LiquidBlobBackdrop extends View {
-        private static final int[] DARK_COLS = {-12616449, -6071041, -14628944, -41073, -24001};
-        private static final int[] LIGHT_COLS = {-9461505, -3957761, -8395822, -24641, -12150};
-        private static final float[] SPEED = {0.11f, 0.08f, 0.13f, 0.09f, 0.07f};
-        private static final float[] PHASE = {0.0f, 1.7f, 3.1f, 4.4f, 5.2f};
-
-        private final int base;
-        private final Shader[] shaders = new Shader[DARK_COLS.length];
-        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Matrix m = new Matrix();
-        private final long t0 = SystemClock.uptimeMillis();
-        private long activeSinceMs = SystemClock.uptimeMillis();
-        private boolean running = false;
-
-        private final Runnable tick = new Runnable() {
-            @Override
-            public void run() {
-                if (!running || !isShown()) return;
-                invalidate();
-                if (SystemClock.uptimeMillis() - activeSinceMs <= 12_000L) {
-                    postDelayed(this, 80L);
-                }
-            }
-        };
-
-        LiquidBlobBackdrop(Context ctx, boolean dark, int baseColor) {
-            super(ctx);
-            this.base = baseColor;
-            int[] cols = dark ? DARK_COLS : LIGHT_COLS;
-            int alpha = dark ? 150 : 190;
-            for (int i = 0; i < cols.length; i++) {
-                int rgb = cols[i] & 0x00FFFFFF;
-                shaders[i] = new RadialGradient(
-                        0f, 0f, 1f,
-                        new int[]{(alpha << 24) | rgb, ((alpha / 2) << 24) | rgb, rgb},
-                        new float[]{0f, 0.5f, 1f},
-                        Shader.TileMode.CLAMP);
-            }
-        }
-
-        public void setRunning(boolean run) {
-            running = run;
-            removeCallbacks(tick);
-            if (run && getVisibility() == View.VISIBLE) {
-                activeSinceMs = SystemClock.uptimeMillis();
-                post(tick);
-            }
-        }
-
-        public void notifyActivityTouch() {
-            if (running && getVisibility() == View.VISIBLE) {
-                long now = SystemClock.uptimeMillis();
-                boolean wasAsleep = (now - activeSinceMs) > 12_000L;
-                activeSinceMs = now;
-                if (wasAsleep) {
-                    removeCallbacks(tick);
-                    post(tick);
-                }
-            }
-        }
-
-        @Override
-        protected void onDetachedFromWindow() {
-            running = false;
-            removeCallbacks(tick);
-            super.onDetachedFromWindow();
-        }
-
-        @Override
-        protected void onDraw(Canvas canvas) {
-            canvas.drawColor(base);
-            float t = (SystemClock.uptimeMillis() - t0) / 1000f;
-            float w = getWidth();
-            float h = getHeight();
-            if (w <= 0f || h <= 0f) return;
-            float max = Math.max(w, h);
-            for (int i = 0; i < shaders.length; i++) {
-                double ang = (SPEED[i] * t * 2.0 * Math.PI) + PHASE[i];
-                float cx = (((float) Math.sin(ang) * 0.38f) + 0.5f) * w;
-                float cy = (((float) Math.cos(0.7 * ang + i) * 0.3f) + 0.5f) * h;
-                float rad = (((float) Math.sin(0.5 * ang + i) * 0.08f) + 0.3f) * max;
-                m.reset();
-                m.postScale(rad, rad);
-                m.postTranslate(cx, cy);
-                shaders[i].setLocalMatrix(m);
-                paint.setShader(shaders[i]);
-                canvas.drawCircle(cx, cy, rad, paint);
             }
         }
     }

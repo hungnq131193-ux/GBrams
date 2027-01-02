@@ -124,16 +124,12 @@ public final class BramsThemesUi {
         sticky.addView(switcherWrap, new LinearLayout.LayoutParams(MATCH, WRAP));
 
         if (isLiquid) {
-            act.setLiquidBackdropActive(true);
             return LiquidThemesUi.populateLiquidTab(act, host, sticky);
         } else if (isGboard) {
-            act.setLiquidBackdropActive(false);
             return populateGboardStockTab(act, p, host, sticky);
         } else if (isMine) {
-            act.setLiquidBackdropActive(false);
             return GBramsMineTheme.populateMineTab(act, p, host, sticky);
         } else {
-            act.setLiquidBackdropActive(false);
             return populateThemesHost(act, p, act.sp, host, sticky);
         }
     }
@@ -1185,9 +1181,6 @@ public final class BramsThemesUi {
         return new Runnable() {
             @Override
             public void run() {
-                if (actOrNull != null) {
-                    actOrNull.setLiquidBackdropActive(false);
-                }
                 selectedTheme[0] = BramsThemes.getThemeId(ctx);
                 selectedMode[0] = BramsThemes.getThemeMode(ctx);
                 selectedShape[0] = BramsThemes.getKeycapId(ctx);
@@ -1497,7 +1490,7 @@ public final class BramsThemesUi {
         card.setPadding(p8, p8, p8, p.px(10f));
         card.setClickable(true);
 
-        RealThumbView thumb = new RealThumbView(ctx, tid, selectedMode[0], selectedShape[0], p.dark, dp);
+        RealThumbView thumb = new RealThumbView(ctx, tid, selectedMode[0], selectedShape[0], BramsPrefs.isSystemDark(ctx), dp);
         h.thumb = thumb;
         card.addView(thumb, new LinearLayout.LayoutParams(MATCH, p.px(90f)));
 

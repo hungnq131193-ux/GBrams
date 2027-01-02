@@ -6,7 +6,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.7-5856D6" alt="Version 1.4.7"></a>
+  <a href="https://github.com/hungnq131193-ux/GBrams/releases"><img src="https://img.shields.io/badge/Version-1.4.8-5856D6" alt="Version 1.4.8"></a>
   <img src="https://img.shields.io/badge/Android-10%2B%20(API%2029%E2%80%9336)-3DDC84?logo=android&logoColor=white" alt="Android 10+">
   <img src="https://img.shields.io/badge/Arch-arm64--v8a%20(16KB%20Aligned)-007AFF" alt="arm64-v8a 16KB Aligned">
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT%20(Original%20Code)-34C759" alt="MIT License"></a>
@@ -26,11 +26,14 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 ## Điểm nổi bật về kỹ thuật
 
 ### 1. Kiến trúc 4 chế độ giao diện độc lập (`Brams` · `Liquid` · `Gboard` · `Của tôi`) & `Phím trống`
-- **Bàn phím cơ 3D (`Brams Engine`)**: Mô phỏng vật lý phím cơ 3D với **248 chủ đề** (23 bộ sưu tập, có bộ **Việt Nam** 12 chủ đề riêng từ `v1.4.6`), **18 dáng nắp phím**, **83 mẫu nắp phím 3D tuỳ chỉnh** (gắn cho `Shift`, `?123`, `Enter`, `Xoá`), lò xo đàn hồi, hiệu ứng sập nắp phím khi mở và khung bàn phím xem trước trực tiếp 4–5 hàng ngay trong Cài đặt.
+- **Bàn phím cơ 3D (`Brams Engine`)**: Mô phỏng vật lý phím cơ 3D với **236 chủ đề** (22 bộ sưu tập), **18 dáng nắp phím**, **83 mẫu nắp phím 3D tuỳ chỉnh** (gắn cho `Shift`, `?123`, `Enter`, `Xoá`), lò xo đàn hồi, hiệu ứng sập nắp phím khi mở và khung bàn phím xem trước trực tiếp 4–5 hàng ngay trong Cài đặt.
 - **Kính lỏng quang học (`LiquidGlass Engine`)**: Tích hợp lớp khúc xạ thấu kính lồi và làm mờ nền thời gian thực với 8 thanh trượt thông số quang học (hỗ trợ cả phần cứng **Honor MagicOS** lẫn **Universal Blur / `RenderEffect`** trên các thiết bị Android phổ thông) kèm ánh sáng LED RGB xuyên mặt kính.
 - **Giao diện nguyên bản (`Gboard Stock` + `GboardPatches` + LED RGB 3 lớp)**: Giữ trọn phong cách Material 3 / Silk tinh gọn (**Theo hệ thống**, **Sáng**, **Tối**, **Viền phím** chuẩn không vệt sáng giả, **Cỡ chữ trên phím `75%–130%`**, màu linh hoạt Android 12+), tích hợp trọn bộ **GboardPatches** (9 kiểu hiệu ứng nhấn phím, 6 chế độ màu phím, 5 kiểu chuyển động phím + chuyển động trên thanh gợi ý, bảng màu tùy chỉnh 4 ô, sắp xếp thứ tự tab `Emoji · GIF · Nhãn dán · Emoticon · Ký hiệu mở rộng`) đồng thời tương thích song song 100% với **13 chế độ đèn LED RGB** căn khít toạ độ mặt phím thực tế và bán kính viên thuốc `50%` cho phím `?123` / `Enter (✓)`.
 - **Ảnh nền cá nhân hoá (`Của tôi / GBramsMineTheme`)**: Chọn ảnh bất kỳ từ thư viện máy kèm trình **kéo di chuyển, kéo 4 góc hoặc dùng 2 ngón tay mở rộng · thu gọn khung bàn phím trực tiếp trên ảnh (`33%–100%`)**, chuyển đổi linh hoạt **`Phím nổi 3D`** / **`Phím phẳng`**, hệ thống **Chống chìm ký tự trên nền ảnh** (tự đo độ sáng vùng ảnh đã cắt để chọn chữ sáng/tối, viền bóng nổi rõ ký tự kể cả khi phím trong suốt `0%`, làm dịu nền `0%–75%`, làm mờ nền `0%–100%`), căn chính giữa tuyệt đối ký tự & biểu tượng trên mặt phím và loại bỏ hoàn toàn đèn LED RGB để giữ trọn màu sắc ảnh cá nhân.
 - **Đổi màu phím nhấn thông minh & Phím trống (`Blank Keys`)**: Hỗ trợ lấy màu nhấn trực tiếp từ biểu tượng **ứng dụng đang mở** (`Theo chủ đề` · `Ứng dụng` · `Tự chọn`) và công tắc **Phím trống** ẩn sạch 100% ký tự/biểu tượng trên cả 4 giao diện (vẫn giữ nguyên thanh gợi ý từ, thanh công cụ và bảng Emoji / Bảng nhớ tạm).
+- **Giao diện cài đặt kính nước** (`v1.4.8`): thẻ kính trong bẻ cong nền tổ ong và dải sóng màu, thanh dưới khúc xạ danh sách cuộn phía sau.
+- **Liquid không nháy khi dùng bảng Emoji** (`v1.4.8`): màu kính và chữ giữ nguyên khi mở bảng Emoji và khi quay lại bàn phím chữ.
+- **Không còn thông báo bút cảm ứng** (`v1.4.8`): bỏ hộp giới thiệu và các thông báo nổi về viết tay bằng bút.
 - **Màn hình Công cụ cùng giao diện** (`v1.3.8`): các ô trên màn hình mở từ nút công cụ (Ẩn danh, Tách bàn phím, Một tay, Nổi…) dùng màu phím, chữ và biểu tượng của chủ đề đang dùng ở chế độ **Brams** và **Của tôi**, không còn ô xám Gboard gốc.
 - **Ký tự phụ gọn & phím dấu phẩy đủ emoji** (`v1.4.1`): số và ký hiệu ở góc phím **Brams** cùng cỡ nhỏ như Liquid và Gboard, phím dấu phẩy hiện emoji ở trên, `,` ở dưới; chọn nhấn giữ phím chữ để nhập `Tắt` · `Số` · `Số & ký hiệu` trong một hàng cài đặt.
 - **Chế độ một tay đúng trên cả 4 giao diện** (`v1.4.2`): khung phím, đèn LED, hiệu ứng nhấn và bộ sửa lỗi gõ bám đúng phím khi bàn phím được thu nhỏ về một bên.
@@ -71,7 +74,7 @@ Dự án phục vụ mục đích học tập, nghiên cứu kiến trúc `Input
 - **Hệ điều hành**: Android 10 trở lên (`API 29–36`, tương thích đầy đủ Android 14 / 15 / 16 và chuẩn trang bộ nhớ **16KB**).
 - **Kiến trúc CPU**: `arm64-v8a` (64-bit).
 - **Hướng dẫn cài đặt**:
-  1. Tải gói `GBrams-1.4.7-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
+  1. Tải gói `GBrams-1.4.8-vi.apk` (hoặc bản mới nhất) tại mục [GitHub Releases](https://github.com/hungnq131193-ux/GBrams/releases/latest).
   2. Cài đặt APK, mở ứng dụng **GBrams**, cấp quyền trong **Cài đặt hệ thống → Bàn phím trên màn hình** và chọn **GBrams** làm bàn phím mặc định.
   3. Các bản phát hành tiếp theo có thể kiểm tra, xác thực **SHA-256** và cập nhật OTA trực tiếp ngay trong mục **Bàn phím → Kiểm tra cập nhật** (tự động bảo toàn 100% từ điển thói quen cá nhân).
 

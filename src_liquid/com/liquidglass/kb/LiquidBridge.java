@@ -241,7 +241,13 @@ public final class LiquidBridge {
     }
 
     public static boolean shouldIgnoreAdaptiveTintSample(boolean typingRecentlyOrDown, boolean alreadyInitialized) {
-        return typingRecentlyOrDown && alreadyInitialized;
+        return shouldIgnoreAdaptiveTintSample(typingRecentlyOrDown, alreadyInitialized, GlassBody.lastPanel);
+    }
+
+    /** On the emoji and other panels the sample covers the pictures on the panel itself, so it says nothing about the app behind. */
+    public static boolean shouldIgnoreAdaptiveTintSample(
+            boolean typingRecentlyOrDown, boolean alreadyInitialized, boolean panelShowing) {
+        return alreadyInitialized && (typingRecentlyOrDown || panelShowing);
     }
 
     /** Immediately strips stock inner keycap backgrounds & cleans stray comma sub-labels on Emoji/Globe keys in Liquid mode. */

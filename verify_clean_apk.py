@@ -355,16 +355,16 @@ subprocess.run([
 ], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
 for rel_src, syms in [
     ("com/bramsgboard/mod/GBramsUpdater.java", ("parseRelease", "compareVersions", "validApkUrl", "checkOnAppOpen", "showUpdatePopup", "installApk", "buildUpdateProviderUriString", "pruneStaleApks", "shouldAutoResumeInstall", "shouldDeferInstallUntilResume", "computePopupWidthPx", "shouldStackPopupButtons", "computePopupNotesMaxHeightPx")),
-    ("com/bramsgboard/mod/AppleHigUi.java", ("HigSwitchView", "createSegmentedControl", "createInsetCard", "addSwitchRow", "computeHeaderTopInsetPx", "shouldShowStickyTop", "shouldKeepBackdropBehindIme")),
+    ("com/bramsgboard/mod/AppleHigUi.java", ("HigSwitchView", "createSegmentedControl", "createInsetCard", "addSwitchRow", "computeHeaderTopInsetPx", "shouldShowStickyTop")),
     ("com/bramsgboard/mod/GBramsEnginePrefs.java", ("setLongPressMode", "setSwitchKeyMode", "openGboardSubPage", "openAdvancedExtensions")),
     ("com/bramsgboard/mod/GBramsTypingUi.java", ("populateTypingTab", "setLongPressMode", "setSwitchKeyMode", "checkManual")),
-    ("com/bramsgboard/mod/BramsSettingsActivity.java", ("TAB_LABELS", "openSubPage", "closeSubPage", "stickyTopHost", "prepareStickyTop", "installWindowInsetsHandling", "setLiquidBackdropActive", "checkOnAppOpen", "shouldInterceptBackNavigation", "shouldTriggerEdgeSwipeBack", "canSwipeBetweenTabs", "resolveTabSwipeTarget", "OnBackInvokedCallback", "onAppSearchQueryChanged", "shouldInvalidateCachedTabPanel")),
+    ("com/bramsgboard/mod/BramsSettingsActivity.java", ("TAB_LABELS", "openSubPage", "closeSubPage", "stickyTopHost", "prepareStickyTop", "installWindowInsetsHandling", "checkOnAppOpen", "shouldInterceptBackNavigation", "shouldTriggerEdgeSwipeBack", "canSwipeBetweenTabs", "resolveTabSwipeTarget", "OnBackInvokedCallback", "onAppSearchQueryChanged", "shouldInvalidateCachedTabPanel")),
     ("com/bramsgboard/mod/GBramsSearch.java", ("normalizeText", "buildCatalog", "search", "populateSearchResults")),
     ("com/bramsgboard/mod/BramsSpacebarController.java", ("HOLD_TIMEOUT_MS", "QUICK_SWIPE_SLOP_DP", "STEP_X_DP", "STEP_Y_DP", "onTouchMove", "onPointerUp", "isRtlContext")),
     ("com/bramsgboard/mod/BramsHook.java", ("onImeWindowShown", "onImeWindowHidden", "onImeStartInputView", "finishComposingForSpacebar")),
     ("com/bramsgboard/mod/BramsThemesUi.java", ("prepareStickyTop", "createInteractivePreviewCard", "ENGINE_LABELS", "populateCustomKeysPage", "toBlankPreviewLayout")),
     ("com/bramsgboard/mod/BramsCustomKeysUi.java", ("populateCustomKeysPage", "toggleOrAssignKeycap", "parseAppliedMap", "formatSummary")),
-    ("com/bramsgboard/mod/LiquidThemesUi.java", ("populateLiquidTab", "GLASS_SLIDERS", "LiquidBlobBackdrop")),
+    ("com/bramsgboard/mod/LiquidThemesUi.java", ("populateLiquidTab", "GLASS_SLIDERS")),
     ("com/liquidglass/kb/LiquidBridge.java", ("syncMasterEngine", "releaseForceNight", "isHonorAvailable", "applyHonorPanel", "shouldAttachNow", "shouldForceOpaqueInputView", "ensureAttachedAndRevealed", "restyleSubtree", "popupWindow", "popupWindowOff", "createPopupBlur", "shouldUsePerKeyRenderEffect", "shouldIgnoreAdaptiveTintSample", "onLiquidSoftKeyBound", "onKeyboardWindowHidden", "canRunOverlayLightingForEngine")),
     ("com/bramsgboard/mod/BramsThemes.java", ("renderInputViewPre", "BRAMS_RENDER_LOCK", "shouldUseBrandTypeface", "syncBramsTypefaces", "BramsCanvasView", "gboardThemeResForEngine", "needsSubtreeLiquidRestore", "restoreViewIfBramsMutated", "onSystemConfigChanged", "canSkipSoftKeyTreeSync", "setCustomKeysApplied", "shouldTriggerWindowEntrance", "onKeyboardWindowShown", "setSpaceTrackpadActive", "setSpaceRulerState", "suspendForBackground", "isDockedKeyboardAreaTag", "shouldExtendChassisToInputBottom", "resolveImeNavigationBarColor", "setBlankKeys", "toBlankBramsKeyDef", "shouldBlankSoftKeyContent", "syncBlankKeysOnInputViewIfNeeded", "computeUntranslatedPosInAncestor", "shouldKeepGraphicIconForSpaceKey", "shouldKeepGraphicIconForModeKey", "isCachedIconBindingValid")),
     ("com/bramsgboard/mod/BramsCanvasView.java", ("isSpaceRulerAnimating", "shouldAllowContinuousFrame", "clampContinuousDelayMs", "classifyFrameSchedule", "pauseAndReleaseTransient")),
@@ -408,6 +408,10 @@ def check_hooked_class(item):
         for hook_m in ("onKeyEvent", "onActivate", "onDeactivate", "onFinishComposing", "onSelectionChanged", "onRequestCandidates", "onSelectCandidate"):
             assert hook_m in code, f"Missing {hook_m} in decompiled LatinIme!"
 
+
+# Stylus notices: none of the four toasts and no first-time dialog may come back.
+for stylus_cls in ("kaq", "kbe"):
+    assert "Lrxn;->j(" not in open(f"{CLEAN}/bsm_c2/{stylus_cls}.smali").read(), f"stylus toast still in {stylus_cls}"
 
 HOOKED_CLASSES = [
     (f"{CLEAN}/verify_dex/classes.dex", "com.google.android.apps.inputmethod.libs.latin5.LatinIme", "BramsLatinBridge", False),
@@ -456,6 +460,7 @@ HOOKED_CLASSES = [
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.GlassBody", "drawBody", False),
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.GlassCaps", "drawLens", False),
     (f"{CLEAN}/verify_dex/classes11.dex", "com.liquidglass.kb.Chips", "removePrimaryClipChangedListener", True),
+    (f"{CLEAN}/verify_dex/classes.dex", "rgs", "void s(EditorInfo editorInfo) {\n    }", False),
     (f"{CLEAN}/verify_dex/classes.dex", "eux", "onApplicationCreate", True),
     (f"{CLEAN}/verify_dex/classes.dex", "dac", "interceptWorkManagerJob", True),
     (f"{CLEAN}/verify_dex/classes.dex", "ukp", "schedulePeriodicSuperpacksJob", True),

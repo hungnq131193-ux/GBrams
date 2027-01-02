@@ -37,7 +37,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Provides authentic iOS semantic colors, borderless 12dp Inset Grouped cards, 54dp icon-aligned
  */
 public final class AppleHigUi {
-    public static final String GBRAMS_VERSION = "1.4.7";
+    public static final String GBRAMS_VERSION = "1.4.8";
     public static final int MATCH = -1;
     public static final int WRAP = -2;
 
@@ -160,11 +160,6 @@ public final class AppleHigUi {
         return childCount > 0 && !imeOpen;
     }
 
-    /** Keeps LiquidBlobBackdrop full-screen behind translucent Liquid keyboard when IME opens in Settings. */
-    public static boolean shouldKeepBackdropBehindIme(boolean imeOpen, boolean liquidBackdropVisible) {
-        return imeOpen && liquidBackdropVisible;
-    }
-
     public static int resolveResourceStatusBarHeightPx(Context ctx) {
         if (ctx == null) return 0;
         try {
@@ -177,7 +172,8 @@ public final class AppleHigUi {
 
     public static final class HigPalette {
         public final Context ctx;
-        public final boolean dark;
+        /** Always false: the water glass has one look, on a pale picture. */
+        public final boolean dark = false;
         public final float dp;
         public final int bg;
         public final int card;
@@ -185,7 +181,6 @@ public final class AppleHigUi {
         public final int cardGlass;
         public final int cardEdge;
         public final int tertiary;
-        public final int tabBarBg;
         public final int label;
         public final int secondaryLabel;
         public final int tertiaryLabel;
@@ -194,41 +189,37 @@ public final class AppleHigUi {
         public final int blue;
         /** Same accent, dark enough for white text in both modes. */
         public final int fill;
-        /** Warm highlight: current tab, slider handle. */
+        /** Bright highlight: slider. */
         public final int coral;
         public final int green;
         public final int switchOff;
 
-        private HigPalette(Context ctx, boolean dark, float dp) {
+        private HigPalette(Context ctx, float dp) {
             this.ctx = ctx;
-            this.dark = dark;
             this.dp = dp;
-            this.bg = dark ? 0xFF040A18 : 0xFFD9E8F8;
-            this.card = dark ? 0xFF1A212C : 0xFFFFFFFF;
-            this.cardGlass = dark ? 0x66060A12 : 0x73FFFFFF;
-            this.cardEdge = dark ? 0x24FFFFFF : 0x8CFFFFFF;
-            this.tertiary = dark ? 0xFF2B3442 : 0xFFDCE2E9;
-            this.tabBarBg = dark ? 0x40060A12 : 0x40FFFFFF;
-            this.label = dark ? 0xFFF4F6F9 : 0xFF11151A;
-            this.secondaryLabel = dark ? 0xFFD2D9E2 : 0xFF333C47;
-            this.tertiaryLabel = dark ? 0xFF8390A0 : 0xFF7C8794;
-            this.chevron = dark ? 0xFF8390A0 : 0xFF7C8794;
-            this.separator = dark ? 0x1FFFFFFF : 0x1F11151A;
-            this.blue = dark ? 0xFFFFA06B : 0xFF983306;
-            this.fill = 0xFFC2460F;
-            this.coral = 0xFFF0641E;
-            this.green = dark ? 0xFF30D158 : 0xFF34C759;
-            this.switchOff = dark ? 0xFF8390A0 : 0xFF7C8794;
+            this.bg = 0xFFEAF7F8;
+            this.card = 0xFFFFFFFF;
+            this.cardGlass = 0x8FFFFFFF;
+            this.cardEdge = 0x8CFFFFFF;
+            this.tertiary = 0xFFDCE9F0;
+            this.label = 0xFF0F172A;
+            this.secondaryLabel = 0xFF334155;
+            this.tertiaryLabel = 0xFF475569;
+            this.chevron = 0xFF475569;
+            this.separator = 0x3D0F172A;
+            this.blue = 0xFF0369A1;
+            this.fill = 0xFF0369A1;
+            this.coral = 0xFF0284C7;
+            this.green = 0xFF047857;
+            this.switchOff = 0xFF7C8794;
         }
 
-        public static HigPalette forColors(boolean dark, float dp) {
-            return new HigPalette(null, dark, dp);
+        public static HigPalette forDensity(float dp) {
+            return new HigPalette(null, dp);
         }
 
         public static HigPalette fromContext(Context ctx) {
-            float dp = ctx.getResources().getDisplayMetrics().density;
-            boolean dark = BramsPrefs.isSystemDark(ctx);
-            return new HigPalette(ctx, dark, dp);
+            return new HigPalette(ctx, ctx.getResources().getDisplayMetrics().density);
         }
 
         public int px(float v) {
@@ -281,8 +272,10 @@ public final class AppleHigUi {
     }
 
     public static void addSectionHeader(HigPalette p, LinearLayout host, String title) {
-        TextView tv = label(p.ctx, title, 17f, p.label, 2);
-        tv.setPadding(p.px(6), p.px(22), p.px(6), p.px(10));
+        TextView tv = label(p.ctx, title, 13f, p.secondaryLabel, 2);
+        tv.setAllCaps(true);
+        tv.setLetterSpacing(0.03f);
+        tv.setPadding(p.px(6), p.px(14), p.px(6), p.px(8));
         host.addView(tv, new LinearLayout.LayoutParams(MATCH, WRAP));
     }
 
@@ -324,13 +317,13 @@ public final class AppleHigUi {
 
     /** A group of rows on one pane of glass. */
     private static final class TileCard extends LinearLayout {
-        private static final float CORNER_DP = 26f;
+        private static final float CORNER_DP = 24f;
 
         TileCard(final HigPalette p) {
             super(p.ctx);
             setOrientation(VERTICAL);
             setPadding(0, p.px(5f), 0, p.px(5f));
-            setBackground(new GBramsGlass.Pane(p, CORNER_DP, p.cardGlass));
+            setBackground(new GBramsGlass.Pane(p, CORNER_DP));
             setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View v, Outline o) {
@@ -343,13 +336,18 @@ public final class AppleHigUi {
 
     public static void mountInsetCard(HigPalette p, LinearLayout host, LinearLayout card) {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, WRAP);
-        lp.bottomMargin = p.px(6);
+        lp.bottomMargin = p.px(14);
         host.addView(card, lp);
     }
 
     public static void addInsetSeparator(HigPalette p, LinearLayout card, boolean hasLeadingIcon) {
         if (card.getChildCount() == 0) return;
-        card.addView(newGap(p), new LinearLayout.LayoutParams(MATCH, p.px(1f)));
+        View line = newGap(p);
+        line.setBackgroundColor(p.separator);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(MATCH, Math.max(1, p.px(0.7f)));
+        lp.leftMargin = p.px(18f);
+        lp.rightMargin = p.px(18f);
+        card.addView(line, lp);
     }
 
     public static View newGap(HigPalette p) {
@@ -368,12 +366,16 @@ public final class AppleHigUi {
     /** Leading icon of a row; the badge colour only marks which rows may carry one. */
     public static FrameLayout createSquircleBadge(HigPalette p, int badgeColor, String svgPath) {
         FrameLayout box = new FrameLayout(p.ctx);
-        int gs = p.px(23f);
-        box.addView(new VectorGlyphView(p.ctx, svgPath, p.label), new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
+        GradientDrawable tile = new GradientDrawable();
+        tile.setCornerRadius(p.dp * 12f);
+        tile.setColor(0x241E5E82);
+        box.setBackground(tile);
+        int gs = p.px(22f);
+        box.addView(new VectorGlyphView(p.ctx, svgPath, p.blue), new FrameLayout.LayoutParams(gs, gs, Gravity.CENTER));
         return box;
     }
 
-    public static final float BADGE_DP = 28f;
+    public static final float BADGE_DP = 42f;
 
     // =========================================================================
     // APPLE HIG INSET GROUPED ROWS (SWITCH, DISCLOSURE NAVIGATION, SLIDER)
@@ -632,7 +634,7 @@ public final class AppleHigUi {
             float r = 13f * d;
             rect.set(d, cy - r, w - d, cy + r);
             paint.setStyle(Paint.Style.FILL);
-            paint.setColor(BramsSoundUi.blendColor(on, pal.dark ? 0xFF3A4554 : 0xFFB6C0CB, pal.coral));
+            paint.setColor(BramsSoundUi.blendColor(on, 0xFFB6C0CB, pal.coral));
             canvas.drawRoundRect(rect, r, r, paint);
             // The knob is a drop: long while it travels, round at rest. Its overshoot stays inside the track.
             float pull = 1f + 0.35f * (float) Math.sin(Math.PI * on);
@@ -782,7 +784,7 @@ public final class AppleHigUi {
 
     /** The clear drop that marks the current choice. */
     private static GBramsGlass.Pane newDrop(HigPalette p) {
-        return new GBramsGlass.Pane(p, 99f, p.dark ? 0x1FFFFFFF : 0x99FFFFFF).bend(38f);
+        return new GBramsGlass.Pane(p, 99f, 0x99FFFFFF);
     }
 
     /** Fast start, small overshoot, soft landing. */
@@ -830,7 +832,7 @@ public final class AppleHigUi {
             float half = p.dp * 3f;
             float at = b.left + b.width() * (bar.getProgress() / (float) Math.max(1, bar.getMax()));
             rect.set(b.left - half, b.exactCenterY() - half, b.right + half, b.exactCenterY() + half);
-            paint.setColor(p.dark ? 0xFF3A4554 : 0xFFB6C0CB);
+            paint.setColor(0x400F172A);
             canvas.drawRoundRect(rect, half, half, paint);
             rect.right = at + half;
             paint.setColor(p.coral);
@@ -854,11 +856,14 @@ public final class AppleHigUi {
         /** Room around the bar for the swelling lens above it and the shadow below it. */
         private static final float RISE_DP = 8f;
         private static final float SIDE_DP = 10f;
-        private static final float BAR_DP = 62f;
+        private static final float BAR_DP = 66f;
         private static final float DROP_DP = 10f;
+        private static final float CORNER_DP = 28f;
+        private static final float TILE_DP = 14f;
 
         private final GBramsGlass.Pane bar;
-        private final GBramsGlass.Pane drop;
+        private GBramsGlass.LivePane live;
+        private final Paint tile = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final HigPalette p;
         private final SegmentListener listener;
@@ -881,10 +886,9 @@ public final class AppleHigUi {
             texts = new TextView[names.length];
             setOrientation(HORIZONTAL);
             setWillNotDraw(false);
-            bar = new GBramsGlass.Pane(p, 99f, p.tabBarBg).bend(52f);
+            bar = new GBramsGlass.Pane(p, CORNER_DP);
             bar.setCallback(this);
-            drop = newDrop(p);
-            drop.setCallback(this);
+            tile.setColor(0x260A59F7);
             setPadding(p.px(SIDE_DP + 5f), 0, p.px(SIDE_DP + 5f), p.px(DROP_DP));
             for (int i = 0; i < names.length; i++) {
                 final int idx = i;
@@ -893,14 +897,14 @@ public final class AppleHigUi {
                 item.setGravity(Gravity.CENTER_HORIZONTAL);
                 item.setClipToPadding(false);
                 item.setClipChildren(false);
-                item.setPadding(0, p.px(RISE_DP + 12f), 0, 0);
+                item.setPadding(0, p.px(RISE_DP + 13f), 0, 0);
                 item.setContentDescription(names[i]);
                 icons[i] = new VectorGlyphView(p.ctx, svgIcons[i], p.secondaryLabel);
                 item.addView(icons[i], new LayoutParams(p.px(22f), p.px(22f)));
                 texts[i] = label(p.ctx, names[i], 11f, p.secondaryLabel, 1);
                 texts[i].setSingleLine(true);
                 texts[i].setIncludeFontPadding(false);
-                texts[i].setPadding(0, p.px(6f), 0, 0);
+                texts[i].setPadding(0, p.px(5f), 0, 0);
                 item.addView(texts[i], new LayoutParams(WRAP, WRAP));
                 item.setOnClickListener(new OnClickListener() {
                     @Override
@@ -911,6 +915,16 @@ public final class AppleHigUi {
                 addView(item, new LayoutParams(0, p.px(RISE_DP + BAR_DP), 1f));
             }
             moveLens(0f);
+        }
+
+        /** The list that scrolls behind the bar. */
+        public void setContent(View content) {
+            live = new GBramsGlass.LivePane(p, content, CORNER_DP);
+        }
+
+        /** Before each frame. */
+        void followContent() {
+            if (live != null && isShown() && live.moved()) invalidate();
         }
 
         /** Moves the lens; the owner calls this for every tab change, whatever caused it. */
@@ -939,8 +953,8 @@ public final class AppleHigUi {
             if (nearest != lit) {
                 lit = nearest;
                 for (int i = 0; i < texts.length; i++) {
-                    icons[i].setColor(i == lit ? p.label : p.secondaryLabel);
-                    texts[i].setTextColor(i == lit ? p.label : p.secondaryLabel);
+                    icons[i].setColor(i == lit ? p.blue : p.secondaryLabel);
+                    texts[i].setTextColor(i == lit ? p.blue : p.secondaryLabel);
                     ((View) texts[i].getParent()).setSelected(i == lit);
                 }
             }
@@ -1004,7 +1018,7 @@ public final class AppleHigUi {
             float d = p.dp;
             float top = RISE_DP * d;
             rect.set(SIDE_DP * d, top, getWidth() - SIDE_DP * d, top + BAR_DP * d);
-            bar.draw(canvas, rect, this);
+            if (live == null || !live.draw(canvas, rect, this)) bar.draw(canvas, rect, this);
 
             // Between two tabs the lens is longer and flatter, like a drop being pulled.
             float pull = (float) Math.sin(Math.PI * Math.abs(pos - Math.round(pos)));
@@ -1014,7 +1028,7 @@ public final class AppleHigUi {
             float flat = 5f * d + 3f * d * pull - swell * 2f;
             rect.set(Math.max(SIDE_DP * d + 2f * d, x - half), top + flat,
                     Math.min(getWidth() - SIDE_DP * d - 2f * d, x + half), top + BAR_DP * d - flat);
-            drop.draw(canvas, rect, this);
+            canvas.drawRoundRect(rect, TILE_DP * d, TILE_DP * d, tile);
         }
     }
 

@@ -46,7 +46,7 @@ public class BramsSettingsActivity extends Activity {
     private static final int WRAP = -2;
     private static final int DOCK_MARGIN_DP = 6;
     /** Room under the last card so it can scroll clear of the dock. */
-    private static final int DOCK_SPACE_DP = 82;
+    private static final int DOCK_SPACE_DP = 86;
     private static final int TAB_COUNT = AppleHigUi.TAB_LABELS.length;
     public static final int REQ_EXPORT_BACKUP = 9401;
     public static final int REQ_IMPORT_BACKUP = 9402;
@@ -114,8 +114,15 @@ public class BramsSettingsActivity extends Activity {
     private LinearLayout activeStickyTarget;
 
     private FrameLayout scrollBackdropFrame;
-    private LiquidThemesUi.LiquidBlobBackdrop liquidBackdrop;
-    private boolean liquidBackdropWanted = false;
+    /** Moves the light over the backdrop, 12 times a second and only while the settings are on screen. */
+    private final Runnable drift = new Runnable() {
+        @Override
+        public void run() {
+            GBramsGlass.drift((android.os.SystemClock.uptimeMillis() - openedAt) / 1000f);
+            screenRoot.postDelayed(this, 83L);
+        }
+    };
+    private final long openedAt = android.os.SystemClock.uptimeMillis();
     private ScrollView mainScroll;
     private LinearLayout scrollInner;
     private LinearLayout setupBannerHost;
@@ -197,7 +204,6 @@ public class BramsSettingsActivity extends Activity {
 
         screenRoot = new LinearLayout(this);
         screenRoot.setOrientation(LinearLayout.VERTICAL);
-        screenRoot.setPadding(0, 0, 0, px(DOCK_SPACE_DP));
         // The backdrop belongs to the window, so it also runs behind the system bars.
         getWindow().setBackgroundDrawable(new GBramsGlass.Backdrop(hig));
 
@@ -239,7 +245,7 @@ public class BramsSettingsActivity extends Activity {
         stickyTopHost.addView(subPageStickyPanel, new LinearLayout.LayoutParams(MATCH, WRAP));
         screenRoot.addView(stickyTopHost, new LinearLayout.LayoutParams(MATCH, WRAP));
 
-        // 4. Main Inset Grouped Scroll Area (LiquidBlobBackdrop is lazily created only when needed)
+        // 4. Main Inset Grouped Scroll Area
         scrollBackdropFrame = new FrameLayout(this);
 
         mainScroll = new ScrollView(this);
@@ -254,7 +260,7 @@ public class BramsSettingsActivity extends Activity {
         scrollInner.setFocusableInTouchMode(true);
         scrollInner.setDescendantFocusability(ViewGroup.FOCUS_BEFORE_DESCENDANTS);
         int side = px(16);
-        scrollInner.setPadding(side, px(4), side, px(28));
+        scrollInner.setPadding(side, px(4), side, px(28 + DOCK_SPACE_DP));
 
         setupBannerHost = new LinearLayout(this);
         setupBannerHost.setOrientation(LinearLayout.VERTICAL);
@@ -291,6 +297,7 @@ public class BramsSettingsActivity extends Activity {
         FrameLayout window = new FrameLayout(this);
         window.addView(screenRoot, new FrameLayout.LayoutParams(MATCH, MATCH));
         window.addView(tabBarWrap, dockLp);
+        tabBarWrap.setContent(scrollInner);
 
         installWindowInsetsHandling(screenRoot);
         setContentView(window);
@@ -298,6 +305,7 @@ public class BramsSettingsActivity extends Activity {
             @Override
             public boolean onPreDraw() {
                 GBramsGlass.sync();
+                tabBarWrap.followContent();
                 return true;
             }
         });
@@ -463,8 +471,6 @@ public class BramsSettingsActivity extends Activity {
                     } catch (Throwable ignore) {}
                 }
                 boolean nowIme = AppleHigUi.isImeInsetOpen(effectiveImeBottom, navBottom, dp);
-                boolean keepBackdrop = AppleHigUi.shouldKeepBackdropBehindIme(
-                        nowIme, liquidBackdrop != null && liquidBackdrop.getVisibility() == View.VISIBLE);
                 imeVisible = nowIme;
 
                 headerSafeWrap.setPadding(sideLeft, topSafe, sideRight, 0);
@@ -475,15 +481,15 @@ public class BramsSettingsActivity extends Activity {
                         px(4),
                         px(16) + sideRight,
                         px(28)
-                                + (keepBackdrop ? Math.max(0, imeBottom) : 0));
+                                + (nowIme ? 0 : px(DOCK_SPACE_DP) + navBottom));
 
                 if (nowIme) {
                     tabBarWrap.setVisibility(View.GONE);
-                    screenRoot.setPadding(0, 0, 0, keepBackdrop ? 0 : Math.max(0, imeBottom));
+                    screenRoot.setPadding(0, 0, 0, Math.max(0, imeBottom));
                 } else {
                     tabBarWrap.setVisibility(View.VISIBLE);
-                    // The list ends above the dock, which stands on the bare backdrop.
-                    screenRoot.setPadding(0, 0, 0, px(DOCK_SPACE_DP) + navBottom);
+                    // The list runs on behind the dock, which bends it.
+                    screenRoot.setPadding(0, 0, 0, 0);
                     FrameLayout.LayoutParams dock = (FrameLayout.LayoutParams) tabBarWrap.getLayoutParams();
                     int dockBottom = AppleHigUi.computeBottomBarPaddingPx(px(navBottom > 0 ? 0 : DOCK_MARGIN_DP), navBottom);
                     if (dock.bottomMargin != dockBottom || dock.leftMargin != px(DOCK_MARGIN_DP) + sideLeft
@@ -563,21 +569,6 @@ public class BramsSettingsActivity extends Activity {
             target.setVisibility(View.GONE);
         }
         syncStickyVisibility();
-    }
-
-    public void setLiquidBackdropActive(boolean active) {
-        liquidBackdropWanted = active;
-        if (active && liquidBackdrop == null && scrollBackdropFrame != null) {
-            liquidBackdrop = LiquidThemesUi.createBlobBackdrop(this, dark);
-            scrollBackdropFrame.addView(liquidBackdrop, 0, new FrameLayout.LayoutParams(MATCH, MATCH));
-        }
-        if (liquidBackdrop != null) {
-            liquidBackdrop.setVisibility(active ? View.VISIBLE : View.GONE);
-            liquidBackdrop.setRunning(active);
-        }
-        if (screenRoot != null) {
-            screenRoot.requestApplyInsets();
-        }
     }
 
     private void invalidateAllCachedTabs() {
@@ -681,7 +672,7 @@ public class BramsSettingsActivity extends Activity {
 
         // Subtle HIG Coffee / Donate quick-action pill (accessible in 1 tap across all 4 tabs)
         FrameLayout coffeePill = new FrameLayout(this);
-        coffeePill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        coffeePill.setBackground(new GBramsGlass.Pane(hig, 99f));
         AppleHigUi.VectorGlyphView cfIc = new AppleHigUi.VectorGlyphView(
                 this, AppleHigUi.ICON_COFFEE, hig.label);
         coffeePill.addView(cfIc, new FrameLayout.LayoutParams(px(17), px(17), Gravity.CENTER));
@@ -701,7 +692,7 @@ public class BramsSettingsActivity extends Activity {
         testPill.setOrientation(LinearLayout.HORIZONTAL);
         testPill.setGravity(Gravity.CENTER_VERTICAL);
         testPill.setPadding(px(14), px(9), px(15), px(9));
-        testPill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        testPill.setBackground(new GBramsGlass.Pane(hig, 99f));
 
         AppleHigUi.VectorGlyphView kbIc = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_KEYBOARD, hig.label);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(px(16), px(16));
@@ -729,7 +720,7 @@ public class BramsSettingsActivity extends Activity {
         LinearLayout searchPill = new LinearLayout(this);
         searchPill.setOrientation(LinearLayout.HORIZONTAL);
         searchPill.setGravity(Gravity.CENTER_VERTICAL);
-        searchPill.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        searchPill.setBackground(new GBramsGlass.Pane(hig, 99f));
         searchPill.setPadding(px(15), px(5), px(10), px(5));
 
         AppleHigUi.VectorGlyphView magIcon = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_SEARCH, hig.secondaryLabel);
@@ -808,7 +799,7 @@ public class BramsSettingsActivity extends Activity {
         bar.setPadding(px(16), px(8), px(16), px(10));
 
         FrameLayout back = new FrameLayout(this);
-        back.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        back.setBackground(new GBramsGlass.Pane(hig, 99f));
         AppleHigUi.VectorGlyphView chev = new AppleHigUi.VectorGlyphView(this, AppleHigUi.ICON_CHEVRON_LEFT, hig.label);
         back.addView(chev, new FrameLayout.LayoutParams(px(18), px(18), Gravity.CENTER));
         back.setContentDescription("Quay lại");
@@ -840,7 +831,7 @@ public class BramsSettingsActivity extends Activity {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackground(new GBramsGlass.Pane(hig, 99f, hig.cardGlass));
+        row.setBackground(new GBramsGlass.Pane(hig, 99f));
         row.setPadding(px(12), px(6), px(8), px(6));
 
         testEdit = new EditText(this);
@@ -1023,7 +1014,6 @@ public class BramsSettingsActivity extends Activity {
             toggleCanvasInTree(subPageStickyPanel, false);
             subPageStickyPanel.removeAllViews();
         }
-        setLiquidBackdropActive(false);
         setupBannerHost.removeAllViews();
         syncStickyVisibility();
         syncBackCallbackRegistration();
@@ -1372,7 +1362,6 @@ public class BramsSettingsActivity extends Activity {
             subPageStickyPanel.removeAllViews();
             subPageStickyPanel.setVisibility(View.GONE);
         }
-        setLiquidBackdropActive(false);
         setupBannerHost.removeAllViews();
 
         subPageHost.removeAllViews();
@@ -1580,14 +1569,10 @@ public class BramsSettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         BramsThemes.onSystemConfigChanged(this, getResources() != null ? getResources().getConfiguration() : null);
-        if (hig != null && hig.dark != BramsPrefs.isSystemDark(this)) {
-            recreate();
-            return;
-        }
         GBramsUpdater.onActivityResume(this);
-        if (liquidBackdrop != null && liquidBackdropWanted) {
-            liquidBackdrop.setRunning(true);
-        }
+        screenRoot.removeCallbacks(drift);
+        // Battery saver and "remove animations" both switch animators off.
+        if (Build.VERSION.SDK_INT >= 33 && android.animation.ValueAnimator.areAnimatorsEnabled()) screenRoot.post(drift);
         syncStickyVisibility();
         if (!inSubPage && !searchActive && setupBannerHost != null) {
             syncSetupBannerThrottled(false);
@@ -1601,9 +1586,7 @@ public class BramsSettingsActivity extends Activity {
     protected void onPause() {
         GBramsSmartEngine.flushPendingHistoryAsync();
         GBramsUpdater.onActivityPause(this);
-        if (liquidBackdrop != null) {
-            liquidBackdrop.setRunning(false);
-        }
+        screenRoot.removeCallbacks(drift);
         setStickyPreviewRunning(false);
         super.onPause();
     }
@@ -1682,9 +1665,6 @@ public class BramsSettingsActivity extends Activity {
 
     @Override
     public boolean dispatchTouchEvent(MotionEvent ev) {
-        if (liquidBackdrop != null && liquidBackdropWanted) {
-            liquidBackdrop.notifyActivityTouch();
-        }
         if (ev == null) {
             return super.dispatchTouchEvent(null);
         }
@@ -2022,32 +2002,26 @@ public class BramsSettingsActivity extends Activity {
                 if (currentTab == 0) {
                     tabRefreshers[0] = BramsThemesUi.populateThemesTab(this, activePanel);
                 } else if (currentTab == 1) {
-                    setLiquidBackdropActive(false);
                     BramsSoundUi.populateSoundTab(this, activePanel);
                     tabRefreshers[1] = new Runnable() {
                         @Override
                         public void run() {
-                            setLiquidBackdropActive(false);
                             BramsSoundUi.onActivityResume();
                         }
                     };
                 } else if (currentTab == 2) {
-                    setLiquidBackdropActive(false);
                     final Runnable lightsSync = BramsLightsUi.populateLightsTab(this, activePanel);
                     tabRefreshers[2] = new Runnable() {
                         @Override
                         public void run() {
-                            setLiquidBackdropActive(false);
                             if (lightsSync != null) lightsSync.run();
                         }
                     };
                 } else {
-                    setLiquidBackdropActive(false);
                     GBramsTypingUi.populateTypingTab(this, activePanel);
                     tabRefreshers[3] = new Runnable() {
                         @Override
                         public void run() {
-                            setLiquidBackdropActive(false);
                             GBramsTypingUi.onActivityResume();
                         }
                     };
@@ -2058,11 +2032,7 @@ public class BramsSettingsActivity extends Activity {
             tabBuilt[currentTab] = true;
         } else {
             Runnable refresher = tabRefreshers[currentTab];
-            if (refresher != null) {
-                refresher.run();
-            } else {
-                setLiquidBackdropActive(currentTab == 0 && BramsThemes.isLiquidEngine(this));
-            }
+            if (refresher != null) refresher.run();
         }
         syncStickyVisibility();
     }

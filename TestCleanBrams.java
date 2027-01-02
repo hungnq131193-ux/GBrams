@@ -12,12 +12,12 @@ import java.util.Set;
 public final class TestCleanBrams {
     public static void main(String[] args) {
         // 1. Verify all 236 Brams themes, 22 collections, and 18 keycap profiles (zero stock Gboard 'off' themes!)
-        if (BramsThemeCatalog.COUNT != 248 || BramsThemeCatalog.IDS.length != 248 || BramsThemeCatalog.NAMES.length != 248
-                || BramsThemeCatalog.THEME_COLLS.length != 248) {
-            throw new AssertionError("Expected 248 themes, got " + BramsThemeCatalog.COUNT);
+        if (BramsThemeCatalog.COUNT != 236 || BramsThemeCatalog.IDS.length != 236 || BramsThemeCatalog.NAMES.length != 236
+                || BramsThemeCatalog.THEME_COLLS.length != 236) {
+            throw new AssertionError("Expected 236 themes, got " + BramsThemeCatalog.COUNT);
         }
-        if (BramsThemeCatalog.COLL_IDS.length != 23 || BramsThemeCatalog.COLL_NAMES.length != 23) {
-            throw new AssertionError("Expected 23 collections, got " + BramsThemeCatalog.COLL_IDS.length);
+        if (BramsThemeCatalog.COLL_IDS.length != 22 || BramsThemeCatalog.COLL_NAMES.length != 22) {
+            throw new AssertionError("Expected 22 collections, got " + BramsThemeCatalog.COLL_IDS.length);
         }
         if (BramsThemeCatalog.SHAPE_IDS.length != 18 || BramsThemeCatalog.SHAPE_NAMES.length != 18) {
             throw new AssertionError("Expected 18 Brams keycap shapes, got " + BramsThemeCatalog.SHAPE_IDS.length);
@@ -182,13 +182,10 @@ public final class TestCleanBrams {
                 + "and all v1.0.1 crash-fix & battery-saving invariants verified!");
 
         // 8. Verify v1.0.2 Apple HIG Design System, Unified 4-Tab Architecture & Zero-Overlap State Sync!
-        if (!"1.4.7".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected GBRAMS_VERSION 1.4.7, got " + AppleHigUi.GBRAMS_VERSION);
+        if (!"1.4.8".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected GBRAMS_VERSION 1.4.8, got " + AppleHigUi.GBRAMS_VERSION);
         }
-        AppleHigUi.HigPalette lightHig = AppleHigUi.HigPalette.forColors(false, 1.0f);
-        AppleHigUi.HigPalette darkHig = AppleHigUi.HigPalette.forColors(true, 1.0f);
-        checkSettingsReadable(lightHig);
-        checkSettingsReadable(darkHig);
+        checkSettingsReadable(AppleHigUi.HigPalette.forDensity(1f));
         if (AppleHigUi.TAB_IDS.length != 4
                 || !"themes".equals(AppleHigUi.TAB_IDS[0])
                 || !"sound".equals(AppleHigUi.TAB_IDS[1])
@@ -353,12 +350,6 @@ public final class TestCleanBrams {
                 || BramsThemes.needsSubtreeLiquidRestore(0, 2, false)
                 || BramsThemes.needsSubtreeLiquidRestore(2, 2, false)) {
             throw new AssertionError("Cached SoftKeyboardView subtree restoration epoch check failed!");
-        }
-        // 11e. Keep LiquidBlobBackdrop full-screen behind translucent Liquid keyboard during IME test input
-        if (!AppleHigUi.shouldKeepBackdropBehindIme(true, true)
-                || AppleHigUi.shouldKeepBackdropBehindIme(true, false)
-                || AppleHigUi.shouldKeepBackdropBehindIme(false, true)) {
-            throw new AssertionError("AppleHigUi.shouldKeepBackdropBehindIme failed!");
         }
         if (!BramsHook.class.getDeclaredMethods()[0].getDeclaringClass().equals(BramsHook.class)) {
             throw new AssertionError("Unreachable");
@@ -754,8 +745,8 @@ public final class TestCleanBrams {
         System.out.println("PASS TestCleanBrams v1.0.4: Brams Bare-Switch Entrance Animation, Android 13-16 SubPage Back Navigation, Vietnamese Function Search, and Verbatim Brams Spacebar Swipe & 2D Hold-Trackpad verified!");
 
         // 20. Verify v1.0.5+ Release — Version 1.0.9, Liquid Anti-Flicker Guards & Large-Font Update Popup Layout:
-        if (!"1.4.7".equals(AppleHigUi.GBRAMS_VERSION)) {
-            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.7', got '" + AppleHigUi.GBRAMS_VERSION + "'");
+        if (!"1.4.8".equals(AppleHigUi.GBRAMS_VERSION)) {
+            throw new AssertionError("Expected AppleHigUi.GBRAMS_VERSION == '1.4.8', got '" + AppleHigUi.GBRAMS_VERSION + "'");
         }
 
         // 20a. Liquid anti-flicker guards:
@@ -777,6 +768,11 @@ public final class TestCleanBrams {
                 || com.liquidglass.kb.LiquidBridge.shouldIgnoreAdaptiveTintSample(true, false)
                 || com.liquidglass.kb.LiquidBridge.shouldIgnoreAdaptiveTintSample(false, true)) {
             throw new AssertionError("LiquidBridge.shouldIgnoreAdaptiveTintSample gate failed!");
+        }
+        // - On the emoji panel the sample is the emoji themselves: only the first reading may count
+        if (!com.liquidglass.kb.LiquidBridge.shouldIgnoreAdaptiveTintSample(false, true, true)
+                || com.liquidglass.kb.LiquidBridge.shouldIgnoreAdaptiveTintSample(false, false, true)) {
+            throw new AssertionError("Emoji panel must not retint the Liquid keyboard!");
         }
 
         // 20b. GBramsUpdater large-font & zoomed-screen popup layout invariants ("Cập nhật ngay" button always visible!):
@@ -7064,12 +7060,11 @@ public final class TestCleanBrams {
         testV145();
         testV147();
         System.out.println("PASS TestCleanBrams v1.4.5: Key labels stay readable over the waves verified!");
-        testVietThemes();
         testDailyUpdateCheck();
         testBatteryRest();
         testTypoRepair();
-        System.out.println("PASS TestCleanBrams v1.4.6: Typo repair, daily update check, battery rest & Vietnam themes verified!");
-        System.out.println("PASS TestCleanBrams v1.4.7: All verification suites passed 100%!");
+        System.out.println("PASS TestCleanBrams v1.4.6: Typo repair, daily update check, battery rest verified!");
+        System.out.println("PASS TestCleanBrams v1.4.8: All verification suites passed 100%!");
     }
 
     private static void check(boolean ok, String what) {
@@ -7654,27 +7649,6 @@ public final class TestCleanBrams {
     }
 
     /** Glass must stay readable over every colour of the backdrop: 4.5:1 for text, 3:1 for icons and large text. */
-    /** v1.4.6: every key of the Vietnam collection is easy to read, by day and by night. */
-    private static void testVietThemes() {
-        int seen = 0;
-        for (int i = 0; i < BramsThemeCatalog.COUNT; i++) {
-            String id = BramsThemeCatalog.IDS[i];
-            boolean ours = BramsVietThemes.COLLECTION.equals(BramsThemeCatalog.THEME_COLLS[i]);
-            if (ours != BramsVietThemes.has(id)) throw new AssertionError("collection and colours disagree: " + id);
-            if (!ours) continue;
-            seen++;
-            for (int dark = 0; dark < 2; dark++) {
-                int[] c = BramsVietThemes.colours(id, dark == 1);
-                int[] keys = BramsVietThemes.patternKeys(id, dark == 1);
-                double worst = Math.min(contrast(c[1], c[4]), Math.min(contrast(c[2], c[5]), contrast(c[3], c[6])));
-                if (keys != null) for (int k : keys) worst = Math.min(worst, contrast(k, c[4]));
-                if (worst < 4.5) throw new AssertionError("hard to read: " + id + " dark=" + dark + " " + worst);
-                if (BramsVietThemes.palette(id, dark == 1) == null) throw new AssertionError(id);
-            }
-        }
-        if (seen != 12) throw new AssertionError("Vietnam collection has " + seen + " themes");
-    }
-
     /** v1.4.6: one check a day, a new version told once. */
     private static void testDailyUpdateCheck() {
         long h = 3_600_000L;
@@ -7754,17 +7728,31 @@ public final class TestCleanBrams {
     }
 
     private static void checkSettingsReadable(AppleHigUi.HigPalette p) {
-        for (int px : GBramsGlassArt.paint(108, 234, p.dark)) {
-            int card = over(p.cardGlass, px);
-            int drop = over(p.dark ? 0x1FFFFFFF : 0x99FFFFFF, px);
-            if (contrast(p.label, card) < 7 || contrast(p.secondaryLabel, card) < 4.5 || contrast(p.blue, card) < 4.5
-                    || contrast(p.label, px) < 4.5 || contrast(p.secondaryLabel, px) < 4.5
-                    || contrast(p.label, drop) < 4.5 || contrast(p.secondaryLabel, over(p.tabBarBg, px)) < 4.5) {
-                throw new AssertionError("Settings text is hard to read, dark=" + p.dark + " over=" + Integer.toHexString(px));
+        int[] sheet = GBramsGlassArt.paint(540, 1200);
+        int lines = 0;
+        for (int y = 0; y < 1200; y++) if (luminance(sheet[y * 540 + 270]) < 0.55) lines++;
+        if (lines < 6 || lines > 60) throw new AssertionError("The backdrop lost its five lines: " + lines);
+        for (int px : sheet) {
+            // The thin coloured lines themselves are not a ground for text
+            if (luminance(px) < 0.55) continue;
+            // The lens makes colours 1.24 times as vivid; the light drifting over them adds at most 16 % of a darker green
+            int mean = ((px >> 16 & 255) + (px >> 8 & 255) + (px & 255)) / 3;
+            int vivid = 0xFF;
+            for (int sh = 16; sh >= 0; sh -= 8) {
+                vivid = vivid << 8 | Math.max(0, Math.min(255, Math.round(mean + ((px >> sh & 255) - mean) * 1.24f)));
+            }
+            int dim = over(0x28058469, vivid);
+            if (contrast(p.label, dim) < 7 || contrast(p.secondaryLabel, dim) < 4.5 || contrast(p.blue, vivid) < 3
+                    || contrast(p.label, over(0x99FFFFFF, px)) < 7) {
+                throw new AssertionError("Settings text is hard to read over " + Integer.toHexString(px));
             }
         }
+        String live = GBramsGlass.LivePane.LIVE_LENS;
+        if (live.contains("c = drift(c") || !live.contains("around(q).g")) {
+            throw new AssertionError("The dock must read its recording, blurred, without a second layer of light");
+        }
         if (contrast(0xFFFFFFFF, p.fill) < 4.5 || contrast(p.secondaryLabel, p.tertiary) < 4.5) {
-            throw new AssertionError("Settings controls are hard to read, dark=" + p.dark);
+            throw new AssertionError("Settings controls are hard to read");
         }
     }
 

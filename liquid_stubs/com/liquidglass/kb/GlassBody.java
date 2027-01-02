@@ -4,6 +4,8 @@ import android.graphics.drawable.Drawable;
 import android.view.View;
 
 final class GlassBody {
+    static boolean lastPanel;
+
     private GlassBody() {}
 
     static View bodyHost(View view) { return view; }
